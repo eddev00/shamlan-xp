@@ -307,7 +307,7 @@ export function Window({ window }: WindowProps) {
         )}
 
         <div className="window-body" style={{ position: 'relative' }}>
-          {window.menuConfig && (
+          {/* {window.menuConfig && (
             <div className="menu-bar-container">
               <div className="menu-bar">
                 {window.menuConfig.items.map((item) => (
@@ -362,9 +362,9 @@ export function Window({ window }: WindowProps) {
                 )
               })}
             </div>
-          )}
+          )} */}
 
-          {window.toolbarConfig && (
+          {/* {window.toolbarConfig && (
             <div className="toolbar-container">
               <div className="toolbar-row">
                 {window.toolbarConfig.buttons.map((button, idx) => (
@@ -391,9 +391,9 @@ export function Window({ window }: WindowProps) {
                 ))}
               </div>
             </div>
-          )}
+          )} */}
 
-          {window.addressBarConfig && (
+          {/* {window.addressBarConfig && (
             <div className="addressbar-container">
               <div className="addressbar-row">
                 <div className="address-label-container">
@@ -445,7 +445,7 @@ export function Window({ window }: WindowProps) {
                 </div>
               </div>
             </div>
-          )}
+          )} */}
 
           <div
             className="iframe-container"

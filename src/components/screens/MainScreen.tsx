@@ -853,7 +853,7 @@ function MainScreen() {
               >
                 <img
                   decoding="async"
-                  src="../../../public/assets/gui/icons/Help and Support.png"
+                  src="../../../public/assets/gui/icons/Help and Support.webp"
                   alt="Command Prompt"
                 />
                 <div className="item-content">
@@ -870,7 +870,7 @@ function MainScreen() {
               >
                 <img
                   decoding="async"
-                  src="../../../public/assets/gui/icons/Command Prompt.png"
+                  src="../../../public/assets/gui/icons/Command Prompt.webp"
                   alt="Command Prompt"
                 />
                 <div className="item-content">
@@ -887,7 +887,7 @@ function MainScreen() {
               >
                 <img
                   decoding="async"
-                  src="../../../public/assets/gui/icons/Run.png"
+                  src="../../../public/assets/gui/icons/Run.webp"
                   alt="Command Prompt"
                 />
                 <div className="item-content">
