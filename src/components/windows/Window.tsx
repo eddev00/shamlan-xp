@@ -26,10 +26,10 @@ export function Window({ window }: WindowProps) {
   const [isDragging, setIsDragging] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
   const [resizeDirection, setResizeDirection] = useState<string | null>(null)
-  const [menuPositions, setMenuPositions] = useState<Record<string, { top: number; left: number }>>({})
+  // const [menuPositions, setMenuPositions] = useState<Record<string, { top: number; left: number }>>({})
   const windowRef = useRef<HTMLDivElement>(null)
   const menuRefs = useRef<Record<string, HTMLDivElement | null>>({})
-  const menuItemRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  // const menuItemRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const resizeStartRef = useRef<{ x: number; y: number; width: number; height: number; left: number; top: number } | null>(null)
 
   const MIN_WIDTH = 480
@@ -60,34 +60,34 @@ export function Window({ window }: WindowProps) {
     }
   }
 
-  const handleMenuClick = (menuId: string) => {
-    const menuItem = menuItemRefs.current[menuId]
-    if (menuItem) {
-      const rect = menuItem.getBoundingClientRect()
-      const windowRect = windowRef.current?.getBoundingClientRect()
-      if (windowRect) {
-        setMenuPositions((prev) => ({
-          ...prev,
-          [menuId]: {
-            top: rect.bottom - windowRect.top,
-            left: rect.left - windowRect.left,
-          },
-        }))
-      }
-    }
-    setActiveMenu(activeMenu === menuId ? null : menuId)
-  }
+  // const handleMenuClick = (menuId: string) => {
+  //   const menuItem = menuItemRefs.current[menuId]
+  //   if (menuItem) {
+  //     const rect = menuItem.getBoundingClientRect()
+  //     const windowRect = windowRef.current?.getBoundingClientRect()
+  //     if (windowRect) {
+  //       setMenuPositions((prev) => ({
+  //         ...prev,
+  //         [menuId]: {
+  //           top: rect.bottom - windowRect.top,
+  //           left: rect.left - windowRect.left,
+  //         },
+  //       }))
+  //     }
+  //   }
+  //   setActiveMenu(activeMenu === menuId ? null : menuId)
+  // }
 
-  const handleMenuOptionClick = (action?: string) => {
-    setActiveMenu(null)
-    if (action === 'exitProgram') {
-      handleClose()
-    } else if (action === 'maximizeWindow') {
-      handleMaximize()
-    } else if (action === 'minimizeWindow') {
-      handleMinimize()
-    }
-  }
+  // const handleMenuOptionClick = (action?: string) => {
+  //   setActiveMenu(null)
+  //   if (action === 'exitProgram') {
+  //     handleClose()
+  //   } else if (action === 'maximizeWindow') {
+  //     handleMaximize()
+  //   } else if (action === 'minimizeWindow') {
+  //     handleMinimize()
+  //   }
+  // }
 
   const handleDragStart = () => {
     if (!window.maximized) {
