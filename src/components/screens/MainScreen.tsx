@@ -887,7 +887,7 @@ function MainScreen() {
               >
                 <img
                   decoding="async"
-                  src="./assets/gui/icons/Run.webp"
+                  src="./assets/gui/icons/Run.png"
                   alt="Command Prompt"
                 />
                 <div className="item-content">
