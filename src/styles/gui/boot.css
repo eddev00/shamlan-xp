@@ -710,7 +710,7 @@ body.screen-grayscale-active
   color: #fff;
   display: block;
   font-size: 3rem;
-  font-style: italic;
+  font-style: italic !important;
   font-weight: 700;
   letter-spacing: 0.3px;
   margin: 0 auto;

@@ -35,7 +35,7 @@ const desktopIconsData = [
   },
   {
     name: 'contact',
-    label: 'Email Shamlan',
+    label: 'E-mail Shamlan',
     alt: 'Contact Me',
     image: './assets/gui/desktop/contact.webp',
   },
@@ -54,10 +54,10 @@ type IconPosition = {
 
 // Grid configuration - matches CSS variables
 const GRID_CELL_SIZE = 110 // --desktop-icon-cell-size
-const GRID_GAP = 24 // grid-gap from CSS
+const GRID_GAP = 6 // grid-gap from CSS
 const GRID_STEP = GRID_CELL_SIZE + GRID_GAP
-const DESKTOP_PADDING_X = 24 // from CSS padding
-const DESKTOP_PADDING_Y = 28 // from CSS padding
+const DESKTOP_PADDING_X = 2 // from CSS padding
+const DESKTOP_PADDING_Y = 2 // from CSS padding
 
 // Calculate grid position from pixel coordinates
 const snapToGrid = (x: number, y: number): IconPosition => {
@@ -635,7 +635,7 @@ function MainScreen() {
                   alt="Contact Me"
                 />
                 <div className="item-content">
-                  <span className="item-title">Contact Me</span>
+                  <span className="item-title">E-mail Shamlan</span>
                   <span className="item-description">Send me a message</span>
                 </div>
               </li>
@@ -659,21 +659,21 @@ function MainScreen() {
                   <span className="item-title">About Me</span>
                 </div>
               </li> */}
-              <li
+             <li
                 className="menu-item"
-                id="menu-image-viewer"
+                id="menu-paint"
                 data-action="open-program"
-                data-program-name="image-viewer"
+                data-program-name="paint"
                 tabIndex={0}
                 aria-disabled="false"
               >
                 <img
                   decoding="async"
-                  src="./assets/gui/start-menu/photos.webp"
-                  alt="Image Viewer"
+                  src="./assets/gui/desktop/MSN Messenger.png"
+                  alt="Paint"
                 />
                 <div className="item-content">
-                  <span className="item-title">Image Viewer</span>
+                  <span className="item-title">Shamlan's Messenger</span>
                 </div>
               </li>
               <li
@@ -690,7 +690,7 @@ function MainScreen() {
                   alt="Media Player"
                 />
                 <div className="item-content">
-                  <span className="item-title">Media Player 9</span>
+                  <span className="item-title">Shamlan Media Player</span>
                 </div>
               </li>
               <li
@@ -710,6 +710,24 @@ function MainScreen() {
                   <span className="item-title">Paint</span>
                 </div>
               </li>
+              <li
+                className="menu-item"
+                id="menu-paint"
+                data-action="open-program"
+                data-program-name="paint"
+                tabIndex={0}
+                aria-disabled="false"
+              >
+                <img
+                  decoding="async"
+                  src="./assets/gui/icons/Command Prompt.webp"
+                  alt="Paint"
+                />
+                <div className="item-content">
+                  <span className="item-title">Command Prompt</span>
+                </div>
+              </li>
+            
              
              
             </ul>
@@ -770,6 +788,23 @@ function MainScreen() {
                 />
                 <div className="item-content">
                   <span className="item-title">My Pictures</span>
+                </div>
+              </li>
+              <li
+                className="menu-item"
+                id="menu-instagram"
+                data-action="open-url"
+                data-url="https://www.instagram.com/mitchivin"
+                tabIndex={0}
+                aria-disabled="false"
+              >
+                <img
+                  decoding="async"
+                  src="./assets/gui/desktop/My Videos.png"
+                  alt="Instagram"
+                />
+                <div className="item-content">
+                  <span className="item-title">My Videos</span>
                 </div>
               </li>
               <li
@@ -860,6 +895,7 @@ function MainScreen() {
                   <span className="item-title">Help and Support</span>
                 </div>
               </li>
+            
               <li
                 className="menu-item"
                 id="menu-cmd"
@@ -870,30 +906,14 @@ function MainScreen() {
               >
                 <img
                   decoding="async"
-                  src="./assets/gui/icons/Command Prompt.webp"
+                  src="./assets/gui/icons/Search.png"
                   alt="Command Prompt"
                 />
                 <div className="item-content">
-                  <span className="item-title">Command Prompt</span>
+                  <span className="item-title">Search</span>
                 </div>
               </li>
-              <li
-                className="menu-item"
-                id="menu-cmd"
-                data-action="open-program"
-                data-program-name="cmd"
-                tabIndex={0}
-                aria-disabled="false"
-              >
-                <img
-                  decoding="async"
-                  src="./assets/gui/icons/Run.png"
-                  alt="Command Prompt"
-                />
-                <div className="item-content">
-                  <span className="item-title">Run...</span>
-                </div>
-              </li>
+              
               
              
             </ul>
@@ -996,6 +1016,33 @@ function MainScreen() {
         ref={allProgramsMenuRef}
       >
         <ul className="all-programs-items">
+          <li
+            className="all-programs-item"
+            data-action="open-program"
+            data-program-name="mediaPlayer"
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/icons/Start Menu Programs.png"
+              alt="Media Player"
+            />
+            Accessories
+          </li> 
+          <li
+            className="all-programs-item"
+            data-action="open-program"
+            data-program-name="mediaPlayer"
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/icons/Start Menu Programs.png"
+              alt="Media Player"
+            />
+            Games
+          </li> 
+        
+
+          <li className="all-programs-separator" />
         <li
             className="all-programs-item"
             data-action="open-program"
@@ -1043,10 +1090,11 @@ function MainScreen() {
               src="./assets/gui/desktop/contact.webp"
               alt="Contact Me"
             />
-            Contact Me
+            E-mail Shamlan
           </li>
         
-          <li className="all-programs-separator" />
+          
+
           <li
             className="all-programs-item"
             data-action="open-program"
@@ -1057,21 +1105,10 @@ function MainScreen() {
               src="./assets/gui/start-menu/mediaPlayer.webp"
               alt="Media Player"
             />
-            Media Player 9
+            Shamlan Media Player
           </li> 
          
-          <li
-            className="all-programs-item"
-            data-action="open-program"
-            data-program-name="image-viewer"
-          >
-            <img
-              decoding="async"
-              src="./assets/gui/start-menu/photos.webp"
-              alt="Image Viewer"
-            />
-            Image Viewer
-          </li>
+          
           <li
             className="all-programs-item"
             data-action="open-program"
@@ -1118,37 +1155,10 @@ function MainScreen() {
             data-action="open-program"
             data-program-name="program3"
           >
-            <img
-              decoding="async"
-              src="./assets/gui/start-menu/vanity-apps/after-effects.webp"
-              alt="Adobe After Effects"
-            />
-            Adobe After Effects
+          
+            (Empty)
           </li>
-          <li
-            className="recently-used-item disabled"
-            data-action="open-program"
-            data-program-name="program4"
-          >
-            <img
-              decoding="async"
-              src="./assets/gui/start-menu/vanity-apps/illustrator.webp"
-              alt="Adobe Illustrator"
-            />
-            Adobe Illustrator
-          </li>
-          <li
-            className="recently-used-item disabled"
-            data-action="open-program"
-            data-program-name="program5"
-          >
-            <img
-              decoding="async"
-              src="./assets/gui/start-menu/vanity-apps/illustrator.webp"
-              alt="Adobe InDesign"
-            />
-            Adobe InDesign
-          </li>
+         
           
         </ul>
       </div>
@@ -1163,6 +1173,15 @@ function MainScreen() {
           <img alt="Start" src={isStartMenuOpen ? "assets/gui/taskbar/start-pressed.webp" : "assets/gui/taskbar/start-button.webp"} />
         </button>
         <div className="taskbar-programs">
+        <img
+                alt="CRT Toggle"
+                src="./assets/gui/taskbar/Desktop.png"
+                className="interactive tray-crt-toggle quick-access"
+                aria-label="Toggle CRT effects"
+                data-tooltip="CRT Effects: ON"
+                role="button"
+                tabIndex={0}
+              />
           {windows.map((window) => {
               const isActive = getActiveWindow()?.id === window.id
               return (
@@ -1195,6 +1214,15 @@ function MainScreen() {
                 className="interactive tray-welcome-icon"
                 aria-label="Show welcome message"
                 data-tooltip="Click to view 'Welcome'"
+                role="button"
+                tabIndex={0}
+              />
+              <img
+                alt="CRT Toggle"
+                src="./assets/gui/taskbar/Volume.png"
+                className="interactive tray-crt-toggle"
+                aria-label="Toggle CRT effects"
+                data-tooltip="CRT Effects: ON"
                 role="button"
                 tabIndex={0}
               />
