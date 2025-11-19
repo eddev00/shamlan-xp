@@ -1,0 +1,342 @@
+@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;600;700&display=swap');
+
+@font-face {
+  font-family: 'TahomaWin';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url('/assets/fonts/tahoma.woff2') format('woff2'),
+    url('/assets/fonts/tahoma.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'TahomaWin';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url('/assets/fonts/tahomabd.woff2') format('woff2'),
+    url('/assets/fonts/tahomabd.woff') format('woff');
+}
+
+:root {
+  font-family: 'TahomaWin', 'Wix Madefor Display', 'Segoe UI', Tahoma, sans-serif;
+  color: #f4f6fb;
+  background-color: #03060f;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #0f1a3b 0%, #02040a 55%);
+  color: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+
+
+body {
+  overflow: hidden;
+}
+/* .screen-card {
+  width: min(480px, 92vw);
+  border-radius: 24px;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    inset 0 1px rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  text-align: center;
+  animation: fade-in 600ms ease forwards;
+} */
+
+.screen-title {
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+}
+
+.screen-subtitle {
+  margin-top: 0;
+  margin-bottom: 2rem;
+  color: rgba(244, 246, 251, 0.72);
+}
+
+.screen-hint {
+  margin: 1.5rem 0 0;
+  font-size: 0.9rem;
+  color: rgba(244, 246, 251, 0.6);
+}
+
+/* Boot Screen Styles */
+#boot-screen {
+  align-items: center;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  left: 0;
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 10000;
+  background-color: #000;
+  opacity: 1;
+  pointer-events: none;
+}
+
+#boot-screen:not(.force-vh) {
+  height: 100% !important;
+}
+
+.boot-bottom-left,
+.boot-bottom-right,
+.loading-container {
+  opacity: 0;
+  transition: opacity 2s ease-out;
+}
+
+.boot-fade-in .boot-bottom-left,
+.boot-fade-in .boot-bottom-right,
+.boot-fade-in .loading-container {
+  opacity: 1;
+}
+
+#boot-screen.fading-out .boot-bottom-left,
+#boot-screen.fading-out .boot-bottom-right,
+#boot-screen.fading-out .container {
+  opacity: 0;
+}
+
+#boot-screen.fading-out #boot-logo {
+  opacity: 0;
+}
+
+#boot-screen.fading-out .loading-container {
+  opacity: 1;
+}
+
+#boot-screen.fading-out .box {
+  animation-play-state: paused;
+}
+
+#boot-logo,
+.container,
+.loading-container {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  transform-style: preserve-3d;
+  will-change: opacity, transform;
+}
+
+.box {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+#boot-logo {
+  display: block;
+  height: auto;
+  left: 20px;
+  margin-bottom: 40px;
+  position: relative;
+  transition: opacity 0.5s ease;
+  width: 350px;
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.container {
+  align-self: center;
+  border: 2px solid #b2b2b2;
+  border-radius: 7px;
+  flex-shrink: 0;
+  font-size: 0;
+  height: 22px;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: 2px 1px;
+  transition: opacity 0.5s ease;
+  width: 180px;
+}
+
+.box {
+  animation: loader 2s infinite;
+  animation-timing-function: linear;
+  background: linear-gradient(
+    180deg,
+    #2838c7 0,
+    #5979ef 17%,
+    #869ef3 32%,
+    #869ef3 45%,
+    #5979ef 59%,
+    #2838c7
+  );
+  display: inline-block;
+  height: 100%;
+  margin-right: 2px;
+  width: 9px;
+}
+
+@keyframes loader {
+  0% {
+    transform: translate(-30px);
+  }
+  to {
+    transform: translate(180px);
+  }
+}
+
+.boot-bottom-left {
+  align-items: flex-start;
+  bottom: 48px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  left: 100px;
+  line-height: 1.4;
+  position: absolute;
+}
+
+.boot-bottom-right {
+  bottom: 50px;
+  position: absolute;
+  right: 100px;
+}
+
+.boot-bottom-right img {
+  display: block;
+  height: 32px;
+  width: auto;
+}
+
+/* Mobile responsive styles for boot screen */
+@media (max-width: 480px) {
+  .boot-bottom-left {
+    display: none !important;
+  }
+
+  .boot-bottom-right {
+    bottom: 30px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .boot-bottom-right img {
+    height: 26px;
+  }
+
+  #boot-logo {
+    left: auto;
+    margin-bottom: 30px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 280px;
+  }
+
+  .container {
+    border-width: 2px;
+    height: 22px;
+    padding-bottom: 1px;
+    padding-top: 1px;
+    width: 180px;
+  }
+
+  .box {
+    height: 100% !important;
+  }
+}
+
+
+
+
+.ghost-button {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.ghost-button:hover {
+  color: #9ec9ff;
+  border-color: rgba(158, 201, 255, 0.9);
+}
+
+.main-screen {
+  height: 100vh;
+  width: 100vw;
+  background: url('/assets/bgs/bliss.jpg') center/cover;
+}
+
+
+
+.window-preview {
+  backdrop-filter: blur(4px);
+  background: rgba(2, 15, 38, 0.7);
+  border-radius: 16px;
+  padding: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+}
+
+.window-preview h2 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.window-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+.window-actions .ghost-button,
+.window-actions .xp-button {
+  flex: 1;
+  min-width: 140px;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

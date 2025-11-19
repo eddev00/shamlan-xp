@@ -1,0 +1,179 @@
+.mobile-device .desktop-icons {
+  --desktop-icon-cell-size: 130px;
+  --desktop-icon-img-size: 72px;
+  --desktop-icon-font-size: 16px;
+  --desktop-icon-line-height: 26px;
+  --desktop-icon-padding: 10px;
+  --desktop-icon-grid-gap: 16px;
+  padding: 32px 0 0 20px;
+}
+:root {
+  --desktop-selection-color: rgba(49, 106, 197, 0.15);
+  --desktop-selection-hover: rgba(49, 106, 197, 0.25);
+  --selection-border: 1px dotted hsla(0, 0%, 100%, 0.5);
+  --taskbar-height: 30px;
+  --icon-border-radius: 3px;
+  --xp-bg-main: #ece9d8;
+  --xp-bg-accent: #0f61cb;
+  --xp-border-main: #aca899;
+  --icon-hover-bg: rgba(49, 106, 197, 0.22);
+  --icon-selected-bg: rgba(49, 106, 197, 0.5);
+  --desktop-icon-cell-size: 110px;
+  --desktop-icon-img-size: 60px;
+  --desktop-icon-font-size: 14.5px;
+  --desktop-icon-line-height: 24px;
+  --desktop-icon-padding: 8px;
+  --desktop-icon-grid-gap: 10px;
+  --desktop-icons-padding: 28px 0 0 24px;
+}
+.desktop {
+  background-position: 50%;
+  background-size: cover;
+  height: 100%;
+  inset: 0 !important;
+  overflow: hidden !important;
+  position: fixed !important;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  width: 100%;
+}
+@media (min-aspect-ratio: 7/3) {
+  .desktop.wallpaper-default {
+    background-position: 50%;
+  }
+}
+.selection-overlay {
+  height: calc(100% - var(--taskbar-height));
+  left: 0;
+  pointer-events: auto;
+  position: fixed;
+  top: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  width: 100%;
+}
+.selection-box {
+  background-color: var(--desktop-selection-color);
+  border: var(--selection-border);
+  border-radius: var(--icon-border-radius);
+  pointer-events: none;
+  position: absolute;
+}
+.desktop-icon.hover-by-selection {
+  background-color: var(--icon-hover-bg);
+}
+.desktop-icons {
+  position: relative;
+  padding: var(--desktop-icons-padding);
+  height: calc(100% - 30px);
+  width: 100%;
+  overflow: hidden;
+}
+.desktop-icon {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--icon-border-radius);
+  display: flex;
+  flex-direction: column;
+  /* height: var(--desktop-icon-cell-size); */
+  justify-content: center;
+  position: relative;
+  width: var(--desktop-icon-cell-size);
+  z-index: 5;
+  line-height: 130% !important;
+  cursor: default;
+}
+
+.desktop-icon-content {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--icon-border-radius);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  padding: var(--desktop-icon-padding);
+  width: 100%;
+  cursor: pointer;
+}
+
+.desktop-icon.dragging {
+  z-index: 10;
+  opacity: 0.8;
+}
+
+.desktop-icon.dragging .desktop-icon-content {
+  cursor: grabbing;
+}
+
+.desktop-icon-content:hover {
+  background-color: var(--icon-hover-bg);
+}
+.desktop-icon.selected .desktop-icon-content {
+  background-color: var(--icon-selected-bg);
+  border: 1px dotted hsla(0, 0%, 100%, 0.5);
+}
+
+.desktop-icon.selected .desktop-icon-content:hover {
+  background-color: rgba(49, 106, 197, 0.384);
+}
+.desktop-icon-content img {
+  height: var(--desktop-icon-img-size);
+  margin-bottom: 5px;
+  transform: translateY(2px);
+  width: var(--desktop-icon-img-size);
+}
+.desktop-icon-content span {
+  color: #fff;
+  display: block;
+  font-size: var(--desktop-icon-font-size);
+  font-weight: 400;
+  letter-spacing: 0.3px;
+  line-height: var(--desktop-icon-line-height);
+  max-width: 100%;
+  overflow: visible;
+  text-align: center;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
+  transform: translateY(2px);
+  white-space: normal;
+}
+#landscape-block {
+  align-items: flex-start;
+  background: #000;
+  box-sizing: border-box;
+  color: #fff;
+  display: none;
+  height: 100%;
+  justify-content: center;
+  left: 0;
+  padding-top: 18vh;
+  position: fixed;
+  top: 0;
+  width: 100vw;
+  z-index: 9999;
+}
+#landscape-block .landscape-message {
+  color: #fff;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+  margin-top: 24px;
+  text-align: center;
+}
+.mobile-device .desktop-icon.hide-mobile {
+  display: none !important;
+}
+html:not(.mobile-device) .desktop-icon.hide-desktop {
+  display: none !important;
+}
+.mobile-device .desktop-icon[data-program-name="contact"] {
+  display: none !important;
+}
+@media (max-width: 375px) {
+  .mobile-device .desktop-icon[data-program-name="doodledev"] {
+    display: none !important;
+  }
+}

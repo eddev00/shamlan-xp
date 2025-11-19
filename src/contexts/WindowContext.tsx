@@ -1,0 +1,182 @@
+import { createContext, useContext, useState, useCallback, ReactNode } from 'react'
+
+export type WindowState = {
+  id: string
+  program: string
+  title: string
+  icon: string
+  width: number
+  height: number
+  x: number
+  y: number
+  minimized: boolean
+  maximized: boolean
+  zIndex: number
+  iframeSrc?: string
+  menuConfig?: MenuConfig
+  toolbarConfig?: ToolbarConfig
+  addressBarConfig?: AddressBarConfig
+  statusBarText?: string
+}
+
+export type MenuConfig = {
+  items: MenuItem[]
+}
+
+export type MenuItem = {
+  label: string
+  menuId: string
+  disabled?: boolean
+  options?: MenuOption[]
+}
+
+export type MenuOption = {
+  label: string
+  action?: string
+  disabled?: boolean
+  separator?: boolean
+}
+
+export type ToolbarConfig = {
+  buttons: ToolbarButton[]
+}
+
+export type ToolbarButton = {
+  id: string
+  label: string
+  icon: string
+  action?: string
+  disabled?: boolean
+}
+
+export type AddressBarConfig = {
+  icon: string
+  title: string
+  address?: string
+}
+
+type WindowContextType = {
+  windows: WindowState[]
+  openWindow: (config: Omit<WindowState, 'id' | 'zIndex'>) => string
+  closeWindow: (id: string) => void
+  minimizeWindow: (id: string) => void
+  maximizeWindow: (id: string) => void
+  restoreWindow: (id: string) => void
+  focusWindow: (id: string) => void
+  blurAllWindows: () => void
+  updateWindowPosition: (id: string, x: number, y: number) => void
+  updateWindowSize: (id: string, width: number, height: number) => void
+  getActiveWindow: () => WindowState | undefined
+}
+
+const WindowContext = createContext<WindowContextType | undefined>(undefined)
+
+let nextZIndex = 100
+let windowIdCounter = 0
+
+export function WindowProvider({ children }: { children: ReactNode }) {
+  const [windows, setWindows] = useState<WindowState[]>([])
+  const [focusedWindowId, setFocusedWindowId] = useState<string | null>(null)
+
+  const openWindow = useCallback((config: Omit<WindowState, 'id' | 'zIndex'>) => {
+    const id = `${config.program}-window-${++windowIdCounter}`
+    const newWindow: WindowState = {
+      ...config,
+      id,
+      zIndex: nextZIndex++,
+    }
+    setFocusedWindowId(id)
+    setWindows((prev) => [...prev, newWindow])
+    
+    // Play navigation sound when opening a window
+    const audio = new Audio("/assets/sounds/navigation-start.mp3")
+    audio.play().catch((error) => {
+      console.error("Failed to play navigation sound:", error)
+    })
+    
+    return id
+  }, [])
+
+  const closeWindow = useCallback((id: string) => {
+    setWindows((prev) => prev.filter((w) => w.id !== id))
+  }, [])
+
+  const minimizeWindow = useCallback((id: string) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, minimized: true } : w))
+    )
+  }, [])
+
+  const maximizeWindow = useCallback((id: string) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, maximized: true, minimized: false } : w))
+    )
+  }, [])
+
+  const restoreWindow = useCallback((id: string) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, maximized: false, minimized: false } : w))
+    )
+  }, [])
+
+  const focusWindow = useCallback((id: string) => {
+    setFocusedWindowId(id)
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, zIndex: nextZIndex++ } : w))
+    )
+  }, [])
+
+  const blurAllWindows = useCallback(() => {
+    setFocusedWindowId(null)
+  }, [])
+
+  const updateWindowPosition = useCallback((id: string, x: number, y: number) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, x, y } : w))
+    )
+  }, [])
+
+  const updateWindowSize = useCallback((id: string, width: number, height: number) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, width, height } : w))
+    )
+  }, [])
+
+  const getActiveWindow = useCallback(() => {
+    if (focusedWindowId === null) {
+      return undefined
+    }
+    const sorted = [...windows].sort((a, b) => b.zIndex - a.zIndex)
+    const active = sorted.find((w) => !w.minimized && w.id === focusedWindowId)
+    return active
+  }, [windows, focusedWindowId])
+
+  return (
+    <WindowContext.Provider
+      value={{
+        windows,
+        openWindow,
+        closeWindow,
+        minimizeWindow,
+        maximizeWindow,
+        restoreWindow,
+        focusWindow,
+        blurAllWindows,
+        updateWindowPosition,
+        updateWindowSize,
+        getActiveWindow,
+      }}
+    >
+      {children}
+    </WindowContext.Provider>
+  )
+}
+
+export function useWindows() {
+  const context = useContext(WindowContext)
+  if (!context) {
+    throw new Error('useWindows must be used within WindowProvider')
+  }
+  return context
+}
+

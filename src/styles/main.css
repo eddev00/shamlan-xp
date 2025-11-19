@@ -1,0 +1,77 @@
+.dynamic-tooltip-style {
+  background-color: #ffffe1;
+  border: 1px solid #000;
+  border-radius: 3px;
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+  display: none;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 8pt;
+  padding: 2px 5px;
+  pointer-events: none;
+  position: fixed;
+  white-space: nowrap;
+  z-index: 99999999;
+  color: #222 !important;
+}
+.swipe-feedback-overlay {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 136, 228, 0.1) 50%,
+    transparent
+  );
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: translateX(0);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: none;
+  will-change: transform, opacity;
+  z-index: 10;
+}
+.swipe-feedback-overlay.active {
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+}
+.swipe-feedback-overlay.bounce-back {
+  animation: swipe-bounce-back 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.swipe-feedback-overlay[data-direction="left"] {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 136, 228, 0.15),
+    transparent 30%,
+    transparent
+  );
+}
+.swipe-feedback-overlay[data-direction="right"] {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    transparent 70%,
+    rgba(0, 136, 228, 0.15)
+  );
+}
+@keyframes swipe-bounce-back {
+  0% {
+    opacity: 0.3;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 0.2;
+    transform: translateX(var(--bounce-direction, 10px));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+.firefox-browser .window {
+  -moz-osx-font-smoothing: grayscale;
+}
