@@ -491,9 +491,9 @@ function MainScreen() {
   useEffect(() => {
     if (!contextMenu.visible) return
 
-    const handleClickOutsideMenu = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null
-      if (target?.closest('.desktop-context-menu')) {
+    const handleClickOutsideMenu = (event: Event) => {
+      const target = event.target
+      if (target instanceof HTMLElement && target.closest('.desktop-context-menu')) {
         return
       }
       closeContextMenu()
