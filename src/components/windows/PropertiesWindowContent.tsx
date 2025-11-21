@@ -31,7 +31,8 @@ export function PropertiesWindowContent({ iconLabel, iconImage, onClose }: Prope
       <div className="properties-content">
         <div className="properties-header">
           <div className="properties-icon-container">
-            <img src={iconImage} alt={iconLabel} className="properties-icon" />
+            <img src="/assets/gui/system info/sys.png" alt={iconLabel} className="properties-icon" />
+            <img src={iconImage} alt={iconLabel} className="properties-icon" style={{ display: 'none' }} />
           </div>
           <div className="properties-title-section">
             <h2 className="properties-title">{iconLabel}</h2>
