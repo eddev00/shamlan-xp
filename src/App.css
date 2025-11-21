@@ -20,6 +20,34 @@
     url('/assets/fonts/tahomabd.woff') format('woff');
 }
 
+@font-face {
+  font-family: msPixelTahoma;
+  src: url("/assets/fonts/Tahoma 8pt 11-2.ttf");
+  font-weight: 400;
+  font-style: normal
+}
+
+@font-face {
+  font-family: msPixelTahoma;
+  src: url("/assets/fonts/Tahoma 8pt 11-2 Bold.ttf");
+  font-weight: 700;
+  font-style: normal
+}
+
+@font-face {
+  font-family: msPixelTahoma;
+  src: url("/assets/fonts/Tahoma 8pt 11-2 Italic.ttf");
+  font-weight: 400;
+  font-style: italic
+}
+
+@font-face {
+  font-family: msPixelTahoma;
+  src: url("/assets/fonts/Tahoma 8pt 11-2 Bold Italic.ttf");
+  font-weight: 700;
+  font-style: italic
+}
+
 :root {
   font-family: 'TahomaWin', 'Wix Madefor Display', 'Segoe UI', Tahoma, sans-serif;
   color: #f4f6fb;

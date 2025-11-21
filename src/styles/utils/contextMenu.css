@@ -1,0 +1,79 @@
+.desktop-context-menu {
+  position: absolute;
+  padding: 2px;
+  margin: 0;
+  list-style: none;
+  background: #fdfdfc;
+  border: 1px solid #aca899;
+  box-shadow: 2px 2px 2px #00000088;
+  font-family: 'msPixelTahoma', 'Segoe UI', sans-serif;
+  font-size: 13px;
+  color: #000;
+  z-index: 3000;
+  width: fit-content;
+  
+}
+
+
+.desktop-context-menu-item {
+  display: grid;
+  grid-template-rows: auto;
+  grid-template-columns: 16px auto;
+  padding: 0 22px 0 1px;
+  cursor: default;
+  height: 17px;
+  width:  auto;
+  line-height: 17px;
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+
+
+}
+
+.desktop-context-menu-item > span {
+    padding-left: 4px;
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.desktop-context-menu-item.submenuholder:after {
+    content: "▼";
+    display: inline-block;
+    position: absolute;
+    font-size: 9px;
+    transform: rotate(-90deg) scaleY(.6);
+    right: 6px;
+    line-height: 19px;
+}
+
+.desktop-context-menu-item:hover {
+  background: #316ac5;
+  color: #fff;
+}
+
+.desktop-context-menu-item.disabled {
+  color: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.desktop-context-menu-item.disabled:hover {
+  background: transparent;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.desktop-context-menu-shortcut {
+  margin-left: 16px;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.desktop-context-menu-item:hover .desktop-context-menu-shortcut {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.desktop-context-menu-separator {
+  margin: 4px 2px;
+  border-top: 1px solid #d6d1bf;
+  border-bottom: 1px solid #fff;
+}
+

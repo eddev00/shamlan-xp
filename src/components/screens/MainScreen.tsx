@@ -1,15 +1,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, RefObject } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react'
 import { default as Draggable } from 'react-draggable'
 import type { DraggableData } from 'react-draggable'
 import { useWindows } from '../../contexts/WindowContext'
 import { WindowsContainer } from '../windows/WindowsContainer'
+import { DesktopContextMenu, type DesktopContextMenuState, type ContextMenuItem } from '../desktop/DesktopContextMenu'
 import '../../styles/gui/taskbar.css'
 import '../../styles/gui/startMenu.css'
 import '../../styles/gui/desktop.css'
 import '../../styles/themes/_window.scss'
 import '../../styles/main.css'
+import '../../styles/utils/contextMenu.css'
 
  
 
@@ -46,6 +48,27 @@ const desktopIconsData = [
     image: './assets/gui/desktop/MSN Messenger.png',
   },
 ] as const
+
+const DESKTOP_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
+  { id: 'desktop-refresh', label: 'Refresh' },
+  { id: 'desktop-arrange-separator', separator: true },
+  { id: 'desktop-arrange', label: 'Arrange Icons', disabled: true },
+  { id: 'desktop-new-separator', separator: true },
+  { id: 'desktop-new', label: 'New', disabled: true },
+  { id: 'desktop-properties-separator', separator: true },
+  { id: 'desktop-properties', label: 'Properties', disabled: true },
+]
+
+const ICON_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
+  { id: 'icon-open', label: 'Open' },
+  { id: 'icon-open-new', label: 'Open in New Window', disabled: true },
+  { id: 'icon-separator-launch', separator: true },
+  { id: 'icon-create-shortcut', label: 'Create Shortcut', disabled: true },
+  { id: 'icon-delete', label: 'Delete', shortcut: 'Del', disabled: true },
+  { id: 'icon-rename', label: 'Rename', shortcut: 'F2', disabled: true },
+  { id: 'icon-separator-details', separator: true },
+  { id: 'icon-properties', label: 'Properties', disabled: true },
+]
 
 type IconPosition = {
   x: number
@@ -144,6 +167,15 @@ function MainScreen() {
   
   const [draggingIcon, setDraggingIcon] = useState<string | null>(null)
   const [originalDragPosition, setOriginalDragPosition] = useState<IconPosition | null>(null)
+  const [contextMenu, setContextMenu] = useState<DesktopContextMenuState>({
+    visible: false,
+    x: 0,
+    y: 0,
+    type: 'desktop',
+    targetIcon: null,
+  })
+  const [isDesktopRefreshing, setIsDesktopRefreshing] = useState(false)
+  const desktopRefreshTimer = useRef<number | null>(null)
   
   const recentlyUsedTriggerRef = useRef<HTMLLIElement | null>(null)
   const allProgramsTriggerRef = useRef<HTMLDivElement | null>(null)
@@ -166,6 +198,36 @@ function MainScreen() {
     })
     return refs
   }, [])
+
+  const closeContextMenu = () => {
+    setContextMenu((prev) =>
+      prev.visible ? { ...prev, visible: false, targetIcon: null } : prev
+    )
+  }
+
+  const openContextMenu = (
+    event: ReactMouseEvent<HTMLElement>,
+    type: DesktopContextMenuState['type'],
+    targetIcon?: string
+  ) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const approxDimensions = {
+      width: 190,
+      height: type === 'icon' ? 190 : 160,
+    }
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const nextX = Math.min(event.clientX, viewportWidth - approxDimensions.width)
+    const nextY = Math.min(event.clientY, viewportHeight - approxDimensions.height)
+    setContextMenu({
+      visible: true,
+      x: Math.max(0, nextX),
+      y: Math.max(0, nextY),
+      type,
+      targetIcon: targetIcon ?? null,
+    })
+  }
 
   const playNavigationSound = () => {
     const audio = new Audio("/assets/sounds/navigation-start.mp3")
@@ -413,6 +475,55 @@ function MainScreen() {
     setOriginalDragPosition(null)
   }
 
+  const refreshDesktopIcons = () => {
+    if (isDesktopRefreshing) return
+    setIsDesktopRefreshing(true)
+    setIconPositions((prev) => ({ ...prev }))
+    if (desktopRefreshTimer.current) {
+      window.clearTimeout(desktopRefreshTimer.current)
+    }
+    desktopRefreshTimer.current = window.setTimeout(() => {
+      setIsDesktopRefreshing(false)
+      desktopRefreshTimer.current = null
+    }, 50)
+  }
+
+  useEffect(() => {
+    if (!contextMenu.visible) return
+
+    const handleClickOutsideMenu = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('.desktop-context-menu')) {
+        return
+      }
+      closeContextMenu()
+    }
+
+    const handleEscapeKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeContextMenu()
+      }
+    }
+
+    window.addEventListener('mousedown', handleClickOutsideMenu)
+    window.addEventListener('scroll', handleClickOutsideMenu, { passive: true })
+    window.addEventListener('keydown', handleEscapeKey)
+
+    return () => {
+      window.removeEventListener('mousedown', handleClickOutsideMenu)
+      window.removeEventListener('scroll', handleClickOutsideMenu)
+      window.removeEventListener('keydown', handleEscapeKey)
+    }
+  }, [contextMenu.visible])
+
+  useEffect(() => {
+    return () => {
+      if (desktopRefreshTimer.current) {
+        window.clearTimeout(desktopRefreshTimer.current)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     if (isRecentlyUsedOpen) {
       updateRecentlyUsedMenuPosition()
@@ -568,6 +679,38 @@ function MainScreen() {
       blurAllWindows()
     }
   }
+
+  const handleDesktopIconsContainerContextMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    const isIcon = target.closest('.desktop-icon')
+    if (!isIcon) {
+      openContextMenu(event, 'desktop')
+    }
+  }
+
+  const handleDesktopIconContextMenu = (
+    event: ReactMouseEvent<HTMLDivElement>,
+    iconName: string
+  ) => {
+    handleDesktopIconActivate(iconName)
+    openContextMenu(event, 'icon', iconName)
+  }
+
+  const handleContextMenuSelect = (itemId: string, menuState: DesktopContextMenuState) => {
+    if (menuState.type === 'icon' && menuState.targetIcon) {
+      if (itemId === 'icon-open') {
+        handleOpenProgram(menuState.targetIcon)
+      }
+    } else if (menuState.type === 'desktop') {
+      if (itemId === 'desktop-refresh') {
+        refreshDesktopIcons()
+      }
+    }
+    closeContextMenu()
+  }
+
+  const contextMenuItems =
+    contextMenu.type === 'icon' ? ICON_CONTEXT_MENU_ITEMS : DESKTOP_CONTEXT_MENU_ITEMS
 
   return (
     <section 
@@ -944,9 +1087,10 @@ function MainScreen() {
       </div>
       <div 
         ref={desktopIconsRef} 
-        className="desktop-icons" 
+        className={`desktop-icons${isDesktopRefreshing ? ' refreshing' : ''}`} 
         id="desktop-icons" 
         style={desktopIconStyle}
+        onContextMenu={handleDesktopIconsContainerContextMenu}
         onClick={handleDesktopIconsContainerClick}
       >
         {desktopIconsData.map((icon) => {
@@ -987,6 +1131,7 @@ function MainScreen() {
                 onDoubleClick={() => {
                   handleOpenProgram(icon.name)
                 }}
+                onContextMenu={(event) => handleDesktopIconContextMenu(event, icon.name)}
                 onKeyDown={(event) => handleDesktopIconKeyDown(event, icon.name)}
                 aria-label={`Open ${icon.label}`}
                 role="button"
@@ -1275,6 +1420,11 @@ function MainScreen() {
           </div>
         </div>
       </div>
+      <DesktopContextMenu
+        state={contextMenu}
+        items={contextMenuItems}
+        onSelect={handleContextMenuSelect}
+      />
     </section>
   )
 }

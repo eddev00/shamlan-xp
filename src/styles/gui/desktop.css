@@ -177,3 +177,8 @@ html:not(.mobile-device) .desktop-icon.hide-desktop {
     display: none !important;
   }
 }
+
+.desktop-icons.refreshing .desktop-icon-content {
+  opacity: 0.25;
+  filter: brightness(1.2);
+}
