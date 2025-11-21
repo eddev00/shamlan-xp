@@ -393,6 +393,7 @@
 .quick-access {
   margin-left: 5px;
   margin-right: 5px;
+  cursor: pointer;
 }
 .all-programs-items,
 .recently-used-items {

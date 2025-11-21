@@ -3,6 +3,7 @@ import { default as Draggable } from 'react-draggable'
 import type { DraggableData } from 'react-draggable'
 import type { WindowState } from '../../contexts/WindowContext'
 import { useWindows } from '../../contexts/WindowContext'
+import { PropertiesWindowContent } from './PropertiesWindowContent'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -453,24 +454,35 @@ export function Window({ window }: WindowProps) {
               position: 'relative',
               height: `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              alignItems: window.program === 'mycomputer-properties' ? 'stretch' : 'center',
+              justifyContent: window.program === 'mycomputer-properties' ? 'stretch' : 'center',
             }}
           >
-            <div
-              style={{
-                fontSize: '18px',
-                color: '#666',
-                textAlign: 'center',
-                padding: '20px',
-              }}
-            >
-              under development
-            </div>
-            <div
-              className="start-menu-content-click-overlay"
-              style={{ display: 'none', pointerEvents: 'none' }}
-            />
+            {window.program === 'mycomputer-properties' ? (
+              <PropertiesWindowContent
+                iconName="mycomputer"
+                iconLabel="Shamlan's Computer"
+                iconImage={window.icon}
+                onClose={handleClose}
+              />
+            ) : (
+              <>
+                <div
+                  style={{
+                    fontSize: '18px',
+                    color: '#666',
+                    textAlign: 'center',
+                    padding: '20px',
+                  }}
+                >
+                  under development
+                </div>
+                <div
+                  className="start-menu-content-click-overlay"
+                  style={{ display: 'none', pointerEvents: 'none' }}
+                />
+              </>
+            )}
           </div>
         </div>
 

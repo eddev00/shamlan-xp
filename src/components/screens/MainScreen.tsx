@@ -67,7 +67,7 @@ const ICON_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
   { id: 'icon-delete', label: 'Delete', shortcut: 'Del', disabled: true },
   { id: 'icon-rename', label: 'Rename', shortcut: 'F2', disabled: true },
   { id: 'icon-separator-details', separator: true },
-  { id: 'icon-properties', label: 'Properties', disabled: true },
+  { id: 'icon-properties', label: 'Properties' },
 ]
 
 type IconPosition = {
@@ -297,8 +297,11 @@ function MainScreen() {
   }
 
   const handleOpenProgram = (programName: string) => {
-    const existingWindow = windows.find((w) => w.program === programName && !w.minimized)
+    const existingWindow = windows.find((w) => w.program === programName)
     if (existingWindow) {
+      if (existingWindow.minimized) {
+        restoreWindow(existingWindow.id)
+      }
       focusWindow(existingWindow.id)
       return
     }
@@ -423,6 +426,37 @@ function MainScreen() {
     openWindow(windowConfig)
   }
 
+  const handleOpenProperties = (iconName: string) => {
+    // Only allow properties for mycomputer icon
+    if (iconName !== 'mycomputer') return
+
+    const existingWindow = windows.find((w) => w.program === 'mycomputer-properties')
+    if (existingWindow) {
+      if (existingWindow.minimized) {
+        restoreWindow(existingWindow.id)
+      }
+      focusWindow(existingWindow.id)
+      return
+    }
+
+    const icon = desktopIconsData.find((i) => i.name === iconName)
+    if (!icon) return
+
+    const windowConfig: Parameters<typeof openWindow>[0] = {
+      program: 'mycomputer-properties',
+      title: 'System Properties',
+      icon: icon.image,
+      width: 500,
+      height: 450,
+      x: 100 + windows.length * 30,
+      y: 50 + windows.length * 30,
+      minimized: false,
+      maximized: false,
+    }
+
+    openWindow(windowConfig)
+  }
+
   const handleTaskbarItemClick = (windowId: string) => {
     const window = windows.find((w) => w.id === windowId)
     if (!window) return
@@ -440,6 +474,20 @@ function MainScreen() {
         focusWindow(windowId)
       }
     }
+  }
+
+  const handleDesktopButtonClick = () => {
+    // Minimize all open windows (show desktop)
+    windows.forEach((window) => {
+      if (!window.minimized) {
+        minimizeWindow(window.id)
+      }
+    })
+    // Also blur all windows and close start menu
+    blurAllWindows()
+    setIsStartMenuOpen(false)
+    setIsRecentlyUsedOpen(false)
+    setIsAllProgramsOpen(false)
   }
 
   const handleDesktopIconKeyDown = (
@@ -700,6 +748,8 @@ function MainScreen() {
     if (menuState.type === 'icon' && menuState.targetIcon) {
       if (itemId === 'icon-open') {
         handleOpenProgram(menuState.targetIcon)
+      } else if (itemId === 'icon-properties') {
+        handleOpenProperties(menuState.targetIcon)
       }
     } else if (menuState.type === 'desktop') {
       if (itemId === 'desktop-refresh') {
@@ -1319,13 +1369,20 @@ function MainScreen() {
         </button>
         <div className="taskbar-programs">
         <img
-                alt="CRT Toggle"
+                alt="return desktop"
                 src="./assets/gui/taskbar/Desktop.png"
                 className="interactive tray-crt-toggle quick-access"
-                aria-label="Toggle CRT effects"
-                data-tooltip="CRT Effects: ON"
+                aria-label="Desktop"
+                data-tooltip="Desktop"
                 role="button"
                 tabIndex={0}
+                onClick={handleDesktopButtonClick}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleDesktopButtonClick()
+                  }
+                }}
               />
           {windows.map((window) => {
               const isActive = getActiveWindow()?.id === window.id
