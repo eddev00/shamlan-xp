@@ -4,6 +4,7 @@ import type { DraggableData } from 'react-draggable'
 import type { WindowState } from '../../contexts/WindowContext'
 import { useWindows } from '../../contexts/WindowContext'
 import { PropertiesWindowContent } from './PropertiesWindowContent'
+import { FileExplorer } from './FileExplorer'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -452,10 +453,12 @@ export function Window({ window }: WindowProps) {
             className="iframe-container"
             style={{
               position: 'relative',
-              height: `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
+              height: window.program === 'mycomputer' || window.program === 'mydocuments' 
+                ? 'calc(100% - 30px)' // Title bar only for file explorer
+                : `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
-              alignItems: window.program === 'mycomputer-properties' ? 'stretch' : 'center',
-              justifyContent: window.program === 'mycomputer-properties' ? 'stretch' : 'center',
+              alignItems: window.program === 'mycomputer-properties' || window.program === 'mycomputer' || window.program === 'mydocuments' ? 'stretch' : 'center',
+              justifyContent: window.program === 'mycomputer-properties' || window.program === 'mycomputer' || window.program === 'mydocuments' ? 'stretch' : 'center',
             }}
           >
             {window.program === 'mycomputer-properties' ? (
@@ -464,6 +467,18 @@ export function Window({ window }: WindowProps) {
                 iconLabel="Shamlan's Computer"
                 iconImage={window.icon}
                 onClose={handleClose}
+              />
+            ) : window.program === 'mycomputer' ? (
+              <FileExplorer
+                rootPath="mycomputer"
+                rootName="Shamlan's Computer"
+                rootIcon={window.icon}
+              />
+            ) : window.program === 'mydocuments' ? (
+              <FileExplorer
+                rootPath="mydocuments"
+                rootName="Shamlan's Documents"
+                rootIcon={window.icon}
               />
             ) : (
               <>
@@ -486,7 +501,7 @@ export function Window({ window }: WindowProps) {
           </div>
         </div>
 
-        {window.statusBarText && (
+        {window.statusBarText && window.program !== 'mycomputer' && window.program !== 'mydocuments' && (
           <div className="status-bar">
             <p className="status-bar-field">{window.statusBarText}</p>
           </div>
