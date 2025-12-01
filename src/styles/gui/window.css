@@ -239,7 +239,7 @@
   max-width: 100%;
   min-width: 0;
   transition: opacity 0.35s;
-  width: 100%;
+  width: fit-content;
 }
 @keyframes windowOpenFadeSlide {
   0% {

@@ -1,0 +1,203 @@
+.minesweeper {
+  display: inline-block;
+  width: 100%;
+  height: 100%;
+  background: #c0c0c0;
+}
+
+.minesweeper img {
+  pointer-events: none;
+}
+
+.mine__drop-downs {
+  position: absolute;
+  display: flex;
+  height: 20px;
+}
+
+.mine__drop-down {
+  position: relative;
+  z-index: 1;
+}
+
+.mine__drop-down__title {
+  padding: 0 5px;
+  height: 100%;
+  line-height: 20px;
+  font-size: 11px;
+  color: white;
+  background-color: #1660e8;
+}
+
+.mine__drop-down__menu {
+  background-color: white;
+  position: absolute;
+  box-shadow: 2px 2px 1px rgb(100, 100, 100);
+  border: 1px solid gray;
+  padding: 2px;
+  display: grid;
+  grid-template-columns: 18px auto auto 15px;
+  line-height: 18px;
+  font-size: 11px;
+  color: black;
+}
+
+.mine__drop-down__row {
+  display: contents;
+}
+
+.mine__drop-down__row:hover > * {
+  background: #e99f17;
+  filter: invert(100%);
+}
+
+.mine__drop-down__separator {
+  grid-column: 1 / 5;
+  height: 1px;
+  background-color: gray;
+  margin: 3px 1px;
+}
+
+.mine__drop-down__check {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.mine__drop-down__arrow {
+}
+
+.mine__drop-down__hot-key {
+  padding-left: 5px;
+}
+
+.mine__drop-down__text {
+  white-space: nowrap;
+}
+
+.mine__top-bar {
+  position: relative;
+  display: flex;
+  height: 20px;
+  background-color: rgb(236, 233, 216);
+}
+
+.mine__top-bar__text {
+  padding: 0 5px;
+  height: 100%;
+  line-height: 20px;
+  font-size: 11px;
+  color: black;
+}
+
+.mine__top-bar__text:hover {
+  color: #fff;
+  background-color: #0b61ff;
+}
+
+.mine__content {
+  border-left: rgb(245, 245, 245) solid 3px;
+  border-top: rgb(245, 245, 245) solid 3px;
+  background-color: rgb(192, 192, 192);
+  padding: 5px;
+}
+
+.mine__score-bar {
+  height: 34px;
+  border-radius: 1px;
+  border-top: rgb(128, 128, 128) solid 2px;
+  border-left: rgb(128, 128, 128) solid 2px;
+  border-right: rgb(245, 245, 245) solid 2px;
+  border-bottom: rgb(245, 245, 245) solid 2px;
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 7px 3px 4px;
+}
+
+.mine__digits__outer {
+  width: 40px;
+  height: 24px;
+  border-width: 0 1px 1px 0;
+  border-style: solid;
+  border-color: #fff;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.mine__digits__outer img {
+  display: block;
+  width: auto;
+  height: auto;
+}
+
+.mine__face__outer {
+  width: 24px;
+  height: 24px;
+  border-top: 1px solid rgb(128, 128, 128);
+  border-left: 1px solid rgb(128, 128, 128);
+  border-radius: 2px;
+  transform: translateX(1px);
+}
+
+.mine__face {
+  border-radius: 2px;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(192, 192, 192);
+  border-width: 2px;
+  border-style: solid;
+  border-color: rgb(245, 245, 245) rgb(128, 128, 128) rgb(128, 128, 128) rgb(245, 245, 245);
+  outline: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mine__face:active:hover {
+  border-width: 1px;
+  border-color: rgb(128, 128, 128);
+}
+
+.mine__face:active:hover img {
+  transform: translate(1px, 1px);
+}
+
+.mine__face img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.mine__content__inner {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 9), 16px);
+  grid-template-rows: repeat(var(--rows, 9), 16px);
+  border-top: rgb(128, 128, 128) solid 3px;
+  border-left: rgb(128, 128, 128) solid 3px;
+  border-right: rgb(245, 245, 245) solid 3px;
+  border-bottom: rgb(245, 245, 245) solid 3px;
+}
+
+.mine__ceil {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
+.mine__ceil img {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 0;
+  left: 0;
+}
+
+
+

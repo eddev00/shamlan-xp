@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { useWindows } from "../../contexts/WindowContext";
+import type { NotepadPayload } from "./Notepad";
 import "./FileExplorer.css";
 
 export type FileSystemItem = {
@@ -9,6 +11,8 @@ export type FileSystemItem = {
   children?: FileSystemItem[];
   size?: string;
   modified?: string;
+  extension?: string;
+  content?: string;
 };
 
 type FileExplorerProps = {
@@ -26,8 +30,11 @@ export function FileExplorer({
 }: FileExplorerProps) {
   const FOLDER_ICON = "./assets/gui/icons/Folder Closed.png";
   const FILE_ICON = "./assets/gui/icons/Generic Document.png";
+  const TEXT_FILE_ICON = "./assets/gui/icons/Generic Text Document.png";
   const DRIVE_ICON = "./assets/gui/icons/Local Disk.png";
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
+  const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
+  const { openWindow, windows } = useWindows();
   const [currentPath, setCurrentPath] = useState<string[]>(
     initialPath ? [initialPath] : [rootPath]
   );
@@ -80,6 +87,27 @@ export function FileExplorer({
       { id: "music", name: "My Music", type: "folder", icon: FOLDER_ICON },
       { id: "pictures", name: "My Pictures", type: "folder", icon: FOLDER_ICON },
       { id: "videos", name: "My Videos", type: "folder", icon: FOLDER_ICON },
+      {
+        id: "welcome-note",
+        name: "Welcome.txt",
+        type: "file",
+        icon: TEXT_FILE_ICON,
+        extension: "txt",
+        size: "4 KB",
+        modified: "11/24/2025 1:00 PM",
+        content:
+          "Welcome to the XP replica!\n\nDouble-click any text document to open it in Notepad.\nFeel free to edit this file and play around.",
+      },
+      {
+        id: "todo-note",
+        name: "Todo.txt",
+        type: "file",
+        icon: TEXT_FILE_ICON,
+        extension: "txt",
+        size: "1 KB",
+        modified: "11/18/2025 9:42 AM",
+        content: "- Finish the retro desktop polish\n- Ship the Notepad experience\n- Celebrate 🎉",
+      },
     ],
     c: [
       { id: "c-windows", name: "Windows", type: "folder", icon: FOLDER_ICON },
@@ -102,6 +130,9 @@ export function FileExplorer({
 
   const getItemIcon = (item: FileSystemItem) => {
     if (item.icon) return item.icon;
+    if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
+      return TEXT_FILE_ICON;
+    }
     if (item.type === "folder") return FOLDER_ICON;
     if (item.type === "drive") return DRIVE_ICON;
     return FILE_ICON;
@@ -164,6 +195,8 @@ export function FileExplorer({
       setPathHistory(newHistory);
       setHistoryIndex(newHistory.length - 1);
       setSelectedItem(null);
+    } else if (item.type === "file") {
+      handleFileOpen(item);
     }
   };
 
@@ -258,6 +291,31 @@ export function FileExplorer({
   const selectedItemData = selectedItem
     ? currentItems.find((item) => item.id === selectedItem)
     : null;
+  const handleFileOpen = (item: FileSystemItem) => {
+    if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
+      const pathBase = currentPathString.endsWith("/")
+        ? currentPathString.slice(0, -1)
+        : currentPathString;
+      const payload: NotepadPayload = {
+        fileName: item.name,
+        content: item.content ?? "",
+        filePath: `${pathBase}/${item.name}`,
+      };
+
+      openWindow({
+        program: "notepad",
+        title: `${item.name} - Notepad`,
+        icon: NOTEPAD_ICON,
+        width: 640,
+        height: 520,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: false,
+        payload,
+      });
+    }
+  };
   const canGoBack = historyIndex > 0;
   const canGoForward = historyIndex < pathHistory.length - 1;
   const canGoUp = currentPath.length > 1;

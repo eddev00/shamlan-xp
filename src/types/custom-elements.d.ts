@@ -6,6 +6,7 @@ type SpanElementProps = DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLS
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
+      appcontentholder: DivElementProps;
       appnavigation: DivElementProps;
       combobox: DivElementProps;
       "xp-popup": DivElementProps;

@@ -23,8 +23,8 @@ appnavigation.rich {
 }
 
 appnavigation ul {
-  font-family: Tahoma, Arial, sans-serif;
-  font-size: 13px;
+  font-family: 'msPixelTahoma' !important;
+  font-size: 13px !important;
   color: #000;
   margin: 0;
   padding: 0;
@@ -71,15 +71,16 @@ appnavigation ul.appmenus li:hover {
 appnavigation ul.appmenus .submenu {
   display: none;
   position: absolute;
-  background: var(--menuColor) !important;
-  border: 1px solid var(--3dLightShade);
+  background: #fff !important;
+  border: 1px solid #aca899  ;
   flex-direction: column;
   z-index: 999;
   width: auto;
   top: 20px;
   padding: 2px;
-  box-shadow: var(--menuShadow);
-  min-width: 160px;
+  box-shadow: 2px 2px 2px #00000088  ;
+  min-width: 100px;
+  font-family: 'msPixelTahoma' !important;
 }
 
 appnavigation ul.appmenus .submenu.visible {
@@ -127,8 +128,8 @@ appnavigation ul.appmenus .submenu li.submenuholder .submenu {
 }
 
 appnavigation ul.appmenus .submenu li:not(.divider):not(.disabled):hover {
-  background-color: var(--highlightColor);
-  color: var(--highlightText);
+  background-color: #316ac5;
+  color: #fff;
 }
 
 appnavigation .navflag {

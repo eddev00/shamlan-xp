@@ -1,0 +1,10 @@
+This is a real text file sitting inside the XP replica repo.
+
+You can use it to test the new Notepad window or hook up future file-loading logic.
+
+- Line 1
+- Line 2
+- Line 3
+
+Feel free to edit!
+

@@ -18,6 +18,7 @@ export type WindowState = {
   toolbarConfig?: ToolbarConfig
   addressBarConfig?: AddressBarConfig
   statusBarText?: string
+  payload?: Record<string, unknown>
 }
 
 export type MenuConfig = {

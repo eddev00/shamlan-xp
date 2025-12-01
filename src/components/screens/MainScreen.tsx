@@ -47,6 +47,18 @@ const desktopIconsData = [
     alt: 'About Me',
     image: './assets/gui/desktop/MSN Messenger.png',
   },
+  {
+    name: 'minesweeper',
+    label: 'Minesweeper',
+    alt: 'Minesweeper',
+    image: './assets/gui/minesweaper/Minesweeper.png',
+  },
+  {
+    name: 'pinball',
+    label: 'Pinball',
+    alt: '3D Pinball for Windows - Space Cadet',
+    image: './assets/gui/space-cadet/desktop-icon.png',
+  },
 ] as const
 
 const DESKTOP_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
@@ -319,6 +331,34 @@ function MainScreen() {
       y: 50 + windows.length * 30,
       minimized: false,
       maximized: false,
+    }
+
+    if (programName === 'minesweeper') {
+      // Calculate initial size for Beginner difficulty
+      const cellSize = 16;
+      const padding = 10;
+      const topBarHeight = 20;
+      const scoreBarHeight = 34;
+      const scoreBarPadding = 5;
+      const borderWidth = 6;
+      const config = { rows: 9, columns: 9 }; // Beginner
+      
+      windowConfig = {
+        ...windowConfig,
+        width: config.columns * cellSize + borderWidth + padding,
+        height: topBarHeight + scoreBarHeight + scoreBarPadding + config.rows * cellSize + borderWidth + padding,
+        payload: { difficulty: 'Beginner' },
+      };
+    } else if (programName === 'pinball') {
+      // Space Cadet Pinball (Emscripten build embedded via iframe)
+      windowConfig = {
+        ...windowConfig,
+        // Outer window sized so inner content area is ~640x440
+        width: 610,
+        height: 480,
+        iframeSrc: '/emscripten-apps/pinball/SpaceCadetPinball.html',
+        statusBarText: '3D Pinball for Windows - Space Cadet',
+      }
     }
 
     if (programName === 'projects') {
