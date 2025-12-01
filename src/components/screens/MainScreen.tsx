@@ -152,6 +152,7 @@ function MainScreen() {
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false)
   const [isRecentlyUsedOpen, setIsRecentlyUsedOpen] = useState(false)
   const [isAllProgramsOpen, setIsAllProgramsOpen] = useState(false)
+  const [isGamesOpen, setIsGamesOpen] = useState(false)
   const [selectedDesktopIcon, setSelectedDesktopIcon] = useState<string | null>(
     null
   )
@@ -163,6 +164,10 @@ function MainScreen() {
     top: 0,
   })
   const [allProgramsMenuPosition, setAllProgramsMenuPosition] = useState({
+    left: 0,
+    top: 0,
+  })
+  const [gamesMenuPosition, setGamesMenuPosition] = useState({
     left: 0,
     top: 0,
   })
@@ -209,6 +214,8 @@ function MainScreen() {
   const allProgramsTriggerRef = useRef<HTMLDivElement | null>(null)
   const recentlyUsedMenuRef = useRef<HTMLDivElement | null>(null)
   const allProgramsMenuRef = useRef<HTMLDivElement | null>(null)
+  const gamesTriggerRef = useRef<HTMLLIElement | null>(null)
+  const gamesMenuRef = useRef<HTMLDivElement | null>(null)
   const startMenuRef = useRef<HTMLDivElement | null>(null)
   const startButtonRef = useRef<HTMLButtonElement | null>(null)
   const desktopIconsRef = useRef<HTMLDivElement | null>(null)
@@ -301,6 +308,17 @@ function MainScreen() {
     })
   }
 
+  const updateGamesMenuPosition = () => {
+    const trigger = gamesTriggerRef.current
+    if (!trigger) return
+    const rect = trigger.getBoundingClientRect()
+    const menuHeight = gamesMenuRef.current?.offsetHeight ?? 0
+    setGamesMenuPosition({
+      left: rect.right + window.scrollX,
+      top: rect.bottom + window.scrollY - menuHeight,
+    })
+  }
+
   const handleRecentlyUsedEnter = () => {
     setIsRecentlyUsedOpen(true)
   }
@@ -313,8 +331,24 @@ function MainScreen() {
     setIsAllProgramsOpen(true)
   }
 
-  const handleAllProgramsLeave = () => {
+  const handleAllProgramsLeave = (event?: ReactMouseEvent<HTMLElement>) => {
+    // When moving from All Programs into the Games submenu, keep both open
+    if (event) {
+      const nextTarget = event.relatedTarget as HTMLElement | null
+      if (nextTarget && nextTarget.closest('.games-menu')) {
+        return
+      }
+    }
     setIsAllProgramsOpen(false)
+    setIsGamesOpen(false)
+  }
+
+  const handleGamesEnter = () => {
+    setIsGamesOpen(true)
+  }
+
+  const handleGamesLeave = () => {
+    setIsGamesOpen(false)
   }
 
   const handleDesktopIconActivate = (iconName: string) => {
@@ -325,6 +359,12 @@ function MainScreen() {
   }
 
   const handleOpenProgram = (programName: string) => {
+    // Close start menu and any submenus when launching a program
+    setIsStartMenuOpen(false)
+    setIsRecentlyUsedOpen(false)
+    setIsAllProgramsOpen(false)
+    setIsGamesOpen(false)
+
     const existingWindow = windows.find((w) => w.program === programName)
     if (existingWindow) {
       if (existingWindow.minimized) {
@@ -369,9 +409,9 @@ function MainScreen() {
       // Space Cadet Pinball (Emscripten build embedded via iframe)
       windowConfig = {
         ...windowConfig,
-        // Outer window sized so inner content area is ~640x440
-        width: 610,
-        height: 480,
+        // Outer window sized so inner content area is ~600x428
+        width: 600,
+        height: 458,
         iframeSrc: '/emscripten-apps/pinball/SpaceCadetPinball.html',
         statusBarText: '3D Pinball for Windows - Space Cadet',
       }
@@ -640,21 +680,32 @@ function MainScreen() {
     }
   }, [isAllProgramsOpen])
 
+  useEffect(() => {
+    if (isGamesOpen) {
+      updateGamesMenuPosition()
+    }
+  }, [isGamesOpen])
+
   // Close start menu when clicking outside
   useEffect(() => {
     if (!isStartMenuOpen) return
 
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node
-      if (
-        startMenuRef.current &&
-        !startMenuRef.current.contains(target) &&
-        startButtonRef.current &&
-        !startButtonRef.current.contains(target)
-      ) {
+      const targetEl = target as HTMLElement | null
+
+      const clickedInsideStartMenu =
+        (startMenuRef.current && startMenuRef.current.contains(target)) ||
+        (startButtonRef.current && startButtonRef.current.contains(target)) ||
+        targetEl?.closest('.all-programs-menu') ||
+        targetEl?.closest('.recently-used-menu') ||
+        targetEl?.closest('.games-menu')
+
+      if (!clickedInsideStartMenu) {
         setIsStartMenuOpen(false)
         setIsRecentlyUsedOpen(false)
         setIsAllProgramsOpen(false)
+        setIsGamesOpen(false)
       }
     }
 
@@ -1281,16 +1332,30 @@ function MainScreen() {
           </li> 
           <li
             className="all-programs-item"
-            data-action="open-program"
-            data-program-name="mediaPlayer"
+            style={{ position: 'relative', width: '100%' }}
+            ref={gamesTriggerRef}
+            onMouseEnter={handleGamesEnter}
+            onMouseLeave={handleGamesLeave}
           >
             <img
               decoding="async"
               src="./assets/gui/icons/Start Menu Programs.png"
               alt="Media Player"
             />
-            Games
-          </li> 
+            <span style={{ marginLeft: 6 }}>Games</span>
+            <span
+              className="mut-menu-arrow"
+              style={{
+                position: 'absolute',
+                right: 8,
+                top: '50%',
+                transform: 'translateY(-50%) scaleX(0.5)',
+                fontSize: 10,
+              }}
+            >
+              ►
+            </span>
+          </li>
         
 
           <li className="all-programs-separator" />
@@ -1385,6 +1450,48 @@ function MainScreen() {
             Command Prompt
           </li>
          
+        </ul>
+      </div>
+      <div
+        className="games-menu"
+        style={{
+          display: isGamesOpen ? 'block' : 'none',
+          visibility: isGamesOpen ? 'visible' : 'hidden',
+          left: `${gamesMenuPosition.left}px`,
+          top: `${gamesMenuPosition.top}px`,
+          position: 'absolute',
+        }}
+        onMouseEnter={handleGamesEnter}
+        onMouseLeave={handleGamesLeave}
+        ref={gamesMenuRef}
+      >
+        <ul className="games-items">
+          <li
+            className="games-item"
+            data-action="open-program"
+            data-program-name="minesweeper"
+            onClick={() => handleOpenProgram('minesweeper')}
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/minesweaper/Minesweeper.png"
+              alt="Minesweeper"
+            />
+            Minesweeper
+          </li>
+          <li
+            className="games-item"
+            data-action="open-program"
+            data-program-name="pinball"
+            onClick={() => handleOpenProgram('pinball')}
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/space-cadet/desktop-icon.png"
+              alt="3D Pinball for Windows - Space Cadet"
+            />
+            Pinball
+          </li>
         </ul>
       </div>
       <div

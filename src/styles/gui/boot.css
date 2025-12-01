@@ -701,6 +701,13 @@ body.screen-grayscale-active
   transition: opacity 0.7s;
   z-index: 4000;
 }
+.welcome-message,
+.welcome-message * {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+}
 .welcome-message.visible {
   display: block;
   opacity: 1;

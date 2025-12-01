@@ -30,6 +30,9 @@ export function Window({ window }: WindowProps) {
   const [isDragging, setIsDragging] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
   const [resizeDirection, setResizeDirection] = useState<string | null>(null)
+  const [showPinballOverlay, setShowPinballOverlay] = useState(
+    () => window.program === 'pinball'
+  )
   // const [menuPositions, setMenuPositions] = useState<Record<string, { top: number; left: number }>>({})
   const windowRef = useRef<HTMLDivElement>(null)
   const menuRefs = useRef<Record<string, HTMLDivElement | null>>({})
@@ -45,9 +48,10 @@ export function Window({ window }: WindowProps) {
 
   const MIN_WIDTH = 480
   const MIN_HEIGHT = 540
-  const isFixedSizeProgram =
-    window.program === 'minesweeper' || window.program === 'pinball'
+  // Only Minesweeper is fixed-size; Pinball window can be resized
+  const isFixedSizeProgram = window.program === 'minesweeper'
   const isResizable = !isFixedSizeProgram
+  const effectiveMinHeight = window.program === 'pinball' ? 458 : MIN_HEIGHT
 
   const activeWindow = getActiveWindow()
   const isActive = activeWindow?.id === window.id && !window.minimized
@@ -155,6 +159,20 @@ export function Window({ window }: WindowProps) {
     }
   }
 
+  // Hide the initial pinball overlay after 1.5s (overlay starts "on" via initial state)
+  useEffect(() => {
+    if (window.program !== 'pinball') return
+    if (!showPinballOverlay) return
+
+    const timer = globalThis.setTimeout(() => {
+      setShowPinballOverlay(false)
+    }, 1500)
+
+    return () => {
+      globalThis.clearTimeout(timer)
+    }
+  }, [window.program, showPinballOverlay])
+
   useEffect(() => {
     if (!isResizing || !resizeDirection || !resizeStartRef.current) return
 
@@ -177,10 +195,16 @@ export function Window({ window }: WindowProps) {
         newX = resizeStartRef.current.left + (resizeStartRef.current.width - newWidth)
       }
       if (resizeDirection.includes('s')) {
-        newHeight = Math.max(MIN_HEIGHT, resizeStartRef.current.height + deltaY)
+        newHeight = Math.max(
+          effectiveMinHeight,
+          resizeStartRef.current.height + deltaY
+        )
       }
       if (resizeDirection.includes('n')) {
-        newHeight = Math.max(MIN_HEIGHT, resizeStartRef.current.height - deltaY)
+        newHeight = Math.max(
+          effectiveMinHeight,
+          resizeStartRef.current.height - deltaY
+        )
         newY = resizeStartRef.current.top + (resizeStartRef.current.height - newHeight)
       }
 
@@ -220,10 +244,6 @@ export function Window({ window }: WindowProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [activeMenu])
 
-  if (window.minimized) {
-    return null
-  }
-
   const windowStyle: React.CSSProperties = {
     width: window.maximized
       ? '100vw'
@@ -234,9 +254,9 @@ export function Window({ window }: WindowProps) {
       ? `calc(100vh - var(--taskbar-height, 30px))`
       : isFixedSizeProgram
       ? `${window.height}px`
-      : `${Math.max(MIN_HEIGHT, window.height)}px`,
+      : `${Math.max(effectiveMinHeight, window.height)}px`,
     minWidth: isFixedSizeProgram ? window.width : MIN_WIDTH,
-    minHeight: isFixedSizeProgram ? window.height : MIN_HEIGHT,
+    minHeight: isFixedSizeProgram ? window.height : effectiveMinHeight,
     maxWidth: isFixedSizeProgram ? window.width : undefined,
     maxHeight: isFixedSizeProgram ? window.height : undefined,
     position: 'absolute',
@@ -260,9 +280,9 @@ export function Window({ window }: WindowProps) {
         ref={windowRef}
         className={`app-window ${isActive ? 'active' : ''} ${
           window.maximized ? 'maximized' : ''
-        } ${isDragging ? 'dragging-window' : ''} ${
-          isResizing ? 'resizing-window' : ''
-        }`}
+        } ${window.minimized ? 'minimized' : ''} ${
+          isDragging ? 'dragging-window' : ''
+        } ${isResizing ? 'resizing-window' : ''}`}
         id={window.id}
         data-program={window.program}
         style={windowStyle}
@@ -427,16 +447,31 @@ export function Window({ window }: WindowProps) {
                 }
               />
             ) : window.program === 'pinball' ? (
-              <iframe
-                src="/emscripten-apps/pinball/SpaceCadetPinball.html"
-                title={window.title}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  backgroundColor: '#000',
-                }}
-              />
+              <>
+                <iframe
+                  src="/emscripten-apps/pinball/SpaceCadetPinball.html"
+                  title={window.title}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    border: 'none',
+                    backgroundColor: '#000',
+                  }}
+                />
+                <div
+                  className={`pinball-start-overlay ${
+                    showPinballOverlay ? 'visible' : 'hidden'
+                  }`}
+                >
+                  <div className="pinball-start-overlay-content">
+                    <img
+                      src="/assets/gui/LoadingIndicators-hourglass.gif"
+                      alt="Loading"
+                    />
+                    <span>Loading</span>
+                  </div>
+                </div>
+              </>
             ) : window.iframeSrc ? (
               <iframe
                 src={window.iframeSrc}

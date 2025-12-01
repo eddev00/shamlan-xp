@@ -76,6 +76,36 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Global XP-shell interaction model */
+body,
+body * {
+  /* Arrow cursor everywhere by default, no text-selection */
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+}
+
+/* Prevent image selection/drag ghosting */
+img {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Allow real text fields/editors to behave normally */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+textarea,
+.notepad-editor {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+}
+
 /* Global wait cursor while apps/windows are "opening" */
 .xp-wait-cursor,
 .xp-wait-cursor * {
