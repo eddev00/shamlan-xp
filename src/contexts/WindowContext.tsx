@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react';
 
 export type WindowState = {
@@ -79,6 +80,7 @@ let windowIdCounter = 0
 export function WindowProvider({ children }: { children: ReactNode }) {
   const [windows, setWindows] = useState<WindowState[]>([])
   const [focusedWindowId, setFocusedWindowId] = useState<string | null>(null)
+  const [openingCount, setOpeningCount] = useState(0)
 
   const openWindow = useCallback((config: Omit<WindowState, 'id' | 'zIndex'>) => {
     const id = `${config.program}-window-${++windowIdCounter}`
@@ -87,15 +89,23 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       id,
       zIndex: nextZIndex++,
     }
-    setFocusedWindowId(id)
-    setWindows((prev) => [...prev, newWindow])
-    
-    // Play navigation sound when opening a window
-    const audio = new Audio("/assets/sounds/navigation-start.mp3")
+
+    // Indicate that a window is opening (for wait cursor)
+    setOpeningCount((prev) => prev + 1)
+
+    // Play navigation sound immediately
+    const audio = new Audio('/assets/sounds/navigation-start.mp3')
     audio.play().catch((error) => {
-      console.error("Failed to play navigation sound:", error)
+      console.error('Failed to play navigation sound:', error)
     })
-    
+
+    // Delay actual window creation to simulate loading
+    window.setTimeout(() => {
+      setFocusedWindowId(id)
+      setWindows((prev) => [...prev, newWindow])
+      setOpeningCount((prev) => Math.max(0, prev - 1))
+    }, 700)
+
     return id
   }, [])
 
@@ -152,6 +162,23 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     const active = sorted.find((w) => !w.minimized && w.id === focusedWindowId)
     return active
   }, [windows, focusedWindowId])
+
+  // Toggle global wait cursor while any windows are "opening"
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const root = document.documentElement
+
+    if (openingCount > 0) {
+      root.classList.add('xp-wait-cursor')
+    } else {
+      root.classList.remove('xp-wait-cursor')
+    }
+
+    // Cleanup to avoid leaving the cursor stuck in "wait"
+    return () => {
+      root.classList.remove('xp-wait-cursor')
+    }
+  }, [openingCount])
 
   return (
     <WindowContext.Provider

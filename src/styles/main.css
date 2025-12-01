@@ -75,3 +75,9 @@
 .firefox-browser .window {
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Global wait cursor while apps/windows are "opening" */
+.xp-wait-cursor,
+.xp-wait-cursor * {
+  cursor: wait !important;
+}
