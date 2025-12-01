@@ -171,9 +171,25 @@ function MainScreen() {
   const [iconPositions, setIconPositions] = useState<Record<string, IconPosition>>(() => {
     const saved = loadIconPositions()
     const positions: Record<string, IconPosition> = {}
+
     desktopIconsData.forEach((icon, index) => {
-      positions[icon.name] = saved[icon.name] || getDefaultPosition(index)
+      // If we have a saved position, always use it
+      const savedPos = saved[icon.name]
+      if (savedPos) {
+        positions[icon.name] = savedPos
+        return
+      }
+
+      // Otherwise, find the first free grid cell starting from the default one
+      let slotIndex = index
+      let candidate = getDefaultPosition(slotIndex)
+      while (isPositionOccupied(candidate, icon.name, positions)) {
+        slotIndex += 1
+        candidate = getDefaultPosition(slotIndex)
+      }
+      positions[icon.name] = candidate
     })
+
     return positions
   })
   
