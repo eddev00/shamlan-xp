@@ -5,7 +5,7 @@ type PaintProps = {
   windowId: string
 }
 
-export function Paint({ windowId }: PaintProps) {
+export function Paint({ windowId: _windowId }: PaintProps) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
