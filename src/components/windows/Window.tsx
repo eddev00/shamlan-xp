@@ -7,6 +7,7 @@ import { PropertiesWindowContent } from './PropertiesWindowContent'
 import { FileExplorer } from './FileExplorer'
 import { Notepad, type NotepadPayload } from './Notepad'
 import { Minesweeper } from './Minesweeper'
+import { Paint } from './Paint'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -388,9 +389,10 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mycomputer' ||
                 window.program === 'mydocuments'
                   ? 'calc(100% - 30px)' // Title bar only for file explorer
-                  : window.program === 'minesweeper' ||
-                    window.program === 'pinball'
-                  ? '100%' // Fixed-size games use full height
+                  :                 window.program === 'minesweeper' ||
+                window.program === 'pinball' ||
+                window.program === 'paint'
+                  ? '100%' // Fixed-size games and paint use full height
                   : `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
               alignItems:
@@ -398,7 +400,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mycomputer' ||
                 window.program === 'mydocuments' ||
                 window.program === 'minesweeper' ||
-                window.program === 'pinball'
+                window.program === 'pinball' ||
+                window.program === 'paint'
                   ? 'stretch'
                   : 'center',
               justifyContent:
@@ -406,7 +409,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mycomputer' ||
                 window.program === 'mydocuments' ||
                 window.program === 'minesweeper' ||
-                window.program === 'pinball'
+                window.program === 'pinball' ||
+                window.program === 'paint'
                   ? 'stretch'
                   : 'center',
             }}
@@ -446,6 +450,8 @@ export function Window({ window }: WindowProps) {
                     | undefined
                 }
               />
+            ) : window.program === 'paint' ? (
+              <Paint windowId={window.id} />
             ) : window.program === 'pinball' ? (
               <>
                 <iframe

@@ -59,6 +59,12 @@ const desktopIconsData = [
     alt: '3D Pinball for Windows - Space Cadet',
     image: './assets/gui/space-cadet/desktop-icon.png',
   },
+  {
+    name: 'paint',
+    label: 'Paint',
+    alt: 'Paint',
+    image: './assets/gui/start-menu/paint.webp',
+  },
 ] as const
 
 const DESKTOP_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
@@ -156,6 +162,14 @@ function MainScreen() {
   const [selectedDesktopIcon, setSelectedDesktopIcon] = useState<string | null>(
     null
   )
+  const [selectedIcons, setSelectedIcons] = useState<Set<string>>(new Set())
+  const [isSelecting, setIsSelecting] = useState(false)
+  const [selectionBox, setSelectionBox] = useState<{
+    startX: number
+    startY: number
+    endX: number
+    endY: number
+  } | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isFullscreenTooltipVisible, setIsFullscreenTooltipVisible] = useState(false)
   const [fullscreenTooltipPosition, setFullscreenTooltipPosition] = useState({ top: 0, left: 0 })
@@ -200,6 +214,7 @@ function MainScreen() {
   
   const [draggingIcon, setDraggingIcon] = useState<string | null>(null)
   const [originalDragPosition, setOriginalDragPosition] = useState<IconPosition | null>(null)
+  const [originalDragPositions, setOriginalDragPositions] = useState<Record<string, IconPosition>>({})
   const [contextMenu, setContextMenu] = useState<DesktopContextMenuState>({
     visible: false,
     x: 0,
@@ -221,6 +236,7 @@ function MainScreen() {
   const desktopIconsRef = useRef<HTMLDivElement | null>(null)
   const mainScreenRef = useRef<HTMLElement | null>(null)
   const fullscreenIconRef = useRef<HTMLImageElement | null>(null)
+  const isSelectingRef = useRef(false)
   const desktopIconStyle: CSSProperties = { '--icon-scale': 1 } as CSSProperties
   
   // Create refs for each icon using useMemo to avoid accessing refs during render
@@ -351,10 +367,31 @@ function MainScreen() {
     setIsGamesOpen(false)
   }
 
-  const handleDesktopIconActivate = (iconName: string) => {
+  const handleDesktopIconActivate = (iconName: string, event?: ReactMouseEvent) => {
     // Only select if not dragging
     if (!draggingIcon || draggingIcon !== iconName) {
-      setSelectedDesktopIcon(iconName)
+      // Handle multi-select with Ctrl/Cmd key
+      if (event && (event.ctrlKey || event.metaKey)) {
+        setSelectedIcons((prev) => {
+          const newSet = new Set(prev)
+          if (newSet.has(iconName)) {
+            newSet.delete(iconName)
+            if (newSet.size === 0) {
+              setSelectedDesktopIcon(null)
+            } else {
+              setSelectedDesktopIcon(Array.from(newSet)[0])
+            }
+          } else {
+            newSet.add(iconName)
+            setSelectedDesktopIcon(iconName)
+          }
+          return newSet
+        })
+      } else {
+        // Single select
+        setSelectedDesktopIcon(iconName)
+        setSelectedIcons(new Set([iconName]))
+      }
     }
   }
 
@@ -415,6 +452,15 @@ function MainScreen() {
         iframeSrc: '/emscripten-apps/pinball/SpaceCadetPinball.html',
         statusBarText: '3D Pinball for Windows - Space Cadet',
       }
+    } else if (programName === 'paint') {
+      // Paint application
+      windowConfig = {
+        ...windowConfig,
+        width: 800,
+        height: 600,
+        title: 'Untitled - Paint',
+        icon: './assets/gui/start-menu/paint.webp',
+      }
     }
 
     if (programName === 'projects') {
@@ -471,7 +517,6 @@ function MainScreen() {
           title: 'https://www.myprojects.com',
           address: 'https://www.myprojects.com',
         },
-        iframeSrc: 'src/apps/Youtube/index.html',
         statusBarText: 'Select a project to view details',
       }
     } else if (programName === 'resume') {
@@ -598,25 +643,112 @@ function MainScreen() {
 
   const handleIconDragStart = (iconName: string) => {
     setDraggingIcon(iconName)
-    setSelectedDesktopIcon(iconName)
-    // Store the original position before dragging
-    setOriginalDragPosition(iconPositions[iconName] || null)
+    
+    // If this icon is not in the selected set, select only this one
+    if (!selectedIcons.has(iconName)) {
+      setSelectedDesktopIcon(iconName)
+      setSelectedIcons(new Set([iconName]))
+    }
+    
+    // Store original positions for all selected icons
+    const iconsToMove = selectedIcons.has(iconName) ? Array.from(selectedIcons) : [iconName]
+    const originalPositions: Record<string, IconPosition> = {}
+    iconsToMove.forEach((name) => {
+      originalPositions[name] = iconPositions[name] || getDefaultPosition(desktopIconsData.findIndex(i => i.name === name))
+    })
+    setOriginalDragPositions(originalPositions)
+    setOriginalDragPosition(originalPositions[iconName] || null)
+  }
+
+  const handleIconDrag = (iconName: string, data: DraggableData) => {
+    if (!selectedIcons.has(iconName) || selectedIcons.size === 1) {
+      // Single icon drag - no special handling needed
+      return
+    }
+
+    // Multi-icon drag: calculate offset from original position
+    const originalPos = originalDragPositions[iconName]
+    if (!originalPos) return
+
+    const deltaX = data.x - originalPos.x
+    const deltaY = data.y - originalPos.y
+
+    // Update positions for all selected icons based on their original positions
+    setIconPositions((prev) => {
+      const newPositions = { ...prev }
+      selectedIcons.forEach((name) => {
+        if (name !== iconName) {
+          const origPos = originalDragPositions[name]
+          if (origPos) {
+            const newX = origPos.x + deltaX
+            const newY = origPos.y + deltaY
+            // Keep within bounds (will be snapped on stop)
+            newPositions[name] = {
+              x: Math.max(0, newX),
+              y: Math.max(0, newY),
+            }
+          }
+        }
+      })
+      return newPositions
+    })
   }
 
   const handleIconDragStop = (iconName: string, data: DraggableData) => {
     const snapped = snapToGrid(data.x, data.y)
+    
+    // Calculate the offset from original position for multi-icon movement
+    const originalPos = originalDragPositions[iconName]
+    const deltaX = originalPos ? snapped.x - originalPos.x : 0
+    const deltaY = originalPos ? snapped.y - originalPos.y : 0
+
     setIconPositions((prev) => {
-      // If the target position is occupied, return to original position
+      const newPositions = { ...prev }
+      
+      // Update the dragged icon
       const finalPosition = isPositionOccupied(snapped, iconName, prev) && originalDragPosition
         ? originalDragPosition
         : snapped
+      newPositions[iconName] = finalPosition
+
+      // If multiple icons are selected, move them all by the same offset from their original positions
+      if (selectedIcons.has(iconName) && selectedIcons.size > 1 && originalPos) {
+        selectedIcons.forEach((name) => {
+          if (name !== iconName) {
+            const origPos = originalDragPositions[name]
+            if (origPos) {
+              const newPos = {
+                x: origPos.x + deltaX,
+                y: origPos.y + deltaY,
+              }
+              const snappedPos = snapToGrid(newPos.x, newPos.y)
+              
+              // Check if the new position is occupied by a non-selected icon
+              const isOccupied = Object.entries(prev).some(
+                ([otherName, otherPos]) =>
+                  !selectedIcons.has(otherName) &&
+                  otherPos.x === snappedPos.x &&
+                  otherPos.y === snappedPos.y
+              )
+              
+              if (!isOccupied) {
+                newPositions[name] = snappedPos
+              } else {
+                // If occupied, revert to original position
+                newPositions[name] = origPos
+              }
+            }
+          }
+        })
+      }
       
-      const newPositions = { ...prev, [iconName]: finalPosition }
       saveIconPositions(newPositions)
       return newPositions
     })
+    
     setDraggingIcon(null)
     setOriginalDragPosition(null)
+    setOriginalDragPositions({})
   }
 
   const refreshDesktopIcons = () => {
@@ -686,6 +818,26 @@ function MainScreen() {
     }
   }, [isGamesOpen])
 
+  // Handle mouse up globally to complete zone selection
+  useEffect(() => {
+    const handleGlobalMouseUp = (event: MouseEvent) => {
+      if (isSelecting || isSelectingRef.current) {
+        // Prevent click events from firing after selection
+        event.preventDefault()
+        event.stopPropagation()
+        setIsSelecting(false)
+        // Keep the ref true for a bit to prevent click handlers from clearing selection
+        setTimeout(() => {
+          isSelectingRef.current = false
+        }, 50)
+        setSelectionBox(null)
+      }
+    }
+
+    document.addEventListener('mouseup', handleGlobalMouseUp, true)
+    return () => document.removeEventListener('mouseup', handleGlobalMouseUp, true)
+  }, [isSelecting])
+
   // Close start menu when clicking outside
   useEffect(() => {
     if (!isStartMenuOpen) return
@@ -716,18 +868,24 @@ function MainScreen() {
   // Deselect desktop icon and blur windows when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      // Don't clear selection if we just finished a zone selection
+      if (isSelectingRef.current) {
+        return
+      }
+
       const target = event.target as Node
       
       // Check if clicking on a window
       const isWindow = (target as HTMLElement).closest?.('.app-window, #windows-container')
       
-      // Deselect icon if clicking anywhere except on desktop icons
+      // Deselect icons if clicking anywhere except on desktop icons
       if (
-        selectedDesktopIcon &&
+        (selectedDesktopIcon || selectedIcons.size > 0) &&
         desktopIconsRef.current &&
         !desktopIconsRef.current.contains(target)
       ) {
         setSelectedDesktopIcon(null)
+        setSelectedIcons(new Set())
       }
       
       // Blur windows if clicking outside windows (but not on taskbar/start menu)
@@ -741,16 +899,104 @@ function MainScreen() {
 
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [selectedDesktopIcon, blurAllWindows])
+  }, [selectedDesktopIcon, selectedIcons.size, blurAllWindows])
 
   // Handle clicks on desktop background to deselect icons and blur windows
   const handleDesktopBackgroundClick = (event: React.MouseEvent) => {
     // Only deselect if clicking directly on the background, not on child elements
     if (event.target === event.currentTarget) {
       setSelectedDesktopIcon(null)
+      setSelectedIcons(new Set())
       blurAllWindows()
     }
   }
+
+  // Zone selection handlers
+  const handleDesktopMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
+    // Only start selection if clicking on desktop background (not on icons or windows)
+    const target = event.target as HTMLElement
+    
+    // Don't start selection if clicking on taskbar, start menu, or windows
+    if (
+      target.closest('.taskbar') ||
+      target.closest('.startmenu') ||
+      target.closest('.app-window') ||
+      target.closest('#windows-container')
+    ) {
+      return
+    }
+
+    // Check if clicking on desktop background (not on an icon or icon content)
+    const isIcon = target.closest('.desktop-icon')
+    const isIconContent = target.closest('.desktop-icon-content')
+    
+    // Only start selection if clicking directly on the container or empty space
+    if (!isIcon && !isIconContent && desktopIconsRef.current) {
+      // Check if we're clicking on the container itself or empty space
+      if (target === event.currentTarget || target === desktopIconsRef.current || target.classList.contains('desktop-icons')) {
+        // Prevent default to avoid triggering click handlers
+        event.preventDefault()
+        event.stopPropagation()
+        // Start zone selection
+        const rect = desktopIconsRef.current.getBoundingClientRect()
+        const startX = event.clientX - rect.left
+        const startY = event.clientY - rect.top
+        setIsSelecting(true)
+        isSelectingRef.current = true
+        setSelectionBox({ startX, startY, endX: startX, endY: startY })
+        // Don't clear selection here - we'll update it as we drag
+      }
+    }
+  }
+
+  const handleDesktopMouseMove = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (isSelecting && selectionBox && desktopIconsRef.current) {
+      const rect = desktopIconsRef.current.getBoundingClientRect()
+      const endX = event.clientX - rect.left
+      const endY = event.clientY - rect.top
+      setSelectionBox((prev) => prev ? { ...prev, endX, endY } : null)
+
+      // Calculate selection box bounds
+      const left = Math.min(selectionBox.startX, endX)
+      const top = Math.min(selectionBox.startY, endY)
+      const right = Math.max(selectionBox.startX, endX)
+      const bottom = Math.max(selectionBox.startY, endY)
+
+      // Check which icons intersect with the selection box
+      const selected = new Set<string>()
+      desktopIconsData.forEach((icon) => {
+        const iconRef = iconRefs[icon.name].current
+        if (iconRef) {
+          const iconRect = iconRef.getBoundingClientRect()
+          const iconLeft = iconRect.left - rect.left
+          const iconTop = iconRect.top - rect.top
+          const iconRight = iconLeft + iconRect.width
+          const iconBottom = iconTop + iconRect.height
+
+          // Check if icon intersects with selection box
+          if (
+            iconLeft < right &&
+            iconRight > left &&
+            iconTop < bottom &&
+            iconBottom > top
+          ) {
+            selected.add(icon.name)
+          }
+        }
+      })
+
+      // Update selection - this will persist after mouse up
+      setSelectedIcons(selected)
+      if (selected.size === 1) {
+        setSelectedDesktopIcon(Array.from(selected)[0])
+      } else if (selected.size > 1) {
+        setSelectedDesktopIcon(null) // Multiple selected, no single selection
+      } else {
+        setSelectedDesktopIcon(null)
+      }
+    }
+  }
+
 
   // Toggle fullscreen mode
   const toggleFullscreen = () => {
@@ -819,11 +1065,20 @@ function MainScreen() {
 
   // Handle clicks on desktop icons container (empty space between icons)
   const handleDesktopIconsContainerClick = (event: React.MouseEvent) => {
+    // Don't clear selection if we just finished a zone selection
+    // The selection state will be preserved from handleDesktopMouseMove
+    if (isSelecting || isSelectingRef.current) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+
     // Check if we clicked directly on the container (empty space) and not on an icon
     const target = event.target as HTMLElement
     // If clicking on the container itself (empty space), deselect and blur windows
     if (target === event.currentTarget) {
       setSelectedDesktopIcon(null)
+      setSelectedIcons(new Set())
       blurAllWindows()
       return
     }
@@ -831,6 +1086,7 @@ function MainScreen() {
     const isIcon = target.closest('.desktop-icon')
     if (!isIcon) {
       setSelectedDesktopIcon(null)
+      setSelectedIcons(new Set())
       blurAllWindows()
     }
   }
@@ -961,16 +1217,16 @@ function MainScreen() {
               </li> */}
              <li
                 className="menu-item"
-                id="menu-paint"
+                id="menu-messenger"
                 data-action="open-program"
-                data-program-name="paint"
+                data-program-name="messenger"
                 tabIndex={0}
                 aria-disabled="false"
               >
                 <img
                   decoding="async"
                   src="./assets/gui/desktop/MSN Messenger.png"
-                  alt="Paint"
+                  alt="Messenger"
                 />
                 <div className="item-content">
                   <span className="item-title">Shamlan's Messenger</span>
@@ -1000,6 +1256,7 @@ function MainScreen() {
                 data-program-name="paint"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('paint')}
               >
                 <img
                   decoding="async"
@@ -1012,16 +1269,16 @@ function MainScreen() {
               </li>
               <li
                 className="menu-item"
-                id="menu-paint"
+                id="menu-cmd"
                 data-action="open-program"
-                data-program-name="paint"
+                data-program-name="cmd"
                 tabIndex={0}
                 aria-disabled="false"
               >
                 <img
                   decoding="async"
                   src="./assets/gui/icons/Command Prompt.webp"
-                  alt="Paint"
+                  alt="Command Prompt"
                 />
                 <div className="item-content">
                   <span className="item-title">Command Prompt</span>
@@ -1123,18 +1380,19 @@ function MainScreen() {
                 <div className="item-content">
                   <span className="item-title">My Music</span>
                 </div>
-              </li><li
+              </li>              <li
                 className="menu-item"
-                id="menu-instagram"
-                data-action="open-url"
-                data-url="https://www.instagram.com/mitchivin"
+                id="menu-mycomputer"
+                data-action="open-program"
+                data-program-name="mycomputer"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('mycomputer')}
               >
                 <img
                   decoding="async"
                   src="./assets/gui/desktop/mycomputer.png"
-                  alt="Instagram"
+                  alt="My Computer"
                 />
                 <div className="item-content">
                   <span className="item-title">My Computer</span>
@@ -1249,7 +1507,28 @@ function MainScreen() {
         style={desktopIconStyle}
         onContextMenu={handleDesktopIconsContainerContextMenu}
         onClick={handleDesktopIconsContainerClick}
+        onMouseDown={handleDesktopMouseDown}
+        onMouseMove={handleDesktopMouseMove}
+        onMouseLeave={() => {
+          // Only clear selection box on mouse leave, but keep the selected icons
+          if (isSelecting) {
+            setIsSelecting(false)
+            setSelectionBox(null)
+            isSelectingRef.current = false
+          }
+        }}
       >
+        {selectionBox && (
+          <div
+            className="selection-box"
+            style={{
+              left: `${Math.min(selectionBox.startX, selectionBox.endX)}px`,
+              top: `${Math.min(selectionBox.startY, selectionBox.endY)}px`,
+              width: `${Math.abs(selectionBox.endX - selectionBox.startX)}px`,
+              height: `${Math.abs(selectionBox.endY - selectionBox.startY)}px`,
+            }}
+          />
+        )}
         {desktopIconsData.map((icon) => {
           const position = iconPositions[icon.name] || getDefaultPosition(desktopIconsData.indexOf(icon))
           const isDragging = draggingIcon === icon.name
@@ -1260,14 +1539,15 @@ function MainScreen() {
               nodeRef={iconRefs[icon.name]}
               position={position}
               onStart={() => handleIconDragStart(icon.name)}
+              onDrag={(_e, data) => handleIconDrag(icon.name, data)}
               onStop={(_e, data) => handleIconDragStop(icon.name, data)}
               bounds="parent"
             >
               <div
                 ref={iconRefs[icon.name]}
                 className={`desktop-icon${
-                  selectedDesktopIcon === icon.name ? ' selected' : ''
-                }${isDragging ? ' dragging' : ''}`}
+                  selectedDesktopIcon === icon.name || selectedIcons.has(icon.name) ? ' selected' : ''
+                }${isDragging ? ' dragging' : ''}${selectedIcons.has(icon.name) ? ' multi-selected' : ''}`}
                 style={{
                   position: 'absolute',
                   left: 0,
@@ -1280,7 +1560,7 @@ function MainScreen() {
                   if (!isDragging && e.detail === 1) {
                     setTimeout(() => {
                       if (draggingIcon !== icon.name) {
-                        handleDesktopIconActivate(icon.name)
+                        handleDesktopIconActivate(icon.name, e)
                       }
                     }, 100)
                   }
@@ -1362,12 +1642,13 @@ function MainScreen() {
         <li
             className="all-programs-item"
             data-action="open-program"
-            data-program-name="about"
+            data-program-name="mycomputer"
+            onClick={() => handleOpenProgram('mycomputer')}
           >
             <img
               decoding="async"
               src="./assets/gui/desktop/mycomputer.png"
-              alt="About Me"
+              alt="My Computer"
             />
             My computer
           </li>
@@ -1429,6 +1710,7 @@ function MainScreen() {
             className="all-programs-item"
             data-action="open-program"
             data-program-name="paint"
+            onClick={() => handleOpenProgram('paint')}
           >
             <img
               decoding="async"

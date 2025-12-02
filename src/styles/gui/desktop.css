@@ -127,6 +127,15 @@
 .desktop-icon.selected .desktop-icon-content:hover {
   background-color: rgba(49, 106, 197, 0.384);
 }
+
+.desktop-icon.multi-selected .desktop-icon-content {
+  background-color: var(--icon-selected-bg);
+  border: 1px dotted hsla(0, 0%, 100%, 0.5);
+}
+
+.desktop-icon.multi-selected .desktop-icon-content:hover {
+  background-color: rgba(49, 106, 197, 0.384);
+}
 .desktop-icon-content img {
   height: var(--desktop-icon-img-size);
   margin-bottom: 8px;

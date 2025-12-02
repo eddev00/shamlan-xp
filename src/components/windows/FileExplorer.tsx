@@ -29,6 +29,9 @@ export function FileExplorer({
   initialPath,
 }: FileExplorerProps) {
   const FOLDER_ICON = "./assets/gui/icons/Folder Closed.png";
+  const MY_MUSIC_ICON = "./assets/gui/desktop/My Music.png";
+  const MY_PICTURES_ICON = "./assets/gui/desktop/My Pictures.png";
+  const MY_VIDEOS_ICON = "./assets/gui/desktop/My Videos.png";
   const FILE_ICON = "./assets/gui/icons/Generic Document.png";
   const TEXT_FILE_ICON = "./assets/gui/icons/Generic Text Document.png";
   const DRIVE_ICON = "./assets/gui/icons/Local Disk.png";
@@ -68,25 +71,25 @@ export function FileExplorer({
               id: "music",
               name: "My Music",
               type: "folder",
-              icon: FOLDER_ICON,
+              icon: MY_MUSIC_ICON,
             },
             {
               id: "pictures",
               name: "My Pictures",
               type: "folder",
-              icon: FOLDER_ICON,
+              icon: MY_PICTURES_ICON,
             },
             {
               id: "videos",
               name: "My Videos",
               type: "folder",
-              icon: FOLDER_ICON,
+              icon: MY_VIDEOS_ICON,
             },
           ],
     mydocuments: [
-      { id: "music", name: "My Music", type: "folder", icon: FOLDER_ICON },
-      { id: "pictures", name: "My Pictures", type: "folder", icon: FOLDER_ICON },
-      { id: "videos", name: "My Videos", type: "folder", icon: FOLDER_ICON },
+      { id: "music", name: "My Music", type: "folder", icon: MY_MUSIC_ICON },
+      { id: "pictures", name: "My Pictures", type: "folder", icon: MY_PICTURES_ICON },
+      { id: "videos", name: "My Videos", type: "folder", icon: MY_VIDEOS_ICON },
       {
         id: "welcome-note",
         name: "Welcome.txt",
@@ -458,25 +461,29 @@ export function FileExplorer({
               <li className="divider"></li>
               <li
                 data-action="view:thumbview"
-                onClick={() => handleMenuOptionClick("view:thumbview")}
+                className={rootPath === "mycomputer" ? "disabled" : ""}
+                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:thumbview")}
               >
                 <span>Thumbnails</span>
               </li>
               <li
                 data-action="view:tileview"
-                onClick={() => handleMenuOptionClick("view:tileview")}
+                className={rootPath === "mycomputer" ? "disabled" : ""}
+                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:tileview")}
               >
                 <span>Tiles</span>
               </li>
               <li
                 data-action="view:iconview"
-                onClick={() => handleMenuOptionClick("view:iconview")}
+                className={rootPath === "mycomputer" ? "disabled" : ""}
+                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:iconview")}
               >
                 <span>Icons</span>
               </li>
               <li
                 data-action="view:listview"
-                onClick={() => handleMenuOptionClick("view:listview")}
+                className={rootPath === "mycomputer" ? "disabled" : ""}
+                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:listview")}
               >
                 <span>List</span>
               </li>
@@ -487,7 +494,8 @@ export function FileExplorer({
               <li className="divider"></li>
               <li
                 data-action="refresh-view"
-                onClick={() => handleMenuOptionClick("refresh-view")}
+                className={rootPath === "mycomputer" ? "disabled" : ""}
+                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("refresh-view")}
               >
                 <span>Refresh</span>
               </li>
@@ -591,7 +599,8 @@ export function FileExplorer({
           </li>
           <li className="divider"></li>
           <li
-            onClick={() => setShowViewPicker(!showViewPicker)}
+            className={rootPath === "mycomputer" ? "disabled" : ""}
+            onClick={rootPath === "mycomputer" ? undefined : () => setShowViewPicker(!showViewPicker)}
             style={{ position: "relative" }}
             title="Views"
           >
@@ -600,13 +609,13 @@ export function FileExplorer({
               alt="Views"
             />
             <pointer>▼</pointer>
-            {showViewPicker && (
+            {showViewPicker && rootPath !== "mycomputer" && (
               <xp-popup className="viewpicker" ref={viewPickerRef}>
                 <ul>
                   <li
                     id="thumbview"
-                    className={viewMode === "thumbview" ? "activeView" : ""}
-                    onClick={() => {
+                    className={`${viewMode === "thumbview" ? "activeView" : ""} ${rootPath === "mycomputer" ? "disabled" : ""}`}
+                    onClick={rootPath === "mycomputer" ? undefined : () => {
                       setViewMode("thumbview");
                       setShowViewPicker(false);
                     }}
@@ -615,8 +624,8 @@ export function FileExplorer({
                   </li>
                   <li
                     id="tileview"
-                    className={viewMode === "tileview" ? "activeView" : ""}
-                    onClick={() => {
+                    className={`${viewMode === "tileview" ? "activeView" : ""} ${rootPath === "mycomputer" ? "disabled" : ""}`}
+                    onClick={rootPath === "mycomputer" ? undefined : () => {
                       setViewMode("tileview");
                       setShowViewPicker(false);
                     }}
@@ -625,8 +634,8 @@ export function FileExplorer({
                   </li>
                   <li
                     id="iconview"
-                    className={viewMode === "iconview" ? "activeView" : ""}
-                    onClick={() => {
+                    className={`${viewMode === "iconview" ? "activeView" : ""} ${rootPath === "mycomputer" ? "disabled" : ""}`}
+                    onClick={rootPath === "mycomputer" ? undefined : () => {
                       setViewMode("iconview");
                       setShowViewPicker(false);
                     }}
@@ -635,8 +644,8 @@ export function FileExplorer({
                   </li>
                   <li
                     id="listview"
-                    className={viewMode === "listview" ? "activeView" : ""}
-                    onClick={() => {
+                    className={`${viewMode === "listview" ? "activeView" : ""} ${rootPath === "mycomputer" ? "disabled" : ""}`}
+                    onClick={rootPath === "mycomputer" ? undefined : () => {
                       setViewMode("listview");
                       setShowViewPicker(false);
                     }}
@@ -677,7 +686,7 @@ export function FileExplorer({
               <ul>
                 <li id="sidebar-newfolder">
                   <img
-                    src="./assets/gui/desktop/mycomputer.png"
+                    src="./assets/gui/icons/New Folder.png"
                     alt="New Folder"
                   />
                   Make a new folder
@@ -686,14 +695,14 @@ export function FileExplorer({
                   id="sidebar-renameitem"
                   className={selectedItem ? "" : "disabled"}
                 >
-                  <img src="./assets/gui/desktop/mycomputer.png" alt="Rename" />
+                  <img src="./assets/gui/icons/Rename.png" alt="Rename" />
                   Rename this selection
                 </li>
                 <li
                   id="sidebar-deleteitem"
                   className={selectedItem ? "" : "disabled"}
                 >
-                  <img src="./assets/gui/desktop/mycomputer.png" alt="Delete" />
+                  <img src="./assets/gui/icons/Delete.png" alt="Delete" />
                   Delete this selection
                 </li>
               </ul>
@@ -708,7 +717,7 @@ export function FileExplorer({
               <ul>
                 <li id="sidebar-desktop">
                   <img
-                    src="./assets/gui/desktop/mycomputer.png"
+                    src="./assets/gui/taskbar/Desktop.png"
                     alt="Desktop"
                   />
                   Desktop
