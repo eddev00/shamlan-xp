@@ -20,6 +20,7 @@ export type WindowState = {
   addressBarConfig?: AddressBarConfig
   statusBarText?: string
   payload?: Record<string, unknown>
+  hideFrame?: boolean
 }
 
 export type MenuConfig = {
@@ -69,6 +70,7 @@ type WindowContextType = {
   blurAllWindows: () => void
   updateWindowPosition: (id: string, x: number, y: number) => void
   updateWindowSize: (id: string, width: number, height: number) => void
+  updateWindowProperty: <K extends keyof WindowState>(id: string, property: K, value: WindowState[K]) => void
   getActiveWindow: () => WindowState | undefined
 }
 
@@ -154,6 +156,12 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const updateWindowProperty = useCallback(<K extends keyof WindowState>(id: string, property: K, value: WindowState[K]) => {
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, [property]: value } : w))
+    )
+  }, [])
+
   const getActiveWindow = useCallback(() => {
     if (focusedWindowId === null) {
       return undefined
@@ -193,6 +201,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         blurAllWindows,
         updateWindowPosition,
         updateWindowSize,
+        updateWindowProperty,
         getActiveWindow,
       }}
     >

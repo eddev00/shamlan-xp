@@ -65,6 +65,24 @@ const desktopIconsData = [
     alt: 'Paint',
     image: './assets/gui/start-menu/paint.webp',
   },
+  {
+    name: 'wmp',
+    label: 'Windows Media Player',
+    alt: 'Windows Media Player',
+    image: './assets/gui/start-menu/mediaPlayer.webp',
+  },
+  {
+    name: 'sample-picture',
+    label: 'Sample Picture',
+    alt: 'Sample Picture',
+    image: './assets/gui/icons/JPG.png',
+  },
+  {
+    name: 'picture-065b8ac',
+    label: '065b8ac4550d9c27668458e77fe201ae.jpg',
+    alt: 'Picture',
+    image: './assets/gui/icons/JPG.png',
+  },
 ] as const
 
 const DESKTOP_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
@@ -402,6 +420,57 @@ function MainScreen() {
     setIsAllProgramsOpen(false)
     setIsGamesOpen(false)
 
+    // Special desktop-only sample picture icon opens the image viewer directly
+    if (programName === 'sample-picture') {
+      openWindow({
+        program: 'imageviewer',
+        title: 'Sample Picture - Windows Picture and Fax Viewer',
+        icon: './assets/gui/icons/JPG.png',
+        width: 720,
+        height: 540,
+        x: 100 + windows.length * 30,
+        y: 50 + windows.length * 30,
+        minimized: false,
+        maximized: false,
+        payload: {
+          images: [
+            {
+              name: 'Bliss.jpg',
+              src: '/assets/bgs/bliss.jpg',
+              filePath: 'C:/Sample Pictures/Bliss.jpg',
+            },
+          ],
+          currentIndex: 0,
+        },
+      })
+      return
+    }
+
+    if (programName === 'picture-065b8ac') {
+      openWindow({
+        program: 'imageviewer',
+        title: '065b8ac4550d9c27668458e77fe201ae.jpg - Windows Picture and Fax Viewer',
+        icon: './assets/gui/icons/JPG.png',
+        width: 720,
+        height: 540,
+        x: 100 + windows.length * 30,
+        y: 50 + windows.length * 30,
+        minimized: false,
+        maximized: false,
+        payload: {
+          images: [
+            {
+              name: '065b8ac4550d9c27668458e77fe201ae.jpg',
+              src: '/assets/gui/065b8ac4550d9c27668458e77fe201ae.jpg',
+              filePath: 'C:/Sample Pictures/065b8ac4550d9c27668458e77fe201ae.jpg',
+            },
+          ],
+          currentIndex: 0,
+        },
+      })
+      return
+    }
+
     const existingWindow = windows.find((w) => w.program === programName)
     if (existingWindow) {
       if (existingWindow.minimized) {
@@ -412,18 +481,23 @@ function MainScreen() {
     }
 
     const icon = desktopIconsData.find((i) => i.name === programName)
-    if (!icon) return
-
+    
+    // Default window config - will be overridden by specific program configs
     let windowConfig: Parameters<typeof openWindow>[0] = {
       program: programName,
-      title: icon.label,
-      icon: icon.image,
+      title: icon?.label || programName,
+      icon: icon?.image || './assets/gui/icons/Generic Document.png',
       width: 800,
       height: 600,
       x: 100 + windows.length * 30,
       y: 50 + windows.length * 30,
       minimized: false,
       maximized: false,
+    }
+    
+    // If program is not in desktopIconsData, handle it separately
+    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'wmp' && programName !== 'mediaplayer') {
+      return
     }
 
     if (programName === 'minesweeper') {
@@ -460,6 +534,25 @@ function MainScreen() {
         height: 600,
         title: 'Untitled - Paint',
         icon: './assets/gui/start-menu/paint.webp',
+      }
+    } else if (programName === 'cmd') {
+      // Command Prompt
+      windowConfig = {
+        ...windowConfig,
+        width: 640,
+        height: 400,
+        title: 'C:\\WINDOWS\\system32\\cmd.exe',
+        icon: './assets/gui/icons/Command Prompt.webp',
+      }
+    } else if (programName === 'wmp' || programName === 'mediaplayer') {
+      // Windows Media Player
+      windowConfig = {
+        ...windowConfig,
+        width: 640,
+        height: 500,
+        title: 'Windows Media Player',
+        icon: './assets/gui/start-menu/mediaPlayer.webp',
+        program: 'wmp',
       }
     }
 
@@ -513,7 +606,7 @@ function MainScreen() {
           ],
         },
         addressBarConfig: {
-          icon: icon.image,
+          icon: icon?.image || '',
           title: 'https://www.myprojects.com',
           address: 'https://www.myprojects.com',
         },
@@ -1274,6 +1367,7 @@ function MainScreen() {
                 data-program-name="cmd"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('cmd')}
               >
                 <img
                   decoding="async"
@@ -1723,6 +1817,7 @@ function MainScreen() {
             className="all-programs-item"
             data-action="open-program"
             data-program-name="cmd"
+            onClick={() => handleOpenProgram('cmd')}
           >
             <img
               decoding="async"

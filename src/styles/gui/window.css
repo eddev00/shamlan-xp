@@ -9,6 +9,15 @@
   max-width: 100vw;
   min-height: 200px;
   min-width: 300px;
+}
+.app-window.frame-hidden {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.app-window.frame-hidden .window-body {
+  background-color: transparent !important;
   overflow: hidden;
   position: relative;
   transition: filter 0.1s ease;

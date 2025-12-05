@@ -8,6 +8,9 @@ import { FileExplorer } from './FileExplorer'
 import { Notepad, type NotepadPayload } from './Notepad'
 import { Minesweeper } from './Minesweeper'
 import { Paint } from './Paint'
+import { ImageViewer, type ImageViewerPayload } from './ImageViewer'
+import { WMP } from './media-player/WMP'
+import CMD from './CMD'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -275,7 +278,7 @@ export function Window({ window }: WindowProps) {
       position={window.maximized ? { x: 0, y: 0 } : { x: window.x, y: window.y }}
       onStart={handleDragStart}
       onStop={handleDragStop}
-      handle=".title-bar"
+      handle={window.hideFrame && (window.program === 'wmp' || window.program === 'mediaplayer') ? '.wmp-drag-handle' : '.title-bar'}
     >
       <div
         ref={windowRef}
@@ -283,10 +286,19 @@ export function Window({ window }: WindowProps) {
           window.maximized ? 'maximized' : ''
         } ${window.minimized ? 'minimized' : ''} ${
           isDragging ? 'dragging-window' : ''
-        } ${isResizing ? 'resizing-window' : ''}`}
+        } ${isResizing ? 'resizing-window' : ''} ${
+          window.hideFrame ? 'frame-hidden' : ''
+        }`}
         id={window.id}
         data-program={window.program}
-        style={windowStyle}
+        style={{
+          ...windowStyle,
+          ...(window.hideFrame && {
+            backgroundColor: 'transparent',
+            border: 'none',
+            boxShadow: 'none',
+          }),
+        }}
         onClick={handleWindowClick}
         onMouseDown={handleWindowMouseDown}
       >
@@ -295,7 +307,8 @@ export function Window({ window }: WindowProps) {
           style={{ display: isActive ? 'none' : 'block' }}
         />
 
-        <div className="title-bar" onClick={handleTitleBarClick}>
+        {!window.hideFrame && (
+          <div className="title-bar" onClick={handleTitleBarClick}>
           <div className="title-bar-left" style={{ minWidth: 0, flex: 1 }}>
             <div className="title-bar-icon">
               <img
@@ -340,8 +353,9 @@ export function Window({ window }: WindowProps) {
             />
           </div>
         </div>
+        )}
 
-        {!window.maximized && isResizable && (
+        {!window.maximized && isResizable && !window.hideFrame && (
           <>
             <div
               className="resizer resizer-n"
@@ -378,7 +392,15 @@ export function Window({ window }: WindowProps) {
           </>
         )}
 
-        <div className="window-body" style={{ position: 'relative' }}>
+        <div 
+          className="window-body" 
+          style={{ 
+            position: 'relative',
+            ...(window.hideFrame && {
+              backgroundColor: 'transparent',
+            }),
+          }}
+        >
           {/* menu, toolbar, address bar currently disabled */}
 
           <div
@@ -389,9 +411,13 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mycomputer' ||
                 window.program === 'mydocuments'
                   ? 'calc(100% - 30px)' // Title bar only for file explorer
-                  :                 window.program === 'minesweeper' ||
+                  :                                   window.program === 'minesweeper' ||
                 window.program === 'pinball' ||
-                window.program === 'paint'
+                window.program === 'paint' ||
+                window.program === 'cmd' ||
+                window.program === 'imageviewer' ||
+                window.program === 'wmp' ||
+                window.program === 'mediaplayer'
                   ? '100%' // Fixed-size games and paint use full height
                   : `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
@@ -401,7 +427,11 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mydocuments' ||
                 window.program === 'minesweeper' ||
                 window.program === 'pinball' ||
-                window.program === 'paint'
+                window.program === 'paint' ||
+                window.program === 'cmd' ||
+                window.program === 'imageviewer' ||
+                window.program === 'wmp' ||
+                window.program === 'mediaplayer'
                   ? 'stretch'
                   : 'center',
               justifyContent:
@@ -410,7 +440,11 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mydocuments' ||
                 window.program === 'minesweeper' ||
                 window.program === 'pinball' ||
-                window.program === 'paint'
+                window.program === 'paint' ||
+                window.program === 'cmd' ||
+                window.program === 'imageviewer' ||
+                window.program === 'wmp' ||
+                window.program === 'mediaplayer'
                   ? 'stretch'
                   : 'center',
             }}
@@ -439,6 +473,11 @@ export function Window({ window }: WindowProps) {
                 windowId={window.id}
                 payload={window.payload as NotepadPayload | undefined}
               />
+            ) : window.program === 'imageviewer' ? (
+              <ImageViewer
+                windowId={window.id}
+                payload={window.payload as ImageViewerPayload | undefined}
+              />
             ) : window.program === 'minesweeper' ? (
               <Minesweeper
                 windowId={window.id}
@@ -452,6 +491,10 @@ export function Window({ window }: WindowProps) {
               />
             ) : window.program === 'paint' ? (
               <Paint windowId={window.id} />
+            ) : window.program === 'cmd' ? (
+              <CMD windowId={window.id} />
+            ) : window.program === 'wmp' || window.program === 'mediaplayer' ? (
+              <WMP windowId={window.id} />
             ) : window.program === 'pinball' ? (
               <>
                 <iframe

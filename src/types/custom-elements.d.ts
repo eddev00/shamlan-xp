@@ -18,6 +18,16 @@ declare module "react" {
       icon: DivElementProps;
       icontitle: DivElementProps;
       statusbar: DivElementProps;
+      wmpmainframe: DivElementProps;
+      wmpcolorifier: DivElementProps;
+      wmpcontent: DivElementProps;
+      playbackcontrols: DivElementProps;
+      fnbutton: DivElementProps;
+      buttonbody: DivElementProps;
+      app: DivElementProps;
+      imagewrapper: DivElementProps;
+      imgviewcontrols: DivElementProps;
+      divide: DivElementProps;
     }
   }
 }

@@ -1,0 +1,151 @@
+.imgviewer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    /* single shared background */
+    background: linear-gradient(to bottom, #f3f2ea, #e1decd);
+    color: #000;
+    font-family: "msPixelTahoma", Tahoma, Arial, sans-serif !important;
+  }
+  
+  .imgviewer imagewrapper {
+    display: block;
+    flex: 1;
+    background: transparent;   /* let parent gradient show through */
+    position: relative;
+    overflow: hidden;
+  }
+
+.imgviewer .imagehelper {
+  display: inline-block;
+  height: 100%;
+  vertical-align: middle;
+}
+
+.imgviewer img[name="imageholder"] {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+.imgviewer-empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #ccc;
+  font-size: 12px;
+}
+
+imgviewcontrols {
+    display: block;
+    background: transparent;   /* same */
+    padding: 2px 4px;
+  }
+
+  imgviewcontrols ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: center; /* add this line */
+  }
+
+imgviewcontrols li,
+imgviewcontrols divide {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin-right: 2px;
+}
+
+imgviewcontrols li {
+  cursor: pointer;
+  position: relative;
+}
+
+imgviewcontrols li:after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background-image: url("/assets/gui/image-viewer/imgviewer-sprite.png");
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Sprite positions - based on nth-of-type as per original implementation */
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(1):after {
+  background-position: 0 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(2):after {
+  background-position: -16px 0;
+}
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(3):after {
+    background-position: -80px 0;
+  }
+  
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(4):after {
+  background-position: -96px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(5):after {
+  background-position: -128px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(6):after {
+  background-position: -32px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(7):after {
+    background-position: -48px 0;
+  }
+  
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(8):after {
+  background-position: -176px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(9):after {
+  background-position: -192px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(10):after {
+  background-position: -400px 0;
+}
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(11):after {
+    background-position: -320px 0;
+  }
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(12):after {
+  background-position: -352px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(13):after {
+  background-position: -416px 0;
+}
+
+appcontentholder.imgviewer imgviewcontrols li:nth-of-type(14):after {
+  background-position: -384px 0;
+}
+
+
+imgviewcontrols divide {
+  width: 2px;
+  margin: 0 2px;
+  background: linear-gradient(to bottom, #f9f9f5, #d2cfbf);
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #b5b09a;
+}
+
+imgviewcontrols li.disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+imgviewcontrols li:hover:not(.disabled) {
+  background: #d6e7fd;
+  border-radius: 3px;
+}
+
+

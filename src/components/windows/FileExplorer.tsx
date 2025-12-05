@@ -13,6 +13,7 @@ export type FileSystemItem = {
   modified?: string;
   extension?: string;
   content?: string;
+  imageSrc?: string;
 };
 
 type FileExplorerProps = {
@@ -34,6 +35,7 @@ export function FileExplorer({
   const MY_VIDEOS_ICON = "./assets/gui/desktop/My Videos.png";
   const FILE_ICON = "./assets/gui/icons/Generic Document.png";
   const TEXT_FILE_ICON = "./assets/gui/icons/Generic Text Document.png";
+  const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
   const DRIVE_ICON = "./assets/gui/icons/Local Disk.png";
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
@@ -100,29 +102,352 @@ export function FileExplorer({
         modified: "11/24/2025 1:00 PM",
         content:
           "Welcome to the XP replica!\n\nDouble-click any text document to open it in Notepad.\nFeel free to edit this file and play around.",
-      },
-      {
-        id: "todo-note",
-        name: "Todo.txt",
-        type: "file",
-        icon: TEXT_FILE_ICON,
-        extension: "txt",
-        size: "1 KB",
-        modified: "11/18/2025 9:42 AM",
-        content: "- Finish the retro desktop polish\n- Ship the Notepad experience\n- Celebrate 🎉",
-      },
+      }
     ],
     c: [
       { id: "c-windows", name: "Windows", type: "folder", icon: FOLDER_ICON },
       { id: "c-programfiles", name: "Program Files", type: "folder", icon: FOLDER_ICON },
       { id: "c-documents", name: "Documents and Settings", type: "folder", icon: FOLDER_ICON },
     ],
+    "c-windows": [
+      { id: "windows-system32", name: "System32", type: "folder", icon: FOLDER_ICON },
+      { id: "windows-system", name: "System", type: "folder", icon: FOLDER_ICON },
+      { id: "windows-temp", name: "Temp", type: "folder", icon: FOLDER_ICON },
+      { id: "windows-fonts", name: "Fonts", type: "folder", icon: FOLDER_ICON },
+      { id: "windows-help", name: "Help", type: "folder", icon: FOLDER_ICON },
+      { id: "windows-drivers", name: "Driver Cache", type: "folder", icon: FOLDER_ICON },
+      {
+        id: "windows-winini",
+        name: "win.ini",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "ini",
+        size: "2 KB",
+        modified: "08/23/2001 5:00 AM",
+        content: "; for 16-bit app support\n[fonts]\n[extensions]\n[mci extensions]\n[files]\n[Mail]\nMAPI=1\n",
+      },
+      {
+        id: "windows-systemini",
+        name: "system.ini",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "ini",
+        size: "1 KB",
+        modified: "08/23/2001 5:00 AM",
+        content: "; for 16-bit app support\n[boot]\n[386Enh]\n[drivers]\n",
+      },
+      {
+        id: "windows-readme",
+        name: "readme.txt",
+        type: "file",
+        icon: TEXT_FILE_ICON,
+        extension: "txt",
+        size: "8 KB",
+        modified: "08/23/2001 5:00 AM",
+        content: "Microsoft Windows XP\n\nWelcome to Windows XP!\n\nThis folder contains important system files.\nPlease do not modify or delete files in this directory.",
+      },
+    ],
+    "windows-system32": [
+      { id: "system32-config", name: "config", type: "folder", icon: FOLDER_ICON },
+      { id: "system32-drivers", name: "drivers", type: "folder", icon: FOLDER_ICON },
+      { id: "system32-spool", name: "spool", type: "folder", icon: FOLDER_ICON },
+      {
+        id: "system32-ntdll",
+        name: "ntdll.dll",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "dll",
+        size: "1.2 MB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "system32-kernel32",
+        name: "kernel32.dll",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "dll",
+        size: "984 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "system32-user32",
+        name: "user32.dll",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "dll",
+        size: "560 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "system32-gdi32",
+        name: "gdi32.dll",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "dll",
+        size: "248 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "system32-cmd",
+        name: "cmd.exe",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "exe",
+        size: "236 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "system32-notepad",
+        name: "notepad.exe",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "exe",
+        size: "64 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+    ],
+    "windows-system": [
+      {
+        id: "system-oleaut32",
+        name: "oleaut32.dll",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "dll",
+        size: "584 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "system-ole32",
+        name: "ole32.dll",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "dll",
+        size: "1.1 MB",
+        modified: "08/23/2001 5:00 AM",
+      },
+    ],
+    "windows-temp": [
+      {
+        id: "temp-tmp1",
+        name: "tmp1.tmp",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "tmp",
+        size: "0 KB",
+        modified: "11/24/2025 2:30 PM",
+      },
+      {
+        id: "temp-tmp2",
+        name: "tmp2.tmp",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "tmp",
+        size: "0 KB",
+        modified: "11/24/2025 2:25 PM",
+      },
+    ],
+    "windows-fonts": [
+      {
+        id: "fonts-arial",
+        name: "arial.ttf",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "ttf",
+        size: "132 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "fonts-times",
+        name: "times.ttf",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "ttf",
+        size: "124 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "fonts-courier",
+        name: "cour.ttf",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "ttf",
+        size: "128 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+    ],
+    "windows-help": [
+      {
+        id: "help-windows",
+        name: "windows.chm",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "chm",
+        size: "2.4 MB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "help-troubleshoot",
+        name: "troubleshoot.chm",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "chm",
+        size: "856 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+    ],
+    "windows-drivers": [
+      {
+        id: "drivers-i386",
+        name: "i386",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+    ],
+    "c-programfiles": [
+      { id: "pf-common", name: "Common Files", type: "folder", icon: FOLDER_ICON },
+      { id: "pf-internetexplorer", name: "Internet Explorer", type: "folder", icon: FOLDER_ICON },
+      { id: "pf-windowsmedia", name: "Windows Media Player", type: "folder", icon: FOLDER_ICON },
+      { id: "pf-outlookexpress", name: "Outlook Express", type: "folder", icon: FOLDER_ICON },
+      { id: "pf-microsoftoffice", name: "Microsoft Office", type: "folder", icon: FOLDER_ICON },
+      { id: "pf-adobe", name: "Adobe", type: "folder", icon: FOLDER_ICON },
+      { id: "pf-games", name: "Games", type: "folder", icon: FOLDER_ICON },
+    ],
+    "pf-common": [
+      { id: "common-microsoft", name: "Microsoft Shared", type: "folder", icon: FOLDER_ICON },
+      { id: "common-system", name: "System", type: "folder", icon: FOLDER_ICON },
+      {
+        id: "common-readme",
+        name: "readme.txt",
+        type: "file",
+        icon: TEXT_FILE_ICON,
+        extension: "txt",
+        size: "3 KB",
+        modified: "08/23/2001 5:00 AM",
+        content: "Common Files\n\nThis folder contains shared files used by multiple programs.\n",
+      },
+    ],
+    "pf-internetexplorer": [
+      {
+        id: "ie-iexplore",
+        name: "iexplore.exe",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "exe",
+        size: "1.2 MB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "ie-plugins",
+        name: "PLUGINS",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+      {
+        id: "ie-connectionwizard",
+        name: "Connection Wizard",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+    ],
+    "pf-windowsmedia": [
+      {
+        id: "wmp-wmplayer",
+        name: "wmplayer.exe",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "exe",
+        size: "2.1 MB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "wmp-skins",
+        name: "Skins",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+      {
+        id: "wmp-plugins",
+        name: "Plugins",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+    ],
+    "pf-outlookexpress": [
+      {
+        id: "oe-msimn",
+        name: "msimn.exe",
+        type: "file",
+        icon: FILE_ICON,
+        extension: "exe",
+        size: "1.8 MB",
+        modified: "08/23/2001 5:00 AM",
+      },
+      {
+        id: "oe-stationery",
+        name: "Stationery",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+    ],
+    "pf-microsoftoffice": [
+      { id: "office-office", name: "Office10", type: "folder", icon: FOLDER_ICON },
+      {
+        id: "office-readme",
+        name: "readme.txt",
+        type: "file",
+        icon: TEXT_FILE_ICON,
+        extension: "txt",
+        size: "12 KB",
+        modified: "05/31/2001 3:00 PM",
+        content: "Microsoft Office XP\n\nWelcome to Microsoft Office!\n\nThis installation includes:\n- Microsoft Word\n- Microsoft Excel\n- Microsoft PowerPoint\n- Microsoft Outlook\n",
+      },
+    ],
+    "pf-adobe": [
+      { id: "adobe-acrobat", name: "Acrobat 5.0", type: "folder", icon: FOLDER_ICON },
+      {
+        id: "adobe-reader",
+        name: "Acrobat Reader 5.0",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+    ],
+    "pf-games": [
+      {
+        id: "games-solitaire",
+        name: "Solitaire",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+      {
+        id: "games-minesweeper",
+        name: "Minesweeper",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+      {
+        id: "games-pinball",
+        name: "Pinball",
+        type: "folder",
+        icon: FOLDER_ICON,
+      },
+    ],
     d: [
       { id: "d-folder1", name: "Folder 1", type: "folder", icon: FOLDER_ICON },
       { id: "d-folder2", name: "Folder 2", type: "folder", icon: FOLDER_ICON },
     ],
     music: [],
-    pictures: [],
+    pictures: [
+      {
+        id: "sample-bliss",
+        name: "Bliss.jpg",
+        type: "file",
+        icon: IMAGE_FILE_ICON,
+        extension: "jpg",
+        size: "256 KB",
+        modified: "08/23/2001 5:00 AM",
+        imageSrc: "/assets/bgs/bliss.jpg",
+      },
+    ],
     videos: [],
   };
 
@@ -135,6 +460,19 @@ export function FileExplorer({
     if (item.icon) return item.icon;
     if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
       return TEXT_FILE_ICON;
+    }
+    const lowerName = item.name.toLowerCase();
+    if (
+      item.extension === "jpg" ||
+      item.extension === "jpeg" ||
+      item.extension === "png" ||
+      item.extension === "gif" ||
+      lowerName.endsWith(".jpg") ||
+      lowerName.endsWith(".jpeg") ||
+      lowerName.endsWith(".png") ||
+      lowerName.endsWith(".gif")
+    ) {
+      return IMAGE_FILE_ICON;
     }
     if (item.type === "folder") return FOLDER_ICON;
     if (item.type === "drive") return DRIVE_ICON;
@@ -294,11 +632,54 @@ export function FileExplorer({
   const selectedItemData = selectedItem
     ? currentItems.find((item) => item.id === selectedItem)
     : null;
+
+  const isImageFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase();
+    return (
+      item.extension === "jpg" ||
+      item.extension === "jpeg" ||
+      item.extension === "png" ||
+      item.extension === "gif" ||
+      lower.endsWith(".jpg") ||
+      lower.endsWith(".jpeg") ||
+      lower.endsWith(".png") ||
+      lower.endsWith(".gif")
+    );
+  };
+
   const handleFileOpen = (item: FileSystemItem) => {
-    if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
-      const pathBase = currentPathString.endsWith("/")
-        ? currentPathString.slice(0, -1)
-        : currentPathString;
+    const pathBase = currentPathString.endsWith("/")
+      ? currentPathString.slice(0, -1)
+      : currentPathString;
+
+    if (isImageFile(item)) {
+      const imageItems = currentItems.filter(isImageFile);
+      const images = imageItems
+        .map((img) => ({
+          name: img.name,
+          src: img.imageSrc || "",
+          filePath: `${pathBase}/${img.name}`,
+        }))
+        .filter((img) => img.src);
+
+      const currentIndex = imageItems.findIndex((img) => img.id === item.id);
+
+      openWindow({
+        program: "imageviewer",
+        title: `${item.name} - Windows Picture and Fax Viewer`,
+        icon: IMAGE_FILE_ICON,
+        width: 720,
+        height: 540,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: false,
+        payload: {
+          images,
+          currentIndex: currentIndex >= 0 ? currentIndex : 0,
+        },
+      });
+    } else if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
       const payload: NotepadPayload = {
         fileName: item.name,
         content: item.content ?? "",

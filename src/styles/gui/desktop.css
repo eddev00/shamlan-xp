@@ -144,17 +144,23 @@
 }
 .desktop-icon-content span {
   color: #fff;
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--desktop-icon-font-size);
   font-weight: 400;
   letter-spacing: 0.3px;
   line-height: var(--desktop-icon-line-height);
   max-width: 100%;
-  overflow: visible;
+  overflow: hidden;
   text-align: center;
+  text-overflow: ellipsis;
   text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
   transform: translateY(2px);
   white-space: normal;
+  word-break: break-word;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 #landscape-block {
   align-items: flex-start;
