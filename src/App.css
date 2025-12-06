@@ -94,13 +94,13 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at top, #0f1a3b 0%, #02040a 55%);
   color: inherit;
 }
 
 #root {
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 
@@ -347,7 +347,7 @@ body {
 }
 
 .main-screen {
-  height: 100vh;
+  height: 100dvh;
   width: 100vw;
   background: url('/assets/bgs/bliss.jpg') center/cover;
 }

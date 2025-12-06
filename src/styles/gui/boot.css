@@ -417,7 +417,7 @@ body.screen-grayscale-active
 .mobile-device .login-screen,
 .mobile-device .welcome-message {
   box-sizing: border-box !important;
-  height: calc(var(--real-vh, 1vh) * 100) !important;
+  height: calc(var(--real-vh, 1dvh) * 100) !important;
   max-height: none !important;
   min-height: 0 !important;
   width: 100vw !important;
