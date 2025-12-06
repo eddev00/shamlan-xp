@@ -80,6 +80,10 @@ export function FileExplorer({
   const lastTapRef = useRef<Record<string, { time: number; x: number; y: number }>>({});
   const DOUBLE_TAP_DELAY = 300; // ms
   const DOUBLE_TAP_DISTANCE = 50; // pixels
+  
+  // Track items that were opened via touch to prevent duplicate click events on mobile
+  const touchHandledRef = useRef<Record<string, number>>({});
+  const TOUCH_HANDLED_TIMEOUT = 500; // ms - time to ignore click events after touch
 
   // File system data
   const fileSystem: Record<string, FileSystemItem[]> = {
@@ -556,10 +560,21 @@ export function FileExplorer({
   };
 
   const handleItemClick = (item: FileSystemItem) => {
+    // On mobile, if we recently handled this via touch, ignore the click event
+    const touchHandledTime = touchHandledRef.current[item.id];
+    if (touchHandledTime && Date.now() - touchHandledTime < TOUCH_HANDLED_TIMEOUT) {
+      return;
+    }
     setSelectedItem(item.id);
   };
 
   const handleItemDoubleClick = (item: FileSystemItem) => {
+    // On mobile, if we recently handled this via touch, ignore the click event
+    const touchHandledTime = touchHandledRef.current[item.id];
+    if (touchHandledTime && Date.now() - touchHandledTime < TOUCH_HANDLED_TIMEOUT) {
+      return;
+    }
+    
     if (item.type === "folder" || item.type === "drive") {
       const newPath = [...currentPath, item.id];
       setCurrentPath(newPath);
@@ -595,9 +610,28 @@ export function FileExplorer({
         // Double-tap detected - open the item
         event.preventDefault();
         event.stopPropagation();
-        handleItemDoubleClick(item);
+        // Mark this item as handled via touch to prevent duplicate click events
+        // We set this BEFORE calling handleItemDoubleClick so subsequent click events are blocked
+        touchHandledRef.current[item.id] = Date.now();
+        // Execute the action (bypass the flag check by calling the logic directly)
+        if (item.type === "folder" || item.type === "drive") {
+          const newPath = [...currentPath, item.id];
+          setCurrentPath(newPath);
+
+          const newHistory = pathHistory.slice(0, historyIndex + 1);
+          newHistory.push(newPath);
+          setPathHistory(newHistory);
+          setHistoryIndex(newHistory.length - 1);
+          setSelectedItem(null);
+        } else if (item.type === "file") {
+          handleFileOpen(item);
+        }
         // Reset to prevent triple-tap
         delete lastTapRef.current[item.id];
+        // Clean up the touch handled flag after timeout
+        setTimeout(() => {
+          delete touchHandledRef.current[item.id];
+        }, TOUCH_HANDLED_TIMEOUT);
         return;
       }
     }

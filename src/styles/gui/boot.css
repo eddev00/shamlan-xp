@@ -519,6 +519,98 @@ body.screen-grayscale-active
   position: relative;
   width: 100%;
 }
+@media (max-width: 768px) {
+  .login-screen .login-screen-inner .login-screen-center {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 32px !important;
+  }
+  .login-screen .login-screen-inner .login-screen-center .left {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    align-items: center !important;
+    margin: 0 auto !important;
+    width: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .login-screen .login-screen-inner .login-screen-center .right {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    width: auto !important;
+    display: flex !important;
+  }
+  .login-screen .login-screen-inner .login-screen-center .login-divider {
+    display: none !important;
+  }
+  .login-screen .desktop-login-instruction {
+    display: none !important;
+  }
+  .login-screen .mobile-login-instruction {
+    display: inline !important;
+  }
+  .login-screen .login-screen-center .login-separator.mobile-only {
+    display: block !important;
+    background: linear-gradient(
+      90deg,
+      rgba(88, 124, 219, 0),
+      #bad7f8 40%,
+      #bad7f8 60%,
+      rgba(88, 124, 219, 0)
+    );
+    border: none;
+    height: 2px;
+    margin: 16px auto !important;
+    max-width: 75%;
+    opacity: var(--login-separator-opacity);
+    width: 100%;
+  }
+  .login-screen .turn-off {
+    display: none !important;
+  }
+  .login-screen .right-bottom {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+  .login-screen .right-bottom .desktop-bottom-detail {
+    display: none !important;
+  }
+  .login-screen .right-bottom .mobile-bottom-detail {
+    display: inline !important;
+  }
+  .login-screen .back-gradient {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .login-screen .back-gradient .text-wrap {
+    margin-left: 0 !important;
+    margin-top: 12px !important;
+    width: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+  .login-screen .back-gradient .user {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+  }
+}
 :root {
   --login-divider-gap: 72px;
   --login-separator-opacity: 0.35;

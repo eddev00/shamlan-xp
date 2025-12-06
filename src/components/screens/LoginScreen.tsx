@@ -51,7 +51,6 @@ function LoginScreen({ onLogin, mode = 'login' }: LoginScreenProps) {
                   To begin, click on{' '}
                   <span className="login-instruction-name">Shamlan user</span> to log in
                 </span>
-                <span className="mobile-login-instruction">Tap on the user icon to begin</span>
               </div>
             </div>
 
