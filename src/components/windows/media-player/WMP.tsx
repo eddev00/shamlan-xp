@@ -39,8 +39,24 @@ export function WMP({ windowId, payload }: WMPProps) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [playlistVisible, setPlaylistVisible] = useState(true)
-  const [navCollapsed, setNavCollapsed] = useState(false)
+  // Check if screen width is less than 450px - auto-collapse nav on small screens
+  const [isSmallScreen, setIsSmallScreen] = useState(() => globalThis.window.innerWidth < 450)
+  const [navCollapsed, setNavCollapsed] = useState(() => globalThis.window.innerWidth < 450)
   const [frameHidden, setFrameHidden] = useState(false)
+
+  // Update isSmallScreen and navCollapsed on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      const smallScreen = globalThis.window.innerWidth < 450
+      setIsSmallScreen(smallScreen)
+      // Auto-collapse nav on small screens
+      if (smallScreen) {
+        setNavCollapsed(true)
+      }
+    }
+    globalThis.window.addEventListener('resize', handleResize)
+    return () => globalThis.window.removeEventListener('resize', handleResize)
+  }, [])
   const [activeMenu, setActiveMenu] = useState<string | null>(null)
   const [currentTrack, setCurrentTrack] = useState(0)
   const [seekPosition, setSeekPosition] = useState(0)
@@ -1043,7 +1059,7 @@ export function WMP({ windowId, payload }: WMPProps) {
 
   return (
     <appcontentholder className={frameHidden ? 'frame-hidden' : ''}>
-      <app className={`wmp ${frameHidden ? 'frame-hidden' : ''}`}>
+      <app className={`wmp ${frameHidden ? 'frame-hidden' : ''} ${isSmallScreen || navCollapsed ? 'collapsed' : ''}`}>
         {!frameHidden && (
         <appnavigation className="rich">
           <ul className="appmenus">
@@ -1218,7 +1234,17 @@ export function WMP({ windowId, payload }: WMPProps) {
 
                     <div id="brand"><img src="/assets/gui/media-player/xplogo_small.png" /    ></div>
                 </div>
-                <div id="navtoggle" title="Toggle Navigation Pane" onClick={() => setNavCollapsed(!navCollapsed)}>
+                <div 
+                  id="navtoggle" 
+                  title="Toggle Navigation Pane" 
+                  onClick={() => {
+                    // Don't allow expanding nav on small screens
+                    if (!isSmallScreen) {
+                      setNavCollapsed(!navCollapsed)
+                    }
+                  }}
+                  style={{ cursor: isSmallScreen ? 'not-allowed' : 'pointer', opacity: isSmallScreen ? 0.5 : 1 }}
+                >
                   <div id="arrow" className={navCollapsed ? 'collapsed' : ''}>&gt;</div>
                 </div>
                 <div id="topmetal" className="wmp-drag-handle">

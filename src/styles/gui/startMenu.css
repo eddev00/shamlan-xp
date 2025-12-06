@@ -18,6 +18,7 @@
   transition: opacity 0s, visibility 0s;
   visibility: hidden;
   width: 390px;
+  max-width: 90vw;
   z-index: var(--z-startmenu, 1500);
 }
 .startmenu.active {

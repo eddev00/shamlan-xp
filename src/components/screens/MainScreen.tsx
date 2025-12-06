@@ -106,7 +106,7 @@ const isPositionOccupied = (
 }
 
 function MainScreen() {
-  const { windows, openWindow, focusWindow, restoreWindow, minimizeWindow, blurAllWindows, getActiveWindow } = useWindows()
+  const { windows, openWindow, focusWindow, restoreWindow, minimizeWindow, maximizeWindow, closeWindow, blurAllWindows, getActiveWindow } = useWindows()
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false)
   const [isRecentlyUsedOpen, setIsRecentlyUsedOpen] = useState(false)
   const [isAllProgramsOpen, setIsAllProgramsOpen] = useState(false)
@@ -174,6 +174,17 @@ function MainScreen() {
     type: 'desktop',
     targetIcon: null,
   })
+  const [taskbarContextMenu, setTaskbarContextMenu] = useState<{
+    visible: boolean
+    x: number
+    y: number
+    windowId: string | null
+  }>({
+    visible: false,
+    x: 0,
+    y: 0,
+    windowId: null,
+  })
   const [isDesktopRefreshing, setIsDesktopRefreshing] = useState(false)
   const desktopRefreshTimer = useRef<number | null>(null)
   
@@ -189,7 +200,15 @@ function MainScreen() {
   const mainScreenRef = useRef<HTMLElement | null>(null)
   const fullscreenIconRef = useRef<HTMLImageElement | null>(null)
   const isSelectingRef = useRef(false)
+  const taskbarProgramsRef = useRef<HTMLDivElement | null>(null)
+  const [taskbarIconOnly, setTaskbarIconOnly] = useState(false)
+  const [currentTime, setCurrentTime] = useState<string>('')
   const desktopIconStyle: CSSProperties = { '--icon-scale': 1 } as CSSProperties
+  
+  // Track double-tap state for touch devices
+  const lastTapRef = useRef<Record<string, { time: number; x: number; y: number }>>({})
+  const DOUBLE_TAP_DELAY = 300 // ms
+  const DOUBLE_TAP_DISTANCE = 50 // pixels
   
   // Create refs for each icon using useMemo to avoid accessing refs during render
   const iconRefs = useMemo(() => {
@@ -256,33 +275,72 @@ function MainScreen() {
 
   const updateRecentlyUsedMenuPosition = () => {
     const trigger = recentlyUsedTriggerRef.current
-    if (!trigger) return
+    const menu = recentlyUsedMenuRef.current
+    if (!trigger || !menu) return
     const rect = trigger.getBoundingClientRect()
-    const menuHeight = recentlyUsedMenuRef.current?.offsetHeight ?? 0
+    const menuWidth = menu.offsetWidth || 180
+    const menuHeight = menu.offsetHeight ?? 0
+    const viewportWidth = window.innerWidth
+    
+    // Calculate position to the right
+    let left = rect.right + window.scrollX
+    // If menu would go off-screen, position it to the left instead
+    if (left + menuWidth > viewportWidth) {
+      left = rect.left + window.scrollX - menuWidth
+    }
+    // Ensure menu doesn't go off the left edge
+    left = Math.max(0, left)
+    
     setRecentlyUsedMenuPosition({
-      left: rect.right + window.scrollX,
+      left,
       top: rect.bottom + window.scrollY - menuHeight,
     })
   }
 
   const updateAllProgramsMenuPosition = () => {
     const trigger = allProgramsTriggerRef.current
-    if (!trigger) return
+    const menu = allProgramsMenuRef.current
+    if (!trigger || !menu) return
     const rect = trigger.getBoundingClientRect()
-    const menuHeight = allProgramsMenuRef.current?.offsetHeight ?? 0
+    const menuWidth = menu.offsetWidth || 180
+    const menuHeight = menu.offsetHeight ?? 0
+    const viewportWidth = window.innerWidth
+    
+    // Calculate position to the right
+    let left = rect.right + window.scrollX
+    // If menu would go off-screen, position it to the left instead
+    if (left + menuWidth > viewportWidth) {
+      left = rect.left + window.scrollX - menuWidth
+    }
+    // Ensure menu doesn't go off the left edge
+    left = Math.max(0, left)
+    
     setAllProgramsMenuPosition({
-      left: rect.right + window.scrollX,
+      left,
       top: rect.bottom + window.scrollY - menuHeight,
     })
   }
 
   const updateGamesMenuPosition = () => {
     const trigger = gamesTriggerRef.current
-    if (!trigger) return
+    const menu = gamesMenuRef.current
+    if (!trigger || !menu) return
     const rect = trigger.getBoundingClientRect()
-    const menuHeight = gamesMenuRef.current?.offsetHeight ?? 0
+    const menuWidth = menu.offsetWidth || 180
+    const menuHeight = menu.offsetHeight ?? 0
+    const viewportWidth = window.innerWidth
+    
+    // Calculate position to the right
+    let left = rect.right + window.scrollX
+    // If menu would go off-screen, position it to the left instead
+    if (left + menuWidth > viewportWidth) {
+      left = rect.left + window.scrollX - menuWidth
+    }
+    // Ensure menu doesn't go off the left edge
+    left = Math.max(0, left)
+    
     setGamesMenuPosition({
-      left: rect.right + window.scrollX,
+      left,
       top: rect.bottom + window.scrollY - menuHeight,
     })
   }
@@ -354,6 +412,9 @@ function MainScreen() {
     setIsAllProgramsOpen(false)
     setIsGamesOpen(false)
 
+    // Check if screen width is less than 450px - force maximized on small screens
+    const isSmallScreen = window.innerWidth < 450
+
     const icon = desktopIconsData.find((i) => i.name === programName)
     
     // Handle desktop files
@@ -376,7 +437,7 @@ function MainScreen() {
           x: 100 + windows.length * 30,
           y: 50 + windows.length * 30,
           minimized: false,
-          maximized: false,
+          maximized: isSmallScreen,
           payload,
         })
         return
@@ -391,7 +452,7 @@ function MainScreen() {
           x: 100 + windows.length * 30,
           y: 50 + windows.length * 30,
           minimized: false,
-          maximized: false,
+          maximized: isSmallScreen,
           payload: {
             playlist: [
               {
@@ -415,7 +476,7 @@ function MainScreen() {
           x: 100 + windows.length * 30,
           y: 50 + windows.length * 30,
           minimized: false,
-          maximized: false,
+          maximized: isSmallScreen,
           payload: {
             images: [
               {
@@ -450,7 +511,7 @@ function MainScreen() {
       x: 100 + windows.length * 30,
       y: 50 + windows.length * 30,
       minimized: false,
-      maximized: false,
+      maximized: isSmallScreen,
     }
     
     // If program is not in desktopIconsData, handle it separately
@@ -627,6 +688,9 @@ function MainScreen() {
     // Only allow properties for mycomputer icon
     if (iconName !== 'mycomputer') return
 
+    // Check if screen width is less than 450px - force maximized on small screens
+    const isSmallScreen = window.innerWidth < 450
+
     const existingWindow = windows.find((w) => w.program === 'mycomputer-properties')
     if (existingWindow) {
       if (existingWindow.minimized) {
@@ -648,13 +712,19 @@ function MainScreen() {
       x: 100 + windows.length * 30,
       y: 50 + windows.length * 30,
       minimized: false,
-      maximized: false,
+      maximized: isSmallScreen,
     }
 
     openWindow(windowConfig)
   }
 
   const handleTaskbarItemClick = (windowId: string) => {
+    // Don't handle click if context menu is visible
+    if (taskbarContextMenu.visible) {
+      setTaskbarContextMenu({ visible: false, x: 0, y: 0, windowId: null })
+      return
+    }
+
     const window = windows.find((w) => w.id === windowId)
     if (!window) return
 
@@ -672,6 +742,78 @@ function MainScreen() {
       }
     }
   }
+
+  const handleTaskbarItemContextMenu = (event: ReactMouseEvent, windowId: string) => {
+    event.preventDefault()
+    event.stopPropagation()
+    
+    const targetWindow = windows.find((w) => w.id === windowId)
+    if (!targetWindow) return
+
+    const viewportWidth = globalThis.window.innerWidth
+    const viewportHeight = globalThis.window.innerHeight
+    const menuWidth = 150 // Approximate menu width
+    const menuHeight = 120 // Approximate menu height
+    
+    let x = event.clientX
+    let y = event.clientY
+    
+    // Ensure menu doesn't go off-screen
+    if (x + menuWidth > viewportWidth) {
+      x = viewportWidth - menuWidth
+    }
+    if (y + menuHeight > viewportHeight) {
+      y = viewportHeight - menuHeight
+    }
+    
+    setTaskbarContextMenu({
+      visible: true,
+      x: Math.max(0, x),
+      y: Math.max(0, y),
+      windowId,
+    })
+  }
+
+  const handleTaskbarContextMenuSelect = (itemId: string) => {
+    if (!taskbarContextMenu.windowId) return
+    
+    const windowId = taskbarContextMenu.windowId
+    const window = windows.find((w) => w.id === windowId)
+    if (!window) return
+
+    switch (itemId) {
+      case 'restore':
+        if (window.minimized) {
+          restoreWindow(windowId)
+        } else if (window.maximized) {
+          restoreWindow(windowId)
+        }
+        focusWindow(windowId)
+        break
+      case 'minimize':
+        minimizeWindow(windowId)
+        break
+      case 'maximize':
+        if (!window.maximized) {
+          maximizeWindow(windowId)
+        }
+        focusWindow(windowId)
+        break
+      case 'close':
+        closeWindow(windowId)
+        break
+    }
+    
+    setTaskbarContextMenu({ visible: false, x: 0, y: 0, windowId: null })
+  }
+
+  const TASKBAR_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
+    { id: 'restore', label: 'Restore', icon: './assets/gui/icons/restore_classic.png' },
+    { id: 'minimize', label: 'Minimize', icon: './assets/gui/icons/minimize_classic.png' },
+    { id: 'maximize', label: 'Maximize', icon: './assets/gui/icons/maximize_classic.png' },
+    { id: 'separator', separator: true },
+    { id: 'close', label: 'Close', icon: './assets/gui/icons/close_classic.png' },
+  ]
 
   const handleDesktopButtonClick = () => {
     // Minimize all open windows (show desktop)
@@ -695,6 +837,49 @@ function MainScreen() {
       event.preventDefault()
       handleDesktopIconActivate(iconName)
     }
+  }
+
+  const handleDesktopIconTouchStart = (
+    event: React.TouchEvent<HTMLDivElement>,
+    iconName: string
+  ) => {
+    const touch = event.touches[0]
+    if (!touch) return
+
+    const now = Date.now()
+    const lastTap = lastTapRef.current[iconName]
+
+    // Check if this is a double-tap
+    if (lastTap) {
+      const timeDiff = now - lastTap.time
+      const xDiff = Math.abs(touch.clientX - lastTap.x)
+      const yDiff = Math.abs(touch.clientY - lastTap.y)
+      const distance = Math.sqrt(xDiff * xDiff + yDiff * yDiff)
+
+      if (timeDiff < DOUBLE_TAP_DELAY && distance < DOUBLE_TAP_DISTANCE) {
+        // Double-tap detected - open the app
+        event.preventDefault()
+        event.stopPropagation()
+        handleOpenProgram(iconName)
+        // Reset to prevent triple-tap
+        delete lastTapRef.current[iconName]
+        return
+      }
+    }
+
+    // Store this tap for potential double-tap
+    lastTapRef.current[iconName] = {
+      time: now,
+      x: touch.clientX,
+      y: touch.clientY,
+    }
+
+    // Clear the stored tap after the delay to prevent false positives
+    setTimeout(() => {
+      if (lastTapRef.current[iconName]?.time === now) {
+        delete lastTapRef.current[iconName]
+      }
+    }, DOUBLE_TAP_DELAY)
   }
 
   const handleIconDragStart = (iconName: string) => {
@@ -828,6 +1013,7 @@ function MainScreen() {
       if (target instanceof HTMLElement && target.closest('.desktop-context-menu')) {
         return
       }
+      // Close menu when clicking anywhere outside
       closeContextMenu()
     }
 
@@ -837,12 +1023,13 @@ function MainScreen() {
       }
     }
 
-    window.addEventListener('mousedown', handleClickOutsideMenu)
+    // Use capture phase to catch clicks before they bubble
+    document.addEventListener('mousedown', handleClickOutsideMenu, true)
     window.addEventListener('scroll', handleClickOutsideMenu, { passive: true })
     window.addEventListener('keydown', handleEscapeKey)
 
     return () => {
-      window.removeEventListener('mousedown', handleClickOutsideMenu)
+      document.removeEventListener('mousedown', handleClickOutsideMenu, true)
       window.removeEventListener('scroll', handleClickOutsideMenu)
       window.removeEventListener('keydown', handleEscapeKey)
     }
@@ -920,6 +1107,123 @@ function MainScreen() {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [isStartMenuOpen])
+
+  // Close taskbar context menu when clicking outside
+  useEffect(() => {
+    if (!taskbarContextMenu.visible) return
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node
+      const targetEl = target as HTMLElement | null
+      
+      // Don't close if clicking on the context menu itself
+      if (targetEl?.closest('.desktop-context-menu')) {
+        return
+      }
+      
+      // Close the menu when clicking anywhere else
+      setTaskbarContextMenu({ visible: false, x: 0, y: 0, windowId: null })
+    }
+
+    // Use capture phase to catch clicks before they bubble
+    document.addEventListener('mousedown', handleClickOutside, true)
+    return () => document.removeEventListener('mousedown', handleClickOutside, true)
+  }, [taskbarContextMenu.visible])
+
+  // Handle taskbar item shrinking and icon-only mode
+  useEffect(() => {
+    const taskbarPrograms = taskbarProgramsRef.current
+    if (!taskbarPrograms) return
+
+    const checkTaskbarSpace = () => {
+      const container = taskbarPrograms
+      const allItems = container.querySelectorAll<HTMLElement>('.taskbar-item')
+      if (allItems.length === 0) {
+        setTaskbarIconOnly(false)
+        container.classList.remove('scrollable')
+        return
+      }
+
+      const containerWidth = container.clientWidth
+      const itemCount = allItems.length
+      
+      // Account for desktop button if present (approximately 30px)
+      const desktopButton = container.querySelector<HTMLElement>('.quick-access')
+      const desktopButtonWidth = desktopButton?.offsetWidth || 0
+      const availableWidth = containerWidth - desktopButtonWidth
+      
+      // Calculate minimum width needed for all items with text (100px min-width each)
+      const minWidthWithText = itemCount * 100
+      // Calculate minimum width needed for all items as icons (36px each)
+      const minWidthIconOnly = itemCount * 36
+      
+      // If we can't fit items with text, but can fit as icons, switch to icon-only
+      // If we can't even fit as icons, enable scrolling
+      if (availableWidth < minWidthWithText) {
+        if (availableWidth >= minWidthIconOnly) {
+          setTaskbarIconOnly(true)
+          container.classList.remove('scrollable')
+        } else {
+          setTaskbarIconOnly(true)
+          container.classList.add('scrollable')
+        }
+      } else {
+        setTaskbarIconOnly(false)
+        container.classList.remove('scrollable')
+      }
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      // Use requestAnimationFrame to debounce and ensure DOM is updated
+      requestAnimationFrame(() => {
+        checkTaskbarSpace()
+      })
+    })
+
+    resizeObserver.observe(taskbarPrograms)
+    // Also observe window resize
+    const handleResize = () => {
+      requestAnimationFrame(() => {
+        checkTaskbarSpace()
+      })
+    }
+    window.addEventListener('resize', handleResize)
+    
+    // Initial check with a small delay to ensure DOM is ready
+    const timeoutId = setTimeout(() => {
+      checkTaskbarSpace()
+    }, 0)
+
+    return () => {
+      clearTimeout(timeoutId)
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [windows.length])
+
+  // Update time dynamically based on user's locale
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date()
+      // Format time according to user's locale (12-hour format with AM/PM)
+      const timeString = now.toLocaleTimeString(navigator.language || 'en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      })
+      setCurrentTime(timeString)
+    }
+
+    // Update immediately
+    updateTime()
+
+    // Update every minute
+    const intervalId = setInterval(updateTime, 60000)
+
+    return () => {
+      clearInterval(intervalId)
+    }
+  }, [])
 
   // Deselect desktop icon and blur windows when clicking outside
   useEffect(() => {
@@ -1626,6 +1930,7 @@ function MainScreen() {
                 onDoubleClick={() => {
                   handleOpenProgram(icon.name)
                 }}
+                onTouchStart={(e) => handleDesktopIconTouchStart(e, icon.name)}
                 onContextMenu={(event) => handleDesktopIconContextMenu(event, icon.name)}
                 onKeyDown={(event) => handleDesktopIconKeyDown(event, icon.name)}
                 aria-label={`Open ${icon.label}`}
@@ -1871,7 +2176,7 @@ function MainScreen() {
         >
           <img alt="Start" src={isStartMenuOpen ? "assets/gui/taskbar/start-pressed.webp" : "assets/gui/taskbar/start-button.webp"} />
         </button>
-        <div className="taskbar-programs">
+        <div className="taskbar-programs" ref={taskbarProgramsRef}>
         <img
                 alt="return desktop"
                 src="./assets/gui/taskbar/Desktop.png"
@@ -1893,12 +2198,13 @@ function MainScreen() {
               return (
                 <div
                   key={window.id}
-                  className={`taskbar-item ${isActive ? 'active' : ''} ${window.minimized ? 'minimized' : ''}`}
+                  className={`taskbar-item ${isActive ? 'active' : ''} ${window.minimized ? 'minimized' : ''} ${taskbarIconOnly ? 'icon-only' : ''}`}
                   id={`taskbar-${window.id}`}
                   data-window-id={window.id}
                   data-program-id={window.id}
-                  style={{ display: 'flex', width: '168px' }}
+                  style={{ display: 'flex' }}
                   onClick={() => handleTaskbarItemClick(window.id)}
+                  onContextMenu={(e) => handleTaskbarItemContextMenu(e, window.id)}
                 >
                   <img decoding="async" src={window.icon} alt={window.title} />
                   <span>{window.title}</span>
@@ -1976,7 +2282,7 @@ function MainScreen() {
             </div>
 
             <div className="time" aria-label="Current time" aria-live="polite">
-              1:00 PM
+              {currentTime || '1:00 PM'}
             </div>
           </div>
         </div>
@@ -1986,6 +2292,45 @@ function MainScreen() {
         items={contextMenuItems}
         onSelect={handleContextMenuSelect}
       />
+      {taskbarContextMenu.visible && taskbarContextMenu.windowId && (
+        <DesktopContextMenu
+          state={{
+            visible: taskbarContextMenu.visible,
+            x: taskbarContextMenu.x,
+            y: taskbarContextMenu.y,
+            type: 'desktop',
+            targetIcon: null,
+          }}
+          items={TASKBAR_CONTEXT_MENU_ITEMS.map((item) => {
+            const window = windows.find((w) => w.id === taskbarContextMenu.windowId)
+            if (!window) return { ...item, disabled: true }
+            
+            if (item.id === 'restore') {
+              // Disable if window is already restored (not minimized and not maximized)
+              return {
+                ...item,
+                disabled: !window.minimized && !window.maximized,
+              }
+            }
+            if (item.id === 'minimize') {
+              // Disable if window is already minimized
+              return {
+                ...item,
+                disabled: window.minimized,
+              }
+            }
+            if (item.id === 'maximize') {
+              // Disable if window is already maximized
+              return {
+                ...item,
+                disabled: window.maximized,
+              }
+            }
+            return item
+          })}
+          onSelect={(itemId) => handleTaskbarContextMenuSelect(itemId)}
+        />
+      )}
     </section>
   )
 }

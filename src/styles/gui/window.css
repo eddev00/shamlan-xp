@@ -236,6 +236,17 @@
 .window.maximized .window-body {
   overflow: hidden !important;
 }
+
+/* Media player max height constraint on small screens */
+@media (max-width: 450px) {
+  .app-window.maximized[data-program="wmp"],
+  .app-window.maximized[data-program="mediaplayer"],
+  .window.maximized[data-program="wmp"],
+  .window.maximized[data-program="mediaplayer"] {
+    height: 500px !important;
+    max-height: 500px !important;
+  }
+}
 .app-window .window-body,
 .iframe-container {
   box-sizing: border-box;

@@ -18,17 +18,23 @@
 .desktop-context-menu-item {
   display: grid;
   grid-template-rows: auto;
-  grid-template-columns: 16px auto;
+  grid-template-columns: 14px auto;
   padding: 0 22px 0 1px;
   cursor: default;
   height: 17px;
   width:  auto;
-  line-height: 17px;
+  line-height: 4px;
   cursor: pointer;
   white-space: nowrap;
   position: relative;
+  align-items: center;
+}
 
-
+.desktop-context-menu-item img {
+  width: 12px;
+  height: 12px;
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .desktop-context-menu-item > span {

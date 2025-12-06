@@ -46,9 +46,20 @@ export function FileExplorer({
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
   const WMP_ICON = "./assets/gui/start-menu/mediaPlayer.webp";
   const { openWindow, windows } = useWindows();
+  // Check if screen width is less than 450px - force maximized on small screens
+  const [isSmallScreen, setIsSmallScreen] = useState(() => globalThis.window.innerWidth < 450);
   const [currentPath, setCurrentPath] = useState<string[]>(
     initialPath ? [initialPath] : [rootPath]
   );
+
+  // Update isSmallScreen on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSmallScreen(globalThis.window.innerWidth < 450);
+    };
+    globalThis.window.addEventListener('resize', handleResize);
+    return () => globalThis.window.removeEventListener('resize', handleResize);
+  }, []);
   const [pathHistory, setPathHistory] = useState<string[][]>([[rootPath]]);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
@@ -64,6 +75,11 @@ export function FileExplorer({
 
   const menuRefs = useRef<Record<string, HTMLUListElement | null>>({});
   const viewPickerRef = useRef<HTMLDivElement | null>(null);
+  
+  // Track double-tap state for touch devices
+  const lastTapRef = useRef<Record<string, { time: number; x: number; y: number }>>({});
+  const DOUBLE_TAP_DELAY = 300; // ms
+  const DOUBLE_TAP_DISTANCE = 50; // pixels
 
   // File system data
   const fileSystem: Record<string, FileSystemItem[]> = {
@@ -558,6 +574,49 @@ export function FileExplorer({
     }
   };
 
+  const handleItemTouchStart = (
+    event: React.TouchEvent<HTMLElement>,
+    item: FileSystemItem
+  ) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+
+    const now = Date.now();
+    const lastTap = lastTapRef.current[item.id];
+
+    // Check if this is a double-tap
+    if (lastTap) {
+      const timeDiff = now - lastTap.time;
+      const xDiff = Math.abs(touch.clientX - lastTap.x);
+      const yDiff = Math.abs(touch.clientY - lastTap.y);
+      const distance = Math.sqrt(xDiff * xDiff + yDiff * yDiff);
+
+      if (timeDiff < DOUBLE_TAP_DELAY && distance < DOUBLE_TAP_DISTANCE) {
+        // Double-tap detected - open the item
+        event.preventDefault();
+        event.stopPropagation();
+        handleItemDoubleClick(item);
+        // Reset to prevent triple-tap
+        delete lastTapRef.current[item.id];
+        return;
+      }
+    }
+
+    // Store this tap for potential double-tap
+    lastTapRef.current[item.id] = {
+      time: now,
+      x: touch.clientX,
+      y: touch.clientY,
+    };
+
+    // Clear the stored tap after the delay to prevent false positives
+    setTimeout(() => {
+      if (lastTapRef.current[item.id]?.time === now) {
+        delete lastTapRef.current[item.id];
+      }
+    }, DOUBLE_TAP_DELAY);
+  };
+
   const handleBack = () => {
     if (historyIndex > 0) {
       const newIndex = historyIndex - 1;
@@ -701,6 +760,8 @@ export function FileExplorer({
   };
 
   const handleFileOpen = (item: FileSystemItem) => {
+    // Check screen width directly at the time of opening (more reliable than state)
+    const isSmallScreenNow = globalThis.window.innerWidth < 450;
     const pathBase = currentPathString.endsWith("/")
       ? currentPathString.slice(0, -1)
       : currentPathString;
@@ -726,7 +787,7 @@ export function FileExplorer({
         x: 140 + windows.length * 24,
         y: 80 + windows.length * 24,
         minimized: false,
-        maximized: false,
+        maximized: isSmallScreenNow,
         payload: {
           images,
           currentIndex: currentIndex >= 0 ? currentIndex : 0,
@@ -748,7 +809,7 @@ export function FileExplorer({
         x: 140 + windows.length * 24,
         y: 80 + windows.length * 24,
         minimized: false,
-        maximized: false,
+        maximized: isSmallScreenNow,
         payload,
       });
     } else if (isPDFFile(item)) {
@@ -767,7 +828,7 @@ export function FileExplorer({
         x: 140 + windows.length * 24,
         y: 80 + windows.length * 24,
         minimized: false,
-        maximized: false,
+        maximized: isSmallScreenNow,
         payload: pdfPayload,
       });
     } else if (isAudioFile(item) || isVideoFile(item)) {
@@ -800,7 +861,7 @@ export function FileExplorer({
         x: 140 + windows.length * 24,
         y: 80 + windows.length * 24,
         minimized: false,
-        maximized: false,
+        maximized: isSmallScreenNow,
         payload: {
           playlist: playlistItems,
           startIndex: startIndex,
@@ -1165,8 +1226,9 @@ export function FileExplorer({
       </appnavigation>
 
       <div className="explorer-content-wrapper">
-        <sidebarcontents>
-          <div className="sidebargroup">
+        {!isSmallScreen && (
+          <sidebarcontents>
+            <div className="sidebargroup">
             <div className="groupheader">
               <span>File and Folder Tasks</span>
               {renderCollapser("tasks")}
@@ -1256,7 +1318,8 @@ export function FileExplorer({
               </ul>
             )}
           </div>
-        </sidebarcontents>
+          </sidebarcontents>
+        )}
 
         <fscontents className={`fscontents ${viewMode}`}>
           <items>
@@ -1268,6 +1331,7 @@ export function FileExplorer({
                 className={selectedItem === item.id ? "selected" : ""}
                 onClick={() => handleItemClick(item)}
                 onDoubleClick={() => handleItemDoubleClick(item)}
+                onTouchStart={(e) => handleItemTouchStart(e, item)}
               >
                 <icon>
                   <img src={getItemIcon(item)} alt={item.name} />

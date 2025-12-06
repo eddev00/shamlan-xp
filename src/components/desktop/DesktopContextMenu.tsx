@@ -6,6 +6,7 @@ export type ContextMenuItem = {
   shortcut?: string
   disabled?: boolean
   separator?: boolean
+  icon?: string
 }
 
 export type DesktopContextMenuState = {
@@ -49,6 +50,12 @@ export function DesktopContextMenu({ state, items, onSelect }: DesktopContextMen
             className={`desktop-context-menu-item${item.disabled ? ' disabled' : ''}`}
             onClick={(event) => handleItemClick(event, item)}
           >
+            {item.icon && (
+              <img 
+                src={item.icon} 
+                alt="" 
+              />
+            )}
             <span>{item.label}</span>
             {/* {item.shortcut ? <span className="desktop-context-menu-shortcut">{item.shortcut}</span> : null} */}
           </li>

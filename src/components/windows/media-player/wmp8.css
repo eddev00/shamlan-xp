@@ -1343,3 +1343,11 @@ app.wmp audio {
 app.wmp input#filepicker {
     display: none
 }
+
+/* Small screen styles - max height for media player */
+@media (max-width: 450px) {
+    app.wmp appcontents {
+        max-height: 500px;
+        height: 100% !important;
+    }
+}

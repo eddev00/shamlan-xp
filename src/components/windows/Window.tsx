@@ -59,6 +59,43 @@ export function Window({ window }: WindowProps) {
   const isResizable = !isFixedSizeProgram
   const effectiveMinHeight = window.program === 'pinball' ? 458 : MIN_HEIGHT
 
+  // Check if screen width is less than 450px - disable restore on small screens
+  const getScreenWidth = () => {
+    return globalThis.window.innerWidth || globalThis.window.screen?.width || 0
+  }
+  const [isSmallScreen, setIsSmallScreen] = useState(() => getScreenWidth() < 450)
+  const [screenDimensions, setScreenDimensions] = useState(() => ({
+    width: globalThis.window.innerWidth,
+    height: globalThis.window.innerHeight,
+  }))
+
+  useEffect(() => {
+    const handleResize = () => {
+      const width = getScreenWidth()
+      setIsSmallScreen(width < 450)
+      setScreenDimensions({
+        width: globalThis.window.innerWidth,
+        height: globalThis.window.innerHeight,
+      })
+    }
+    globalThis.window.addEventListener('resize', handleResize)
+    return () => globalThis.window.removeEventListener('resize', handleResize)
+  }, [])
+
+  // Force maximize on small screens when window is created or screen size changes
+  useEffect(() => {
+    if (isSmallScreen && !window.maximized) {
+      maximizeWindow(window.id)
+    }
+  }, [isSmallScreen, window.maximized, window.id, maximizeWindow])
+
+  // Calculate responsive min dimensions that don't exceed screen size
+  const taskbarHeight = 30
+  const maxAvailableWidth = screenDimensions.width
+  const maxAvailableHeight = screenDimensions.height - taskbarHeight
+  const responsiveMinWidth = Math.min(MIN_WIDTH, maxAvailableWidth)
+  const responsiveMinHeight = Math.min(effectiveMinHeight, maxAvailableHeight)
+
   const activeWindow = getActiveWindow()
   const isActive = activeWindow?.id === window.id && !window.minimized
 
@@ -72,6 +109,7 @@ export function Window({ window }: WindowProps) {
 
   const handleMaximize = () => {
     if (isFixedSizeProgram) return // Disable maximize for fixed-size programs
+    if (isSmallScreen) return // Disable restore on small screens
     if (window.maximized) {
       restoreWindow(window.id)
     } else {
@@ -127,7 +165,14 @@ export function Window({ window }: WindowProps) {
 
   const handleDragStop = (_e: unknown, data: DraggableData) => {
     if (!window.maximized) {
-      updateWindowPosition(window.id, data.x, data.y)
+      // Constrain window position to stay within screen bounds
+      const currentWidth = window.width
+      const currentHeight = window.height
+      const maxX = Math.max(0, maxAvailableWidth - currentWidth)
+      const maxY = Math.max(0, maxAvailableHeight - currentHeight)
+      const constrainedX = Math.max(0, Math.min(data.x, maxX))
+      const constrainedY = Math.max(0, Math.min(data.y, maxY))
+      updateWindowPosition(window.id, constrainedX, constrainedY)
     }
     setIsDragging(false)
   }
@@ -198,22 +243,40 @@ export function Window({ window }: WindowProps) {
 
       // Handle resize based on direction
       if (resizeDirection.includes('e')) {
-        newWidth = Math.max(MIN_WIDTH, resizeStartRef.current.width + deltaX)
+        newWidth = Math.max(
+          responsiveMinWidth,
+          Math.min(
+            resizeStartRef.current.width + deltaX,
+            maxAvailableWidth - resizeStartRef.current.left
+          )
+        )
       }
       if (resizeDirection.includes('w')) {
-        newWidth = Math.max(MIN_WIDTH, resizeStartRef.current.width - deltaX)
+        newWidth = Math.max(
+          responsiveMinWidth,
+          Math.min(
+            resizeStartRef.current.width - deltaX,
+            resizeStartRef.current.left + resizeStartRef.current.width
+          )
+        )
         newX = resizeStartRef.current.left + (resizeStartRef.current.width - newWidth)
       }
       if (resizeDirection.includes('s')) {
         newHeight = Math.max(
-          effectiveMinHeight,
-          resizeStartRef.current.height + deltaY
+          responsiveMinHeight,
+          Math.min(
+            resizeStartRef.current.height + deltaY,
+            maxAvailableHeight - resizeStartRef.current.top
+          )
         )
       }
       if (resizeDirection.includes('n')) {
         newHeight = Math.max(
-          effectiveMinHeight,
-          resizeStartRef.current.height - deltaY
+          responsiveMinHeight,
+          Math.min(
+            resizeStartRef.current.height - deltaY,
+            resizeStartRef.current.top + resizeStartRef.current.height
+          )
         )
         newY = resizeStartRef.current.top + (resizeStartRef.current.height - newHeight)
       }
@@ -254,21 +317,29 @@ export function Window({ window }: WindowProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [activeMenu])
 
+  // Check if this is a media player that needs max height constraint on small screens
+  const isMediaPlayer = window.program === 'wmp' || window.program === 'mediaplayer'
+  const mediaPlayerMaxHeight = isSmallScreen && window.maximized && isMediaPlayer ? 500 : undefined
+
   const windowStyle: React.CSSProperties = {
     width: window.maximized
       ? '100vw'
       : isFixedSizeProgram
       ? `${window.width}px`
-      : `${Math.max(MIN_WIDTH, window.width)}px`,
+      : `${Math.max(responsiveMinWidth, Math.min(window.width, maxAvailableWidth))}px`,
     height: window.maximized
-      ? `calc(100vh - var(--taskbar-height, 30px))`
+      ? isSmallScreen && isMediaPlayer
+        ? '500px' // Media player max height on small screens
+        : `calc(100vh - var(--taskbar-height, 30px))`
       : isFixedSizeProgram
       ? `${window.height}px`
-      : `${Math.max(effectiveMinHeight, window.height)}px`,
-    minWidth: isFixedSizeProgram ? window.width : MIN_WIDTH,
-    minHeight: isFixedSizeProgram ? window.height : effectiveMinHeight,
-    maxWidth: isFixedSizeProgram ? window.width : undefined,
-    maxHeight: isFixedSizeProgram ? window.height : undefined,
+      : `${Math.max(responsiveMinHeight, Math.min(window.height, maxAvailableHeight))}px`,
+    minWidth: isFixedSizeProgram ? window.width : responsiveMinWidth,
+    minHeight: isFixedSizeProgram ? window.height : responsiveMinHeight,
+    maxWidth: isFixedSizeProgram ? window.width : maxAvailableWidth,
+    maxHeight: isFixedSizeProgram 
+      ? window.height 
+      : mediaPlayerMaxHeight || maxAvailableHeight,
     position: 'absolute',
     ...(window.maximized && { left: 0, top: 0 }),
     transform: 'none',
@@ -349,6 +420,11 @@ export function Window({ window }: WindowProps) {
                 aria-label={window.maximized ? 'Restore' : 'Maximize'}
                 data-action="maximize"
                 onClick={handleMaximize}
+                disabled={isSmallScreen && window.maximized}
+                style={{
+                  opacity: isSmallScreen && window.maximized ? 0.5 : 1,
+                  cursor: isSmallScreen && window.maximized ? 'not-allowed' : 'pointer',
+                }}
               />
             )}
             <button

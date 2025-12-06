@@ -82,6 +82,10 @@
   background-color: #03060f;
 }
 
+html {
+  overflow: hidden;
+}
+
 *,
 *::before,
 *::after {

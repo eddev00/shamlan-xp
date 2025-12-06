@@ -85,13 +85,13 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   const [openingCount, setOpeningCount] = useState(0)
 
   const openWindow = useCallback((config: Omit<WindowState, 'id' | 'zIndex'>) => {
+    // Check if screen width is less than 450px - force maximized on small screens
+    // Use both innerWidth and screen.width for better mobile detection
+    const screenWidth = globalThis.window.innerWidth || globalThis.window.screen?.width || 0
+    const isSmallScreen = screenWidth < 450
+    
     const id = `${config.program}-window-${++windowIdCounter}`
-    const newWindow: WindowState = {
-      ...config,
-      id,
-      zIndex: nextZIndex++,
-    }
-
+    
     // Indicate that a window is opening (for wait cursor)
     setOpeningCount((prev) => prev + 1)
 
@@ -103,6 +103,18 @@ export function WindowProvider({ children }: { children: ReactNode }) {
 
     // Delay actual window creation to simulate loading
     window.setTimeout(() => {
+      // Calculate zIndex at the time of adding to ensure it's the highest
+      // This ensures new windows always appear on top of existing windows
+      const finalZIndex = nextZIndex++
+      const newWindow: WindowState = {
+        ...config,
+        id,
+        zIndex: finalZIndex,
+        // ALWAYS override maximized state on small screens - ignore what was passed
+        maximized: isSmallScreen,
+      }
+      
+      // Set focus first, then add window - this ensures it appears on top
       setFocusedWindowId(id)
       setWindows((prev) => [...prev, newWindow])
       setOpeningCount((prev) => Math.max(0, prev - 1))

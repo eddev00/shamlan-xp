@@ -62,8 +62,28 @@
   height: 100%;
   margin: 0 4px;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.taskbar-programs.scrollable {
+  overflow-x: auto;
+}
+.taskbar-programs::-webkit-scrollbar {
+  height: 4px;
+}
+.taskbar-programs::-webkit-scrollbar-track {
+  background: transparent;
+}
+.taskbar-programs::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 2px;
+}
+.taskbar-programs::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.5);
 }
 .taskbar-item {
   align-items: center;
@@ -77,6 +97,8 @@
   font-size: 11px;
   height: var(--taskbar-item-height);
   justify-content: flex-start;
+  min-width: 100px;
+  max-width: 168px;
   overflow: hidden;
   padding: 0 10px;
   position: relative;
@@ -86,6 +108,7 @@
     border-color 0.18s;
   white-space: nowrap;
   cursor: pointer;
+  width: 168px;
 }
 .taskbar-item:first-child {
   margin-left: 0;
@@ -93,7 +116,10 @@
 .taskbar-item.icon-only {
   justify-content: center;
   min-width: 36px;
+  max-width: 36px;
+  width: 36px;
   padding: 0 8px;
+  flex-shrink: 0;
 }
 .taskbar-item.icon-only span {
   display: none;
@@ -360,4 +386,15 @@ body:has(#balloon-root) .tray-welcome-icon:hover {
 
 .taskbar {
   background-image: url("/assets/gui/taskbar/taskbar-bg.webp");
+}
+
+/* Hide volume and desktop icons on small screens */
+@media (max-width: 450px) {
+  .taskbar-programs .quick-access {
+    display: none !important;
+  }
+  .tray-icons img.tray-crt-toggle[src*="Volume.png"],
+  .tray-icons img[src="./assets/gui/taskbar/Volume.png"] {
+    display: none !important;
+  }
 }
