@@ -23,6 +23,9 @@
   transition: filter 0.1s ease;
   z-index: var(--z-window);
 }
+.app-window.frame-hidden .window-body .iframe-container {
+  background-color: transparent !important;
+}
 .app-window.minimized {
   display: none !important;
 }

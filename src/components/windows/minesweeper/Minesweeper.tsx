@@ -3,7 +3,7 @@ import { useReducer, useEffect, useState, useCallback, useRef } from 'react';
 import sampleSize from 'lodash.samplesize';
 import { Config } from './MinesweeperConfig';
 import MinesweeperView from './MinesweeperView';
-import { useWindows } from '../../contexts/WindowContext';
+import { useWindows } from '../../../contexts/WindowContext';
 
 type Difficulty = 'Beginner' | 'Intermediate' | 'Expert';
 

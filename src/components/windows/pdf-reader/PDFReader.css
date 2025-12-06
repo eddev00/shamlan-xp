@@ -1,0 +1,406 @@
+.pdf-reader {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to bottom, #f3f2ea, #e1decd);
+  color: #000;
+  font-family: "msPixelTahoma", Tahoma, Arial, sans-serif !important;
+  position: relative;
+  --mainColor: #f2f4f2;
+  --menuColor: #f2f2f2;
+  --menuText: #000;
+  --highlightColor: #0a6fc2;
+  --highlightText: #fff;
+  --3dLightShade: #d0d0d0;
+  --menuShadow: 2px 2px 2px #00000088;
+}
+
+/* Menu bar styles are now imported from FileExplorer.css */
+
+/* Override appnavigation grid for PDF reader - only need menu bar, not all 3 rows */
+.pdf-reader appnavigation.rich {
+  grid-template-rows: 23px;
+}
+
+/* Ensure submenus position correctly relative to their parent li */
+.pdf-reader appnavigation ul.appmenus li {
+  position: relative;
+}
+
+.pdf-reader appnavigation ul.appmenus .submenu {
+  left: 0;
+}
+
+.pdf-reader .menu-bar-container {
+  background: #e9e9e9;
+  box-sizing: border-box;
+  width: 100%;
+  z-index: 30;
+}
+
+.pdf-reader .menu-bar {
+  align-items: center;
+  background: #e9e9e9;
+  border-bottom: 2px solid #e0e0e0;
+  box-sizing: border-box;
+  display: flex;
+  flex-grow: 0;
+  flex-shrink: 0;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  height: 22px;
+  max-height: 22px;
+  min-height: 22px;
+  overflow: hidden;
+  padding: 0 8px 0 0;
+  position: relative;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  z-index: 30;
+}
+
+.pdf-reader .menu-bar .menu-item {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  height: 100%;
+  justify-content: center;
+  max-width: -moz-fit-content;
+  max-width: fit-content;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.pdf-reader .menu-bar .menu-item.active,
+.pdf-reader .menu-bar .menu-item:not(.disabled):hover {
+  background: #0a6fc2;
+  color: #fff;
+}
+
+.pdf-reader .menu-bar .menu-item.disabled {
+  color: #bcbcbc;
+}
+
+.pdf-reader .menu-bar .menu-item.disabled:hover {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #bcbcbc;
+  outline: none;
+}
+
+.pdf-reader .toolbar-container {
+  all: initial;
+  background: none;
+  border: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  position: static;
+  width: 100%;
+  z-index: auto;
+}
+
+.pdf-reader .toolbar-row {
+  all: unset;
+  align-items: center;
+  background: #e9e9e9;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  flex-grow: 0;
+  flex-shrink: 0;
+  height: 48px;
+  max-height: 48px;
+  min-height: 48px;
+  overflow: hidden;
+  padding: 0 8px 0 4px;
+  position: static;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  width: 100%;
+  z-index: 20;
+}
+
+.pdf-reader .toolbar-row:not(.toolbar-bottom) {
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.pdf-reader .toolbar-button {
+  align-items: center;
+  border: 1.5px solid transparent;
+  border-radius: 5px;
+  box-shadow: none;
+  color: #222;
+  display: flex;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  justify-content: center;
+  margin: 0;
+  padding: 6px 8px;
+  transition: box-shadow 0.13s, border 0.13s, background 0.13s;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+.pdf-reader .toolbar-button.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.pdf-reader .toolbar-button.disabled:active,
+.pdf-reader .toolbar-button.disabled:hover {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .pdf-reader .toolbar-button:not(.disabled):hover:not(.touch-active):not(.pressed) {
+    background: #e7e7e7;
+    border: 1.5px solid #b0b0b0;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.pdf-reader .toolbar-button.pressed {
+  background: #dadada;
+  border: 1.5px solid #7a7a7a;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35), inset -1px -1px 1px hsla(0, 0%, 100%, 0.6);
+}
+
+.pdf-reader .toolbar-button > img + span {
+  margin-left: 5px;
+}
+
+.pdf-reader .toolbar-button > img:only-child {
+  margin-right: 0;
+}
+
+.pdf-reader .vertical_line {
+  background: none;
+  border-left: 1px solid #d7d4ca;
+  height: 26px;
+  margin: 0 2px;
+  width: 0;
+}
+
+.pdf-reader .toolbar-row img,
+.pdf-reader .toolbar-row span {
+  margin: 0;
+  padding: 0;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+.pdf-reader .toolbar-row > * {
+  margin: 0;
+}
+
+.pdf-reader .menu-bar-logo {
+  background: none;
+  border-radius: 0;
+  display: block;
+  height: 100%;
+  margin-left: 0;
+  object-fit: contain;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 40px;
+  z-index: 2;
+}
+
+.iframe-container {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iframe-container iframe,
+.iframe-container object,
+.iframe-container embed {
+  border: none;
+  width: 100%;
+  height: 100%;
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.pdf-reader-empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #666;
+  font-size: 12px;
+}
+
+.iframe-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.start-menu-content-click-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.status-bar {
+  background: linear-gradient(to bottom, #f0f0f0, #d4d0c8);
+  border-top: 1px solid #808080;
+  padding: 2px 4px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.status-bar-field {
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  color: #000;
+  font-family: "msPixelTahoma", Tahoma, Arial, sans-serif;
+}
+
+/* Additional styles for PDF reader content */
+.pdf-reader body,
+.pdf-reader html {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  touch-action: none;
+}
+
+.pdf-reader body {
+  background: #97958f;
+  color: #000;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  overflow: hidden;
+}
+
+.pdf-reader .app-root {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: 8px;
+  width: 100%;
+}
+
+.mobile-device .pdf-reader .app-root {
+  padding: 8px;
+}
+
+.mobile-device .pdf-reader .resume-image.zoomed {
+  width: 190%;
+}
+
+@media (min-width: 768px) {
+  .maximized-mode .pdf-reader .app-root {
+    padding: 16px 0;
+  }
+}
+
+.pdf-reader .resume-image {
+  box-sizing: content-box;
+  cursor: zoom-in;
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  transition: max-width 0.2s, max-height 0.2s, width 0.2s, height 0.2s;
+  width: auto;
+}
+
+.pdf-reader .resume-image.zoomed {
+  cursor: zoom-out;
+  height: auto;
+  max-height: none;
+  max-width: none;
+  width: 175%;
+}
+
+@media (min-width: 700px) {
+  .pdf-reader .resume-image.zoomed {
+    max-width: 90vw;
+    width: 850px;
+  }
+}
+
+.pdf-reader .resume-image.dragging {
+  cursor: grabbing;
+}
+
+.maximized-mode .pdf-reader .resume-image:not(.zoomed) {
+  display: block;
+  height: 100%;
+  margin-bottom: 0;
+  max-width: 100%;
+  object-fit: contain;
+  width: auto;
+}
+
+.pdf-reader .app-root,
+.pdf-reader .resume-image,
+.pdf-reader body {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+}
+
+.pdf-reader input,
+.pdf-reader textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+}
+
+.resizing-window .pdf-reader .app-root,
+.resizing-window .pdf-reader .resume-image {
+  pointer-events: none !important;
+}
+
+@-moz-document url-prefix() {
+  .pdf-reader * {
+    scrollbar-width: none !important;
+  }
+
+  .pdf-reader ::-webkit-scrollbar {
+    display: none !important;
+    height: 0 !important;
+    width: 0 !important;
+  }
+
+  .pdf-reader ::-webkit-scrollbar-corner,
+  .pdf-reader ::-webkit-scrollbar-thumb,
+  .pdf-reader ::-webkit-scrollbar-track {
+    display: none !important;
+  }
+}
+

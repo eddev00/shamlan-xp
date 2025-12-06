@@ -903,8 +903,14 @@ export function WMP({ windowId }: WMPProps) {
     setVisualizationMode(visualizationModes[prevIndex])
   }
 
+  const handleMenuClick = (menuId: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    setActiveMenu(activeMenu === menuId ? null : menuId)
+  }
+
   const handleMenuAction = (action?: string) => {
     if (!action) return
+    setActiveMenu(null)
     switch (action) {
       case "open-media-files":
         console.info("Open Media File(s)... not implemented")
@@ -977,14 +983,15 @@ export function WMP({ windowId }: WMPProps) {
 
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement
-      if (!target.closest('.appmenus')) {
+      const menuElement = target.closest('.appmenus')
+      if (!menuElement) {
         setActiveMenu(null)
       }
     }
 
-    document.addEventListener('click', handleClickOutside)
+    document.addEventListener('mousedown', handleClickOutside)
     return () => {
-      document.removeEventListener('click', handleClickOutside)
+      document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [activeMenu])
 
@@ -992,55 +999,119 @@ export function WMP({ windowId }: WMPProps) {
     <appcontentholder className={frameHidden ? 'frame-hidden' : ''}>
       <app className={`wmp ${frameHidden ? 'frame-hidden' : ''}`}>
         {!frameHidden && (
-        <appnavigation>
+        <appnavigation className="rich">
           <ul className="appmenus">
           <li 
             id="wmp-file-menu"
-            className={activeMenu === 'file' ? 'active' : ''}
-            onClick={(e) => {
-              e.stopPropagation()
-              setActiveMenu(activeMenu === 'file' ? null : 'file')
-            }}
+            onClick={(e) => handleMenuClick('file', e)}
           >
             File
-            {activeMenu === 'file' && (
-              <ul className="submenu">
-                <li data-action="open-media-files" onClick={() => handleMenuAction("open-media-files")}>
-                  Open Media File(s)...
-                </li>
-                <li className="divider"></li>
-                <li data-action="clear-playlist" onClick={() => handleMenuAction("clear-playlist")}>
-                  Clear Current Playlist
-                </li>
-                <li className="divider"></li>
-                <li data-action="exit-wmp" onClick={() => handleMenuAction("exit-wmp")}>
-                  Exit
-                </li>
-              </ul>
-            )}
+            <ul className={`submenu ${activeMenu === 'file' ? 'visible' : ''}`}>
+              <li data-action="open-media-files" onClick={() => handleMenuAction("open-media-files")}>
+                <span>Open Media File(s)...</span>
+              </li>
+              <li className="divider"></li>
+              <li data-action="clear-playlist" onClick={() => handleMenuAction("clear-playlist")}>
+                <span>Clear Current Playlist</span>
+              </li>
+              <li className="divider"></li>
+              <li data-action="exit-wmp" onClick={() => handleMenuAction("exit-wmp")}>
+                <span>Exit</span>
+              </li>
+            </ul>
           </li>
           <li 
             id="viewmenu" 
             title="Change WMP Appearance"
+            onClick={(e) => handleMenuClick('view', e)}
           >
-            Skin
+            View
+            <ul className={`submenu ${activeMenu === 'view' ? 'visible' : ''}`}>
+              <li className="disabled">
+                <span>Now Playing</span>
+              </li>
+              <li className="disabled">
+                <span>Skin Chooser</span>
+              </li>
+              <li className="disabled">
+                <span>Visualizations</span>
+              </li>
+              <li className="divider"></li>
+              <li className="disabled">
+                <span>Full Screen</span>
+              </li>
+            </ul>
           </li>
           <li 
             title="Not Implemented"
+            onClick={(e) => handleMenuClick('play', e)}
           >
             Play
+            <ul className={`submenu ${activeMenu === 'play' ? 'visible' : ''}`}>
+              <li className="disabled">
+                <span>Play</span>
+              </li>
+              <li className="disabled">
+                <span>Pause</span>
+              </li>
+              <li className="disabled">
+                <span>Stop</span>
+              </li>
+              <li className="divider"></li>
+              <li className="disabled">
+                <span>Previous</span>
+              </li>
+              <li className="disabled">
+                <span>Next</span>
+              </li>
+              <li className="divider"></li>
+              <li className="disabled">
+                <span>Shuffle</span>
+              </li>
+              <li className="disabled">
+                <span>Repeat</span>
+              </li>
+            </ul>
           </li>
           <li 
             title="Not Implemented"
+            onClick={(e) => handleMenuClick('tools', e)}
           >
             Tools
+            <ul className={`submenu ${activeMenu === 'tools' ? 'visible' : ''}`}>
+              <li className="disabled">
+                <span>Download</span>
+              </li>
+              <li className="disabled">
+                <span>License Acquisition...</span>
+              </li>
+              <li className="divider"></li>
+              <li className="disabled">
+                <span>Options...</span>
+              </li>
+            </ul>
           </li>
           <li 
             id="helpmenu"
+            onClick={(e) => handleMenuClick('help', e)}
           >
             Help
+            <ul className={`submenu ${activeMenu === 'help' ? 'visible' : ''}`}>
+              <li className="disabled">
+                <span>Help Topics</span>
+              </li>
+              <li className="divider"></li>
+              <li className="disabled">
+                <span>Check for Player Updates...</span>
+              </li>
+              <li className="divider"></li>
+              <li className="disabled">
+                <span>About Windows Media Player</span>
+              </li>
+            </ul>
           </li>
         </ul>
+        <div className="navflag"></div>
       </appnavigation>
         )}
       <wmpmainframe>

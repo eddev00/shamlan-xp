@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useWindows } from "../../contexts/WindowContext";
+import { useWindows } from "../../../contexts/WindowContext";
 import "./CMD.css";
 
 type CMDProps = {

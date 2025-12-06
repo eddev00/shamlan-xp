@@ -3,14 +3,16 @@ import { default as Draggable } from 'react-draggable'
 import type { DraggableData } from 'react-draggable'
 import type { WindowState } from '../../contexts/WindowContext'
 import { useWindows } from '../../contexts/WindowContext'
-import { PropertiesWindowContent } from './PropertiesWindowContent'
-import { FileExplorer } from './FileExplorer'
-import { Notepad, type NotepadPayload } from './Notepad'
-import { Minesweeper } from './Minesweeper'
-import { Paint } from './Paint'
-import { ImageViewer, type ImageViewerPayload } from './ImageViewer'
+import { PropertiesWindowContent } from './properties/PropertiesWindowContent'
+import { FileExplorer } from './file-explorer/FileExplorer'
+import { Notepad, type NotepadPayload } from './notepad/Notepad'
+import { Minesweeper } from './minesweeper/Minesweeper'
+import { Paint } from './paint/Paint'
+import { ImageViewer, type ImageViewerPayload } from './image-viewer/ImageViewer'
+import { PDFReader, type PDFReaderPayload } from './pdf-reader/PDFReader'
+import { Contact } from './contact/Contact'
 import { WMP } from './media-player/WMP'
-import CMD from './CMD'
+import CMD from './cmd/CMD'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -81,6 +83,10 @@ export function Window({ window }: WindowProps) {
     if (!window.maximized) {
       focusWindow(window.id)
     }
+  }
+
+  const handleTitleBarDoubleClick = () => {
+    handleMaximize()
   }
 
   // const handleMenuClick = (menuId: string) => {
@@ -308,7 +314,7 @@ export function Window({ window }: WindowProps) {
         />
 
         {!window.hideFrame && (
-          <div className="title-bar" onClick={handleTitleBarClick}>
+          <div className="title-bar" onClick={handleTitleBarClick} onDoubleClick={handleTitleBarDoubleClick}>
           <div className="title-bar-left" style={{ minWidth: 0, flex: 1 }}>
             <div className="title-bar-icon">
               <img
@@ -416,6 +422,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'paint' ||
                 window.program === 'cmd' ||
                 window.program === 'imageviewer' ||
+                window.program === 'pdfreader' ||
+                window.program === 'contact' ||
                 window.program === 'wmp' ||
                 window.program === 'mediaplayer'
                   ? '100%' // Fixed-size games and paint use full height
@@ -430,6 +438,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'paint' ||
                 window.program === 'cmd' ||
                 window.program === 'imageviewer' ||
+                window.program === 'pdfreader' ||
+                window.program === 'contact' ||
                 window.program === 'wmp' ||
                 window.program === 'mediaplayer'
                   ? 'stretch'
@@ -443,6 +453,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'paint' ||
                 window.program === 'cmd' ||
                 window.program === 'imageviewer' ||
+                window.program === 'pdfreader' ||
+                window.program === 'contact' ||
                 window.program === 'wmp' ||
                 window.program === 'mediaplayer'
                   ? 'stretch'
@@ -478,6 +490,13 @@ export function Window({ window }: WindowProps) {
                 windowId={window.id}
                 payload={window.payload as ImageViewerPayload | undefined}
               />
+            ) : window.program === 'pdfreader' ? (
+              <PDFReader
+                windowId={window.id}
+                payload={window.payload as PDFReaderPayload | undefined}
+              />
+            ) : window.program === 'contact' ? (
+              <Contact windowId={window.id} />
             ) : window.program === 'minesweeper' ? (
               <Minesweeper
                 windowId={window.id}
@@ -556,7 +575,8 @@ export function Window({ window }: WindowProps) {
         {window.statusBarText &&
           window.program !== 'mycomputer' &&
           window.program !== 'mydocuments' &&
-          window.program !== 'pinball' && (
+          window.program !== 'pinball' &&
+          window.program !== 'contact' && (
             <div className="status-bar">
               <p className="status-bar-field">{window.statusBarText}</p>
             </div>

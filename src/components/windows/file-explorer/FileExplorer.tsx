@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
-import { useWindows } from "../../contexts/WindowContext";
-import type { NotepadPayload } from "./Notepad";
+import { useWindows } from "../../../contexts/WindowContext";
+import type { NotepadPayload } from "../notepad/Notepad";
+import type { PDFReaderPayload } from "../pdf-reader/PDFReader";
 import "./FileExplorer.css";
 
 export type FileSystemItem = {
@@ -36,6 +37,7 @@ export function FileExplorer({
   const FILE_ICON = "./assets/gui/icons/Generic Document.png";
   const TEXT_FILE_ICON = "./assets/gui/icons/Generic Text Document.png";
   const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
+  const PDF_FILE_ICON = "./assets/gui/icons/pdf-file.webp";
   const DRIVE_ICON = "./assets/gui/icons/Local Disk.png";
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
@@ -92,6 +94,7 @@ export function FileExplorer({
       { id: "music", name: "My Music", type: "folder", icon: MY_MUSIC_ICON },
       { id: "pictures", name: "My Pictures", type: "folder", icon: MY_PICTURES_ICON },
       { id: "videos", name: "My Videos", type: "folder", icon: MY_VIDEOS_ICON },
+      { id: "pdfs", name: "PDFs", type: "folder", icon: FOLDER_ICON },
       {
         id: "welcome-note",
         name: "Welcome.txt",
@@ -449,6 +452,18 @@ export function FileExplorer({
       },
     ],
     videos: [],
+    pdfs: [
+      {
+        id: "tutorial-pdf",
+        name: "Tutorial_EDIT.pdf",
+        type: "file",
+        icon: PDF_FILE_ICON,
+        extension: "pdf",
+        size: "245 KB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/assets/pdfs/Tutorial_EDIT.pdf",
+      },
+    ],
   };
 
   const getCurrentItems = (): FileSystemItem[] => {
@@ -473,6 +488,9 @@ export function FileExplorer({
       lowerName.endsWith(".gif")
     ) {
       return IMAGE_FILE_ICON;
+    }
+    if (item.extension === "pdf" || lowerName.endsWith(".pdf")) {
+      return PDF_FILE_ICON;
     }
     if (item.type === "folder") return FOLDER_ICON;
     if (item.type === "drive") return DRIVE_ICON;
@@ -647,6 +665,14 @@ export function FileExplorer({
     );
   };
 
+  const isPDFFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase();
+    return (
+      item.extension === "pdf" ||
+      lower.endsWith(".pdf")
+    );
+  };
+
   const handleFileOpen = (item: FileSystemItem) => {
     const pathBase = currentPathString.endsWith("/")
       ? currentPathString.slice(0, -1)
@@ -697,6 +723,25 @@ export function FileExplorer({
         minimized: false,
         maximized: false,
         payload,
+      });
+    } else if (isPDFFile(item)) {
+      const pdfPath = item.content || `/assets/pdfs/${item.name}`;
+      const pdfPayload: PDFReaderPayload = {
+        pdfPath: pdfPath as string,
+        fileName: item.name,
+      };
+
+      openWindow({
+        program: "pdfreader",
+        title: `${item.name} - PDF Reader`,
+        icon: PDF_FILE_ICON,
+        width: 800,
+        height: 600,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: false,
+        payload: pdfPayload,
       });
     }
   };

@@ -1,0 +1,64 @@
+.notepad {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  color: #000;
+  font-family: 'msPixelTahoma', Tahoma, Arial, sans-serif !important;
+  --mainColor: #f2f4f2;
+  --menuColor: #f2f2f2;
+  --menuText: #000;
+  --highlightColor: #0a6fc2;
+  --highlightText: #fff;
+  --3dLightShade: #d0d0d0;
+  --menuShadow: 2px 2px 2px #00000088;
+}
+
+/* Menu bar styles are now imported from FileExplorer.css */
+
+/* Override appnavigation grid for Notepad - only need menu bar, not all 3 rows */
+.notepad appnavigation.rich {
+  grid-template-rows: 23px;
+}
+
+/* Ensure disabled menu items don't show hover effect */
+.notepad appnavigation ul.appmenus li.disabled:hover {
+  background: none !important;
+  color: var(--3dLightShade) !important;
+}
+
+.notepad-editor-wrapper {
+  flex: 1;
+  display: flex;
+  background: #ffffff;
+}
+
+.notepad-editor {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  font-family: "Lucida Console", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow: auto;
+  outline: none;
+  cursor: text;
+}
+
+.notepad-editor.nowrap {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.notepad-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px;
+  font-size: 11px;
+  border-top: 1px solid #c0c0c0;
+  background: #ececec;
+}
+

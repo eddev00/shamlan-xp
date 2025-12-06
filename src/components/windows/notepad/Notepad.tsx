@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { useWindows } from "../../contexts/WindowContext"
+import { useWindows } from "../../../contexts/WindowContext"
 import "./Notepad.css"
+import "../file-explorer/FileExplorer.css"
 
 export type NotepadPayload = {
   fileName?: string
@@ -59,6 +60,17 @@ export function Notepad({ windowId, payload }: NotepadProps) {
   const handleMenuToggle = (menuId: string) => {
     setActiveMenu((prev) => (prev === menuId ? null : menuId))
     setActiveSubmenu(null)
+  }
+
+  const handleMenuClick = (menuId: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    handleMenuToggle(menuId)
+  }
+
+  const handleSubmenuHover = (submenuId: string) => {
+    if (activeMenu) {
+      setActiveSubmenu(submenuId)
+    }
   }
 
   const placeCaretAtEnd = () => {
@@ -159,29 +171,22 @@ export function Notepad({ windowId, payload }: NotepadProps) {
 
   return (
     <appcontentholder className="notepad">
-      <appnavigation>
+      <appnavigation className="rich">
         <ul className="appmenus">
-          <li
-            id="np-file-menu"
-            className={activeMenu === "file" ? "active" : ""}
-            onClick={(event) => {
-              event.stopPropagation()
-              handleMenuToggle("file")
-            }}
-          >
+          <li onClick={(e) => handleMenuClick("file", e)}>
             File
             <ul className={`submenu ${activeMenu === "file" ? "visible" : ""}`}>
               <li data-action="new" onClick={() => handleMenuAction("new")}>
-                New
+                <span>New</span>
               </li>
               <li data-action="open" onClick={() => handleMenuAction("open")}>
-                Open...
+                <span>Open...</span>
               </li>
               <li data-action="save" onClick={() => handleMenuAction("save")}>
-                Save
+                <span>Save</span>
               </li>
               <li data-action="saveas" onClick={() => handleMenuAction("saveas")}>
-                Save As...
+                <span>Save As...</span>
               </li>
               <li className="divider" />
               <li
@@ -189,29 +194,22 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("pagesetup")}
               >
-                Page Setup...
+                <span>Page Setup...</span>
               </li>
               <li
                 data-action="print"
                 className="disabled"
                 onClick={() => handleMenuAction("print")}
               >
-                Print...
+                <span>Print...</span>
               </li>
               <li className="divider" />
               <li data-action="exit" onClick={() => handleMenuAction("exit")}>
-                Exit
+                <span>Exit</span>
               </li>
             </ul>
           </li>
-          <li
-            id="np-edit-menu"
-            className={activeMenu === "edit" ? "active" : ""}
-            onClick={(event) => {
-              event.stopPropagation()
-              handleMenuToggle("edit")
-            }}
-          >
+          <li onClick={(e) => handleMenuClick("edit", e)}>
             Edit
             <ul className={`submenu ${activeMenu === "edit" ? "visible" : ""}`}>
               <li
@@ -219,7 +217,7 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("undo")}
               >
-                Undo
+                <span>Undo</span>
               </li>
               <li className="divider" />
               <li
@@ -227,28 +225,28 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("cut")}
               >
-                Cut
+                <span>Cut</span>
               </li>
               <li
                 data-action="copy"
                 className="disabled"
                 onClick={() => handleMenuAction("copy")}
               >
-                Copy
+                <span>Copy</span>
               </li>
               <li
                 data-action="paste"
                 className="disabled"
                 onClick={() => handleMenuAction("paste")}
               >
-                Paste
+                <span>Paste</span>
               </li>
               <li
                 data-action="delete"
                 className="disabled"
                 onClick={() => handleMenuAction("delete")}
               >
-                Delete
+                <span>Delete</span>
               </li>
               <li className="divider" />
               <li
@@ -256,46 +254,39 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("find")}
               >
-                Find...
+                <span>Find...</span>
               </li>
               <li
                 data-action="findnext"
                 className="disabled"
                 onClick={() => handleMenuAction("findnext")}
               >
-                Find Next
+                <span>Find Next</span>
               </li>
               <li
                 data-action="replace"
                 className="disabled"
                 onClick={() => handleMenuAction("replace")}
               >
-                Replace...
+                <span>Replace...</span>
               </li>
               <li
                 data-action="goto"
                 className="disabled"
                 onClick={() => handleMenuAction("goto")}
               >
-                Go To...
+                <span>Go To...</span>
               </li>
               <li className="divider" />
               <li data-action="selectall" onClick={() => handleMenuAction("selectall")}>
-                Select All
+                <span>Select All</span>
               </li>
               <li data-action="datetime" onClick={() => handleMenuAction("datetime")}>
-                Time/Date
+                <span>Time/Date</span>
               </li>
             </ul>
           </li>
-          <li
-            id="np-format-menu"
-            className={activeMenu === "format" ? "active" : ""}
-            onClick={(event) => {
-              event.stopPropagation()
-              handleMenuToggle("format")
-            }}
-          >
+          <li onClick={(e) => handleMenuClick("format", e)}>
             Format
             <ul className={`submenu ${activeMenu === "format" ? "visible" : ""}`}>
               <li data-action="wordwrap" onClick={() => handleMenuAction("wordwrap")}>
@@ -306,39 +297,30 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("font")}
               >
-                Font...
+                <span>Font...</span>
               </li>
             </ul>
           </li>
-          <li
-            id="np-view-menu"
-            className={activeMenu === "view" ? "active" : ""}
-            onClick={(event) => {
-              event.stopPropagation()
-              handleMenuToggle("view")
-            }}
-          >
+          <li onClick={(e) => handleMenuClick("view", e)}>
             View
             <ul className={`submenu ${activeMenu === "view" ? "visible" : ""}`}>
               <li
-                id="np-zoom-menu"
-                className={`submenuholder ${activeSubmenu === "zoom" ? "active" : ""}`}
-                onMouseEnter={() => setActiveSubmenu("zoom")}
-                onMouseLeave={() => setActiveSubmenu(null)}
+                className="submenuholder"
+                onMouseEnter={() => handleSubmenuHover("zoom")}
               >
-                Zoom
+                <span>Zoom</span>
                 <ul className={`submenu ${activeSubmenu === "zoom" ? "visible" : ""}`}>
                   <li data-action="zoom-in" onClick={() => handleMenuAction("zoom-in")}>
-                    Zoom In
+                    <span>Zoom In</span>
                   </li>
                   <li data-action="zoom-out" onClick={() => handleMenuAction("zoom-out")}>
-                    Zoom Out
+                    <span>Zoom Out</span>
                   </li>
                   <li
                     data-action="zoom-reset"
                     onClick={() => handleMenuAction("zoom-reset")}
                   >
-                    Restore Default Zoom ({zoomPercent}%)
+                    <span>Restore Default Zoom ({zoomPercent}%)</span>
                   </li>
                 </ul>
               </li>
@@ -347,22 +329,19 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("statusbar")}
               >
-                Status Bar
+                <span>Status Bar</span>
               </li>
             </ul>
           </li>
-          <li
-            id="np-help-menu"
-            className={`disabled ${activeMenu === "help" ? "active" : ""}`}
-          >
+          <li className="disabled" onClick={(e) => handleMenuClick("help", e)}>
             Help
-            <ul className="submenu">
+            <ul className={`submenu ${activeMenu === "help" ? "visible" : ""}`}>
               <li
                 data-action="help-view"
                 className="disabled"
                 onClick={() => handleMenuAction("help-view")}
               >
-                Help Topics
+                <span>Help Topics</span>
               </li>
               <li className="divider" />
               <li
@@ -370,11 +349,12 @@ export function Notepad({ windowId, payload }: NotepadProps) {
                 className="disabled"
                 onClick={() => handleMenuAction("help-about")}
               >
-                About Notepad
+                <span>About Notepad</span>
               </li>
             </ul>
           </li>
         </ul>
+        <div className="navflag"></div>
       </appnavigation>
       <div className="notepad-editor-wrapper">
         <div
