@@ -6,6 +6,9 @@ import type { DraggableData } from 'react-draggable'
 import { useWindows } from '../../contexts/WindowContext'
 import { WindowsContainer } from '../windows/WindowsContainer'
 import { DesktopContextMenu, type DesktopContextMenuState, type ContextMenuItem } from '../desktop/DesktopContextMenu'
+import { getDesktopIcons } from '../../config/desktopConfig'
+import { getAllMediaFiles } from '../../config/documentsConfig'
+import type { NotepadPayload } from '../windows/notepad/Notepad'
 import '../../styles/gui/taskbar.css'
 import '../../styles/gui/startMenu.css'
 import '../../styles/gui/desktop.css'
@@ -13,77 +16,8 @@ import '../../styles/themes/_window.scss'
 import '../../styles/main.css'
 import '../../styles/utils/contextMenu.css'
 
- 
-
-
-const desktopIconsData = [
-  {
-    name: 'mycomputer',
-    label: "Shamlan's Computer",
-    alt: 'My Computer',
-    image: './assets/gui/desktop/mycomputer.png',
-  },
-  {
-    name: 'mydocuments',
-    label: "Shamlan's Documents",
-    alt: 'My Documents',
-    image: './assets/gui/desktop/My Documents.png',
-  },
-  {
-    name: 'projects',
-    label: 'Shamlan\'s Socials',
-    alt: 'My Projects',
-    image: './assets/gui/desktop/projects.webp',
-  },
-  {
-    name: 'contact',
-    label: 'E-mail Shamlan',
-    alt: 'Contact Me',
-    image: './assets/gui/desktop/contact.webp',
-  },
-  {
-    name: 'about',
-    label: 'Shamlan\'s Messenger',
-    alt: 'About Me',
-    image: './assets/gui/desktop/MSN Messenger.png',
-  },
-  {
-    name: 'minesweeper',
-    label: 'Minesweeper',
-    alt: 'Minesweeper',
-    image: './assets/gui/minesweaper/Minesweeper.png',
-  },
-  {
-    name: 'pinball',
-    label: 'Pinball',
-    alt: '3D Pinball for Windows - Space Cadet',
-    image: './assets/gui/space-cadet/desktop-icon.png',
-  },
-  {
-    name: 'paint',
-    label: 'Paint',
-    alt: 'Paint',
-    image: './assets/gui/start-menu/paint.webp',
-  },
-  {
-    name: 'wmp',
-    label: 'Windows Media Player',
-    alt: 'Windows Media Player',
-    image: './assets/gui/start-menu/mediaPlayer.webp',
-  },
-  {
-    name: 'sample-picture',
-    label: 'Sample Picture',
-    alt: 'Sample Picture',
-    image: './assets/gui/icons/JPG.png',
-  },
-  {
-    name: 'picture-065b8ac',
-    label: '065b8ac4550d9c27668458e77fe201ae.jpg',
-    alt: 'Picture',
-    image: './assets/gui/icons/JPG.png',
-  },
-] as const
+// Get desktop icons from configuration
+const desktopIconsData = getDesktopIcons()
 
 const DESKTOP_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
   { id: 'desktop-refresh', label: 'Refresh' },
@@ -420,55 +354,81 @@ function MainScreen() {
     setIsAllProgramsOpen(false)
     setIsGamesOpen(false)
 
-    // Special desktop-only sample picture icon opens the image viewer directly
-    if (programName === 'sample-picture') {
-      openWindow({
-        program: 'imageviewer',
-        title: 'Sample Picture - Windows Picture and Fax Viewer',
-        icon: './assets/gui/icons/JPG.png',
-        width: 720,
-        height: 540,
-        x: 100 + windows.length * 30,
-        y: 50 + windows.length * 30,
-        minimized: false,
-        maximized: false,
-        payload: {
-          images: [
-            {
-              name: 'Bliss.jpg',
-              src: '/assets/bgs/bliss.jpg',
-              filePath: 'C:/Sample Pictures/Bliss.jpg',
-            },
-          ],
-          currentIndex: 0,
-        },
-      })
-      return
-    }
-
-    if (programName === 'picture-065b8ac') {
-      openWindow({
-        program: 'imageviewer',
-        title: '065b8ac4550d9c27668458e77fe201ae.jpg - Windows Picture and Fax Viewer',
-        icon: './assets/gui/icons/JPG.png',
-        width: 720,
-        height: 540,
-        x: 100 + windows.length * 30,
-        y: 50 + windows.length * 30,
-        minimized: false,
-        maximized: false,
-        payload: {
-          images: [
-            {
-              name: '065b8ac4550d9c27668458e77fe201ae.jpg',
-              src: '/assets/gui/065b8ac4550d9c27668458e77fe201ae.jpg',
-              filePath: 'C:/Sample Pictures/065b8ac4550d9c27668458e77fe201ae.jpg',
-            },
-          ],
-          currentIndex: 0,
-        },
-      })
-      return
+    const icon = desktopIconsData.find((i) => i.name === programName)
+    
+    // Handle desktop files
+    if (icon && icon.isFile && icon.fileData) {
+      const fileData = icon.fileData
+      
+      if (fileData.type === 'text') {
+        // Open text file in Notepad
+        const payload: NotepadPayload = {
+          fileName: fileData.name,
+          content: fileData.content || '',
+          filePath: fileData.path,
+        }
+        openWindow({
+          program: 'notepad',
+          title: `${fileData.name} - Notepad`,
+          icon: fileData.icon || './assets/gui/icons/Generic Text Document.png',
+          width: 640,
+          height: 520,
+          x: 100 + windows.length * 30,
+          y: 50 + windows.length * 30,
+          minimized: false,
+          maximized: false,
+          payload,
+        })
+        return
+      } else if (fileData.type === 'audio' || fileData.type === 'video') {
+        // Open audio/video in Windows Media Player
+        openWindow({
+          program: 'wmp',
+          title: `${fileData.name} - Windows Media Player`,
+          icon: fileData.icon || './assets/gui/icons/Generic Document.png',
+          width: 640,
+          height: 500,
+          x: 100 + windows.length * 30,
+          y: 50 + windows.length * 30,
+          minimized: false,
+          maximized: false,
+          payload: {
+            playlist: [
+              {
+                name: fileData.name,
+                src: fileData.path,
+                type: fileData.type === 'audio' ? 'audio' : 'video',
+              }
+            ],
+            startIndex: 0,
+          },
+        })
+        return
+      } else if (fileData.type === 'image') {
+        // Open image in Image Viewer
+        openWindow({
+          program: 'imageviewer',
+          title: `${fileData.name} - Windows Picture and Fax Viewer`,
+          icon: fileData.icon || './assets/gui/icons/JPG.png',
+          width: 720,
+          height: 540,
+          x: 100 + windows.length * 30,
+          y: 50 + windows.length * 30,
+          minimized: false,
+          maximized: false,
+          payload: {
+            images: [
+              {
+                name: fileData.name,
+                src: fileData.imageSrc || fileData.path,
+                filePath: fileData.path,
+              },
+            ],
+            currentIndex: 0,
+          },
+        })
+        return
+      }
     }
 
     const existingWindow = windows.find((w) => w.program === programName)
@@ -479,8 +439,6 @@ function MainScreen() {
       focusWindow(existingWindow.id)
       return
     }
-
-    const icon = desktopIconsData.find((i) => i.name === programName)
     
     // Default window config - will be overridden by specific program configs
     let windowConfig: Parameters<typeof openWindow>[0] = {
@@ -496,7 +454,7 @@ function MainScreen() {
     }
     
     // If program is not in desktopIconsData, handle it separately
-    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'wmp' && programName !== 'mediaplayer') {
+    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'wmp' && programName !== 'mediaplayer' && programName !== 'mediaPlayer') {
       return
     }
 
@@ -544,8 +502,9 @@ function MainScreen() {
         title: 'C:\\WINDOWS\\system32\\cmd.exe',
         icon: './assets/gui/icons/Command Prompt.webp',
       }
-    } else if (programName === 'wmp' || programName === 'mediaplayer') {
-      // Windows Media Player
+    } else if (programName === 'wmp' || programName === 'mediaplayer' || programName === 'mediaPlayer') {
+      // Windows Media Player - show all media files from documents
+      const allMedia = getAllMediaFiles()
       windowConfig = {
         ...windowConfig,
         width: 640,
@@ -553,6 +512,10 @@ function MainScreen() {
         title: 'Windows Media Player',
         icon: './assets/gui/start-menu/mediaPlayer.webp',
         program: 'wmp',
+        payload: {
+          playlist: allMedia,
+          startIndex: 0,
+        },
       }
     }
 
@@ -1332,6 +1295,7 @@ function MainScreen() {
                 data-program-name="mediaPlayer"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('mediaPlayer')}
               >
                 <img
                   decoding="async"

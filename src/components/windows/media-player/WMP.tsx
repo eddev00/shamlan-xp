@@ -2,8 +2,17 @@ import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { useWindows } from "../../../contexts/WindowContext"
 import "./wmp8.css"
 
+type WMPPayload = {
+  mediaPath?: string
+  fileName?: string
+  type?: 'audio' | 'video'
+  playlist?: PlaylistItem[]
+  startIndex?: number
+}
+
 type WMPProps = {
   windowId: string
+  payload?: Record<string, unknown>
 }
 
 type PlaylistItem = {
@@ -15,7 +24,7 @@ type PlaylistItem = {
 
 type VisualizationMode = 'ocean-mist' | 'fire-storm' | 'bars' | 'cover-art'
 
-export function WMP({ windowId }: WMPProps) {
+export function WMP({ windowId, payload }: WMPProps) {
   const { closeWindow, minimizeWindow, maximizeWindow, updateWindowProperty, updateWindowSize, getActiveWindow } = useWindows()
   const audioRef = useRef<HTMLAudioElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -53,7 +62,31 @@ export function WMP({ windowId }: WMPProps) {
   const seekbarRef = useRef<HTMLDivElement | null>(null)
   const volbarRef = useRef<HTMLDivElement | null>(null)
 
-  const playlist: PlaylistItem[] = useMemo(() => [
+  // Create playlist from payload if provided, otherwise use default playlist
+  const playlist: PlaylistItem[] = useMemo(() => {
+    const wmpPayload = payload as WMPPayload | undefined
+    if (wmpPayload?.playlist && wmpPayload.playlist.length > 0) {
+      // Use the playlist from file explorer or start menu (all files from documents)
+      return wmpPayload.playlist
+    }
+    if (wmpPayload?.mediaPath) {
+      // Legacy support: Create a playlist with just the file from the file explorer
+      const isVideo = wmpPayload.type === 'video' || 
+        wmpPayload.mediaPath.toLowerCase().endsWith('.mp4') || 
+        wmpPayload.mediaPath.toLowerCase().endsWith('.avi') || 
+        wmpPayload.mediaPath.toLowerCase().endsWith('.mov') || 
+        wmpPayload.mediaPath.toLowerCase().endsWith('.wmv')
+      
+      return [
+        {
+          name: wmpPayload.fileName || 'Media File',
+          src: wmpPayload.mediaPath,
+          type: isVideo ? 'video' : 'audio',
+        }
+      ]
+    }
+    // Default playlist
+    return [
     {
       name: "أغنية بداية المقاتل النبيل - سبيستون Spacetoon",
       src: "/songs/أغنية بداية المقاتل النبيل - سبيستون  Spacetoon.mp3",
@@ -107,7 +140,8 @@ export function WMP({ windowId }: WMPProps) {
       src: "/videos/أغنية بداية صانع السلام - سبيستون 🎵 Spacetoon.mp4",
       type: 'video'
     }
-  ], [])
+    ]
+  }, [payload])
 
   const visualizationNames: Record<VisualizationMode, string> = {
     'ocean-mist': 'Bars and waves: Ocean Mist',
@@ -330,6 +364,18 @@ export function WMP({ windowId }: WMPProps) {
       coverArtImageRef.current = null
     }
   }, [coverArtUrl])
+
+  // Auto-play when a file is opened from file explorer or start menu
+  useEffect(() => {
+    const wmpPayload = payload as WMPPayload | undefined
+    if (wmpPayload?.playlist && wmpPayload.playlist.length > 0 && playlist.length > 0) {
+      // Set the starting track (the clicked file, or first if not specified)
+      const startIndex = wmpPayload.startIndex !== undefined ? wmpPayload.startIndex : 0
+      setCurrentTrack(startIndex)
+      // Auto-play the file
+      setIsPlaying(true)
+    }
+  }, [payload, playlist.length])
 
   // Set up Web Audio API for visualization (only after user interaction)
   const setupAudioContext = async () => {

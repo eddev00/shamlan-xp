@@ -1,0 +1,332 @@
+import type { FileSystemItem } from "../components/windows/file-explorer/FileExplorer";
+
+// Icon paths
+const FOLDER_ICON = "./assets/gui/icons/Folder Closed.png";
+const MY_MUSIC_ICON = "./assets/gui/desktop/My Music.png";
+const MY_PICTURES_ICON = "./assets/gui/desktop/My Pictures.png";
+const MY_VIDEOS_ICON = "./assets/gui/desktop/My Videos.png";
+const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
+const PDF_FILE_ICON = "./assets/gui/icons/pdf-file.webp";
+export const AUDIO_FILE_ICON = "./assets/gui/icons/Generic Audio.png";
+export const VIDEO_FILE_ICON = "./assets/gui/icons/Generic Video.png";
+
+/**
+ * Configuration for "Shamlan's Documents" folder structure
+ * 
+ * You can configure:
+ * - Folders: Add folders that can contain other items
+ * - PDFs: Add PDF files directly or in folders
+ * - Images: Add image files (jpg, png, gif, etc.)
+ * - Songs: Add audio files (mp3, wav, etc.)
+ * - Videos: Add video files (mp4, avi, etc.)
+ * 
+ * Each item can have:
+ * - id: Unique identifier (required)
+ * - name: Display name (required)
+ * - type: "folder" | "file" (required)
+ * - icon: Custom icon path (optional, will use default if not provided)
+ * - size: File size string (optional, e.g., "245 KB")
+ * - modified: Last modified date string (optional, e.g., "11/24/2025 2:00 PM")
+ * - extension: File extension (optional, will be inferred from name if not provided)
+ * - content: For text files, the text content. For PDFs/images/audio/video, the file path
+ * - imageSrc: For image files, the image source path
+ * - children: For folders, the items inside (optional, can be configured separately)
+ */
+export const documentsConfig: {
+  root: FileSystemItem[];
+  folders: Record<string, FileSystemItem[]>;
+} = {
+  // Root level items in "Shamlan's Documents"
+  root: [
+    {
+      id: "music",
+      name: "My Music",
+      type: "folder",
+      icon: MY_MUSIC_ICON,
+    },
+    {
+      id: "pictures",
+      name: "My Pictures",
+      type: "folder",
+      icon: MY_PICTURES_ICON,
+    },
+    {
+      id: "videos",
+      name: "My Videos",
+      type: "folder",
+      icon: MY_VIDEOS_ICON,
+    },
+    {
+      id: "pdfs",
+      name: "PDFs",
+      type: "folder",
+      icon: FOLDER_ICON,
+    },
+    // {
+    //   id: "welcome-note",
+    //   name: "Welcome.txt",
+    //   type: "file",
+    //   icon: TEXT_FILE_ICON,
+    //   extension: "txt",
+    //   size: "4 KB",
+    //   modified: "11/24/2025 1:00 PM",
+    //   content:
+    //     "Welcome to the XP replica!\n\nDouble-click any text document to open it in Notepad.\nFeel free to edit this file and play around.",
+    // },
+  ],
+
+  // Contents of each folder
+  folders: {
+    // My Music folder - add your songs here
+    music: [
+      {
+        id: "song-moqatel-nabil",
+        name: "أغنية بداية المقاتل النبيل - سبيستون Spacetoon.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "3.2 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/أغنية بداية المقاتل النبيل - سبيستون  Spacetoon.mp3",
+      },
+      {
+        id: "song-idaten-jump",
+        name: "Idaten jump song.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "2.8 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/Idaten jump song.mp3",
+      },
+      {
+        id: "song-iron-kid",
+        name: "ايرون كيد Iron Kid.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "3.1 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/ايرون كيد Iron Kid.mp3",
+      },
+      {
+        id: "song-gundam-wing",
+        name: "أغنية أجنحة الكاندام - سبيستون Mobile Suit Gundam Wing Intro.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "3.5 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/أغنية أجنحة الكاندام - سبيستون  Mobile Suit Gundam Wing Intro - Spacetoon.mp3",
+      },
+      {
+        id: "song-shabah",
+        name: "أغنية بداية الشبح - سبيستون Spacetoon.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "2.9 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/أغنية بداية الشبح - سبيستون  Spacetoon.mp3",
+      },
+      {
+        id: "song-slam-dunk",
+        name: "أغنية بداية سلام دانك - سبيستون Spacetoon.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "3.3 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/أغنية بداية سلام دانك  - سبيستون  Spacetoon.mp3",
+      },
+      {
+        id: "song-ahd-al-asdiqa",
+        name: "أغنية بداية عهد الأصدقاء - سبيستون Spacetoon.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "3.0 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/أغنية بداية عهد الأصدقاء - سبيستون  Spacetoon.mp3",
+      },
+      {
+        id: "song-hazim-al-raad",
+        name: "أغنية بداية هزيم الرعد - سبيستون Spacetoon.mp3",
+        type: "file",
+        icon: AUDIO_FILE_ICON,
+        extension: "mp3",
+        size: "3.4 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/songs/أغنية بداية هزيم الرعد  - سبيستون  Spacetoon.mp3",
+      },
+    ],
+
+    // My Pictures folder - add your images here
+    pictures: [
+      {
+        id: "sample-bliss",
+        name: "Bliss.jpg",
+        type: "file",
+        icon: IMAGE_FILE_ICON,
+        extension: "jpg",
+        size: "256 KB",
+        modified: "08/23/2001 5:00 AM",
+        imageSrc: "/assets/bgs/bliss.jpg",
+      },
+      // Add more images here:
+      // {
+      //   id: "image-1",
+      //   name: "My Photo.jpg",
+      //   type: "file",
+      //   icon: IMAGE_FILE_ICON,
+      //   extension: "jpg",
+      //   size: "512 KB",
+      //   modified: "11/24/2025 2:00 PM",
+      //   imageSrc: "/assets/images/my-photo.jpg",
+      // },
+    ],
+
+    // My Videos folder - add your videos here
+    videos: [
+      {
+        id: "video-saneh-al-salam",
+        name: "أغنية بداية صانع السلام - سبيستون 🎵 Spacetoon.mp4",
+        type: "file",
+        icon: VIDEO_FILE_ICON,
+        extension: "mp4",
+        size: "12.5 MB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/videos/أغنية بداية صانع السلام - سبيستون 🎵 Spacetoon.mp4",
+      },
+    ],
+
+    // PDFs folder - add your PDFs here
+    pdfs: [
+      {
+        id: "tutorial-pdf",
+        name: "Tutorial_EDIT.pdf",
+        type: "file",
+        icon: PDF_FILE_ICON,
+        extension: "pdf",
+        size: "245 KB",
+        modified: "11/24/2025 2:00 PM",
+        content: "/assets/pdfs/Tutorial_EDIT.pdf",
+      },
+      // Add more PDFs here:
+      // {
+      //   id: "pdf-1",
+      //   name: "My Document.pdf",
+      //   type: "file",
+      //   icon: PDF_FILE_ICON,
+      //   extension: "pdf",
+      //   size: "1.2 MB",
+      //   modified: "11/24/2025 2:00 PM",
+      //   content: "/assets/pdfs/my-document.pdf",
+      // },
+    ],
+
+    // You can add more custom folders here:
+    // "my-custom-folder": [
+    //   {
+    //     id: "custom-file",
+    //     name: "Custom File.txt",
+    //     type: "file",
+    //     icon: TEXT_FILE_ICON,
+    //     extension: "txt",
+    //     size: "2 KB",
+    //     modified: "11/24/2025 2:00 PM",
+    //     content: "This is a custom file in a custom folder!",
+    //   },
+    // ],
+  },
+};
+
+/**
+ * Helper function to get all items for a given folder path
+ */
+export function getDocumentsFolderItems(folderId: string): FileSystemItem[] {
+  return documentsConfig.folders[folderId] || [];
+}
+
+/**
+ * Helper function to get root items
+ */
+export function getDocumentsRootItems(): FileSystemItem[] {
+  return documentsConfig.root;
+}
+
+/**
+ * Get all media files (audio and video) from documents
+ * Returns a playlist format for Windows Media Player
+ */
+export function getAllMediaFiles(): Array<{
+  name: string
+  src: string
+  type: 'audio' | 'video'
+  coverArt?: string
+}> {
+  const playlist: Array<{
+    name: string
+    src: string
+    type: 'audio' | 'video'
+    coverArt?: string
+  }> = []
+
+  // Helper to check if a file is audio
+  const isAudioFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase()
+    return (
+      item.extension === 'mp3' ||
+      item.extension === 'wav' ||
+      item.extension === 'ogg' ||
+      item.extension === 'm4a' ||
+      lower.endsWith('.mp3') ||
+      lower.endsWith('.wav') ||
+      lower.endsWith('.ogg') ||
+      lower.endsWith('.m4a')
+    )
+  }
+
+  // Helper to check if a file is video
+  const isVideoFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase()
+    return (
+      item.extension === 'mp4' ||
+      item.extension === 'avi' ||
+      item.extension === 'mov' ||
+      item.extension === 'wmv' ||
+      lower.endsWith('.mp4') ||
+      lower.endsWith('.avi') ||
+      lower.endsWith('.mov') ||
+      lower.endsWith('.wmv')
+    )
+  }
+
+  // Get all media files from all folders
+  Object.values(documentsConfig.folders).forEach((folderItems) => {
+    folderItems.forEach((item) => {
+      if (item.type === 'file' && (isAudioFile(item) || isVideoFile(item))) {
+        const filePath = item.content || (isAudioFile(item) ? `/assets/audio/${item.name}` : `/assets/videos/${item.name}`)
+        
+        // Try to find cover art for audio files
+        let coverArt: string | undefined = undefined
+        if (isAudioFile(item) && item.id.startsWith('song-')) {
+          // Try to match cover art filename (remove extension and add .jpg)
+          const baseName = item.name.replace(/\.(mp3|wav|ogg|m4a)$/i, '')
+          // WMP will handle missing cover art files gracefully
+          coverArt = `/songs/cover-art/${baseName}.jpg`
+        }
+        
+        playlist.push({
+          name: item.name,
+          src: filePath as string,
+          type: isAudioFile(item) ? 'audio' : 'video',
+          coverArt,
+        })
+      }
+    })
+  })
+
+  return playlist
+}
+

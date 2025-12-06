@@ -513,7 +513,7 @@ export function Window({ window }: WindowProps) {
             ) : window.program === 'cmd' ? (
               <CMD windowId={window.id} />
             ) : window.program === 'wmp' || window.program === 'mediaplayer' ? (
-              <WMP windowId={window.id} />
+              <WMP windowId={window.id} payload={window.payload} />
             ) : window.program === 'pinball' ? (
               <>
                 <iframe

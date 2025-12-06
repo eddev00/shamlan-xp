@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useWindows } from "../../../contexts/WindowContext";
 import type { NotepadPayload } from "../notepad/Notepad";
 import type { PDFReaderPayload } from "../pdf-reader/PDFReader";
+import { getDocumentsRootItems, getDocumentsFolderItems } from "../../../config/documentsConfig";
 import "./FileExplorer.css";
 
 export type FileSystemItem = {
@@ -38,9 +39,12 @@ export function FileExplorer({
   const TEXT_FILE_ICON = "./assets/gui/icons/Generic Text Document.png";
   const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
   const PDF_FILE_ICON = "./assets/gui/icons/pdf-file.webp";
+  const AUDIO_FILE_ICON = "./assets/gui/icons/Generic Audio.png";
+  const VIDEO_FILE_ICON = "./assets/gui/icons/Generic Video.png";
   const DRIVE_ICON = "./assets/gui/icons/Local Disk.png";
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
+  const WMP_ICON = "./assets/gui/start-menu/mediaPlayer.webp";
   const { openWindow, windows } = useWindows();
   const [currentPath, setCurrentPath] = useState<string[]>(
     initialPath ? [initialPath] : [rootPath]
@@ -70,6 +74,8 @@ export function FileExplorer({
             { id: "d", name: "Local Disk (D:)", type: "drive", icon: DRIVE_ICON },
             { id: "cd", name: "CD Drive (E:)", type: "drive", icon: CD_ICON },
           ]
+        : rootPath === "mydocuments"
+        ? getDocumentsRootItems()
         : [
             {
               id: "music",
@@ -90,23 +96,8 @@ export function FileExplorer({
               icon: MY_VIDEOS_ICON,
             },
           ],
-    mydocuments: [
-      { id: "music", name: "My Music", type: "folder", icon: MY_MUSIC_ICON },
-      { id: "pictures", name: "My Pictures", type: "folder", icon: MY_PICTURES_ICON },
-      { id: "videos", name: "My Videos", type: "folder", icon: MY_VIDEOS_ICON },
-      { id: "pdfs", name: "PDFs", type: "folder", icon: FOLDER_ICON },
-      {
-        id: "welcome-note",
-        name: "Welcome.txt",
-        type: "file",
-        icon: TEXT_FILE_ICON,
-        extension: "txt",
-        size: "4 KB",
-        modified: "11/24/2025 1:00 PM",
-        content:
-          "Welcome to the XP replica!\n\nDouble-click any text document to open it in Notepad.\nFeel free to edit this file and play around.",
-      }
-    ],
+    // Use configuration for mydocuments root
+    mydocuments: getDocumentsRootItems(),
     c: [
       { id: "c-windows", name: "Windows", type: "folder", icon: FOLDER_ICON },
       { id: "c-programfiles", name: "Program Files", type: "folder", icon: FOLDER_ICON },
@@ -438,36 +429,20 @@ export function FileExplorer({
       { id: "d-folder1", name: "Folder 1", type: "folder", icon: FOLDER_ICON },
       { id: "d-folder2", name: "Folder 2", type: "folder", icon: FOLDER_ICON },
     ],
-    music: [],
-    pictures: [
-      {
-        id: "sample-bliss",
-        name: "Bliss.jpg",
-        type: "file",
-        icon: IMAGE_FILE_ICON,
-        extension: "jpg",
-        size: "256 KB",
-        modified: "08/23/2001 5:00 AM",
-        imageSrc: "/assets/bgs/bliss.jpg",
-      },
-    ],
-    videos: [],
-    pdfs: [
-      {
-        id: "tutorial-pdf",
-        name: "Tutorial_EDIT.pdf",
-        type: "file",
-        icon: PDF_FILE_ICON,
-        extension: "pdf",
-        size: "245 KB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/assets/pdfs/Tutorial_EDIT.pdf",
-      },
-    ],
+    // Use configuration for documents folders
+    music: getDocumentsFolderItems("music"),
+    pictures: getDocumentsFolderItems("pictures"),
+    videos: getDocumentsFolderItems("videos"),
+    pdfs: getDocumentsFolderItems("pdfs"),
   };
 
   const getCurrentItems = (): FileSystemItem[] => {
     const currentLocation = currentPath[currentPath.length - 1];
+    // Check if this is a documents folder that should use config
+    const configItems = getDocumentsFolderItems(currentLocation);
+    if (configItems.length > 0) {
+      return configItems;
+    }
     return fileSystem[currentLocation] || [];
   };
 
@@ -491,6 +466,30 @@ export function FileExplorer({
     }
     if (item.extension === "pdf" || lowerName.endsWith(".pdf")) {
       return PDF_FILE_ICON;
+    }
+    if (
+      item.extension === "mp3" ||
+      item.extension === "wav" ||
+      item.extension === "ogg" ||
+      item.extension === "m4a" ||
+      lowerName.endsWith(".mp3") ||
+      lowerName.endsWith(".wav") ||
+      lowerName.endsWith(".ogg") ||
+      lowerName.endsWith(".m4a")
+    ) {
+      return AUDIO_FILE_ICON;
+    }
+    if (
+      item.extension === "mp4" ||
+      item.extension === "avi" ||
+      item.extension === "mov" ||
+      item.extension === "wmv" ||
+      lowerName.endsWith(".mp4") ||
+      lowerName.endsWith(".avi") ||
+      lowerName.endsWith(".mov") ||
+      lowerName.endsWith(".wmv")
+    ) {
+      return VIDEO_FILE_ICON;
     }
     if (item.type === "folder") return FOLDER_ICON;
     if (item.type === "drive") return DRIVE_ICON;
@@ -673,6 +672,34 @@ export function FileExplorer({
     );
   };
 
+  const isAudioFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase();
+    return (
+      item.extension === "mp3" ||
+      item.extension === "wav" ||
+      item.extension === "ogg" ||
+      item.extension === "m4a" ||
+      lower.endsWith(".mp3") ||
+      lower.endsWith(".wav") ||
+      lower.endsWith(".ogg") ||
+      lower.endsWith(".m4a")
+    );
+  };
+
+  const isVideoFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase();
+    return (
+      item.extension === "mp4" ||
+      item.extension === "avi" ||
+      item.extension === "mov" ||
+      item.extension === "wmv" ||
+      lower.endsWith(".mp4") ||
+      lower.endsWith(".avi") ||
+      lower.endsWith(".mov") ||
+      lower.endsWith(".wmv")
+    );
+  };
+
   const handleFileOpen = (item: FileSystemItem) => {
     const pathBase = currentPathString.endsWith("/")
       ? currentPathString.slice(0, -1)
@@ -742,6 +769,42 @@ export function FileExplorer({
         minimized: false,
         maximized: false,
         payload: pdfPayload,
+      });
+    } else if (isAudioFile(item) || isVideoFile(item)) {
+      // Collect all audio/video files from the current folder
+      const mediaFiles = currentItems.filter(
+        (fileItem) => isAudioFile(fileItem) || isVideoFile(fileItem)
+      );
+      
+      // Find the index of the clicked file in the playlist
+      const clickedIndex = mediaFiles.findIndex((file) => file.id === item.id);
+      const startIndex = clickedIndex >= 0 ? clickedIndex : 0;
+      
+      // Create playlist items from all media files in the folder
+      const playlistItems = mediaFiles.map((fileItem) => {
+        const filePath = fileItem.content || 
+          (isAudioFile(fileItem) ? `/assets/audio/${fileItem.name}` : `/assets/videos/${fileItem.name}`);
+        return {
+          name: fileItem.name,
+          src: filePath as string,
+          type: isAudioFile(fileItem) ? 'audio' : 'video',
+        };
+      });
+      
+      openWindow({
+        program: "wmp",
+        title: `${item.name} - Windows Media Player`,
+        icon: WMP_ICON,
+        width: 640,
+        height: 500,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: false,
+        payload: {
+          playlist: playlistItems,
+          startIndex: startIndex,
+        },
       });
     }
   };
