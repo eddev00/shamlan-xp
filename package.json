@@ -8,6 +8,7 @@
     "build": "ROLLUP_SKIP_NODE_NATIVE=1 tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "server": "node server/index.js",
     "sanity": "sanity dev",
     "sanity:build": "sanity build",
     "sanity:deploy": "sanity deploy"
@@ -15,6 +16,8 @@
   "dependencies": {
     "@sanity/client": "^7.13.1",
     "@sanity/image-url": "^2.0.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
     "lodash.samplesize": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

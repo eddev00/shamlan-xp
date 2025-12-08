@@ -12,7 +12,9 @@ type GetAiReplyArgs = {
   configOverride?: Partial<Pick<AiRuntimeConfig, "systemPrompt" | "knowledgeBase" | "temperature" | "model" | "maxHistory" | "requestTimeoutMs">>;
 };
 
-const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+// Prefer env override; else relative to same origin (works on Vercel and prod)
+// For local dev via Vite+Express, set VITE_CHAT_API_URL=http://localhost:8787/api/chat
+const CHAT_API_URL = import.meta.env.VITE_CHAT_API_URL || "/api/chat";
 
 const buildSystemMessage = (config: AiRuntimeConfig) => {
   const prompt = config.systemPrompt?.trim() ?? "";
@@ -31,9 +33,8 @@ export async function getAiReply({
   configOverride,
 }: GetAiReplyArgs): Promise<string> {
   const config: AiRuntimeConfig = { ...aiConfig, ...configOverride };
-  const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing VITE_OPENAI_API_KEY environment variable.");
+  if (!CHAT_API_URL) {
+    throw new Error("Missing chat API URL configuration.");
   }
 
   const trimmedHistory =
@@ -58,11 +59,10 @@ export async function getAiReply({
     signal.addEventListener("abort", () => controller.abort(), { once: true });
   }
 
-  const response = await fetch(OPENAI_URL, {
+  const response = await fetch(CHAT_API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
       model: config.model,
@@ -77,16 +77,15 @@ export async function getAiReply({
   if (!response.ok) {
     const errorText = await response.text().catch(() => "Unknown error");
     throw new Error(
-      `AI request failed (${response.status}): ${errorText.slice(0, 200)}`
+      `Chat service failed (${response.status}): ${errorText.slice(0, 200)}`
     );
   }
 
   const json = await response.json();
-  const content: string | undefined =
-    json?.choices?.[0]?.message?.content?.trim();
+  const content: string | undefined = json?.reply?.trim();
 
   if (!content) {
-    throw new Error("AI responded without content.");
+    throw new Error("Chat service responded without content.");
   }
 
   return content;
