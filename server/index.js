@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 
 const app = express();
 const port = process.env.PORT || 8787;
@@ -10,6 +11,9 @@ const allowedOrigins =
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+// Remove Express signature and add basic security headers
+app.use(helmet());
 
 // Limit which origins can call this API
 app.use(
