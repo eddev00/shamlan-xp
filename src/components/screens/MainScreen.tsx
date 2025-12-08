@@ -6,8 +6,8 @@ import type { DraggableData } from 'react-draggable'
 import { useWindows } from '../../contexts/WindowContext'
 import { WindowsContainer } from '../windows/WindowsContainer'
 import { DesktopContextMenu, type DesktopContextMenuState, type ContextMenuItem } from '../desktop/DesktopContextMenu'
-import { getDesktopIcons } from '../../config/desktopConfig'
-import { getAllMediaFiles } from '../../config/documentsConfig'
+import { getDesktopIcons, initializeDesktopConfig } from '../../config/desktopConfig'
+import { getAllMediaFiles, getAllMediaFilesAsync } from '../../config/documentsConfig'
 import type { NotepadPayload } from '../windows/notepad/Notepad'
 import '../../styles/gui/taskbar.css'
 import '../../styles/gui/startMenu.css'
@@ -15,9 +15,6 @@ import '../../styles/gui/desktop.css'
 import '../../styles/themes/_window.scss'
 import '../../styles/main.css'
 import '../../styles/utils/contextMenu.css'
-
-// Get desktop icons from configuration
-const desktopIconsData = getDesktopIcons()
 
 const DESKTOP_CONTEXT_MENU_ITEMS: ContextMenuItem[] = [
   { id: 'desktop-refresh', label: 'Refresh' },
@@ -138,12 +135,25 @@ function MainScreen() {
     top: 0,
   })
   
+  // Desktop icons from Sanity (reactive)
+  const [desktopIconsData, setDesktopIconsData] = useState(() => getDesktopIcons())
+  
+  // Initialize Sanity config and refresh icons
+  useEffect(() => {
+    initializeDesktopConfig().then(() => {
+      setDesktopIconsData(getDesktopIcons())
+    }).catch((error) => {
+      console.error('Failed to load desktop config from Sanity:', error)
+    })
+  }, [])
+  
   // Initialize icon positions from localStorage or defaults
   const [iconPositions, setIconPositions] = useState<Record<string, IconPosition>>(() => {
     const saved = loadIconPositions()
     const positions: Record<string, IconPosition> = {}
+    const initialIcons = getDesktopIcons()
 
-    desktopIconsData.forEach((icon, index) => {
+    initialIcons.forEach((icon, index) => {
       // If we have a saved position, always use it
       const savedPos = saved[icon.name]
       if (savedPos) {
@@ -163,6 +173,39 @@ function MainScreen() {
 
     return positions
   })
+  
+  // Update icon positions when desktop icons change (e.g., from Sanity)
+  useEffect(() => {
+    setIconPositions((prevPositions) => {
+      const saved = loadIconPositions()
+      const newPositions: Record<string, IconPosition> = { ...prevPositions }
+      
+      desktopIconsData.forEach((icon, index) => {
+        // If icon already has a position, keep it
+        if (newPositions[icon.name]) {
+          return
+        }
+        
+        // Check saved positions first
+        const savedPos = saved[icon.name]
+        if (savedPos) {
+          newPositions[icon.name] = savedPos
+          return
+        }
+        
+        // Otherwise, find the first free grid cell
+        let slotIndex = index
+        let candidate = getDefaultPosition(slotIndex)
+        while (isPositionOccupied(candidate, icon.name, newPositions)) {
+          slotIndex += 1
+          candidate = getDefaultPosition(slotIndex)
+        }
+        newPositions[icon.name] = candidate
+      })
+      
+      return newPositions
+    })
+  }, [desktopIconsData])
   
   const [draggingIcon, setDraggingIcon] = useState<string | null>(null)
   const [originalDragPosition, setOriginalDragPosition] = useState<IconPosition | null>(null)
@@ -219,7 +262,7 @@ function MainScreen() {
       refs[icon.name] = refObj
     })
     return refs
-  }, [])
+  }, [desktopIconsData])
 
   const closeContextMenu = () => {
     setContextMenu((prev) =>
@@ -443,6 +486,8 @@ function MainScreen() {
         return
       } else if (fileData.type === 'audio' || fileData.type === 'video') {
         // Open audio/video in Windows Media Player
+        // Use fileUrl from Sanity if available, otherwise fall back to path
+        const fileSrc = fileData.fileUrl || fileData.path
         openWindow({
           program: 'wmp',
           title: `${fileData.name} - Windows Media Player`,
@@ -457,7 +502,7 @@ function MainScreen() {
             playlist: [
               {
                 name: fileData.name,
-                src: fileData.path,
+                src: fileSrc,
                 type: fileData.type === 'audio' ? 'audio' : 'video',
               }
             ],
@@ -467,6 +512,9 @@ function MainScreen() {
         return
       } else if (fileData.type === 'image') {
         // Open image in Image Viewer
+        // Use fileUrl from Sanity if available, otherwise fall back to imageSrc or path
+        const imageSrc = fileData.fileUrl || fileData.imageSrc || fileData.path
+        const filePath = fileData.path || fileData.fileUrl
         openWindow({
           program: 'imageviewer',
           title: `${fileData.name} - Windows Picture and Fax Viewer`,
@@ -481,8 +529,8 @@ function MainScreen() {
             images: [
               {
                 name: fileData.name,
-                src: fileData.imageSrc || fileData.path,
-                filePath: fileData.path,
+                src: imageSrc,
+                filePath: filePath,
               },
             ],
             currentIndex: 0,
@@ -515,7 +563,7 @@ function MainScreen() {
     }
     
     // If program is not in desktopIconsData, handle it separately
-    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'wmp' && programName !== 'mediaplayer' && programName !== 'mediaPlayer') {
+    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'wmp' && programName !== 'mediaplayer' && programName !== 'mediaPlayer' && programName !== 'about' && programName !== 'messenger') {
       return
     }
 
@@ -564,8 +612,9 @@ function MainScreen() {
         icon: './assets/gui/icons/Command Prompt.webp',
       }
     } else if (programName === 'wmp' || programName === 'mediaplayer' || programName === 'mediaPlayer') {
-      // Windows Media Player - show all media files from documents
-      const allMedia = getAllMediaFiles()
+      // Windows Media Player - show all media files from documents (including Sanity)
+      // Start with static files, then load Sanity files async
+      const staticMedia = getAllMediaFiles()
       windowConfig = {
         ...windowConfig,
         width: 640,
@@ -574,9 +623,32 @@ function MainScreen() {
         icon: './assets/gui/start-menu/mediaPlayer.webp',
         program: 'wmp',
         payload: {
-          playlist: allMedia,
+          playlist: staticMedia, // Start with static files
           startIndex: 0,
         },
+      }
+      // Load Sanity files and update playlist
+      getAllMediaFilesAsync().then(() => {
+        // Update the window if it's still open
+        const wmpWindow = windows.find((w) => w.program === 'wmp')
+        if (wmpWindow) {
+          // Window is already open, we could update it here if needed
+          // For now, just log - user can refresh by reopening
+        }
+      }).catch((error) => {
+        console.error('Error loading Sanity media files:', error)
+      })
+    } else if (programName === 'about' || programName === 'messenger') {
+      // MSN Messenger (Shamlan's Messenger)
+      // Ensure minimum dimensions: width 850px, height 640px
+      const MSN_MIN_WIDTH = 850
+      const MSN_MIN_HEIGHT = 640
+      windowConfig = {
+        ...windowConfig,
+        width: MSN_MIN_WIDTH,
+        height: Math.max(MSN_MIN_HEIGHT, 640), // Ensure at least MSN_MIN_HEIGHT
+        title: "Shamlan's Messenger",
+        icon: icon?.image || './assets/gui/msn/messenger.png',
       }
     }
 
@@ -1579,9 +1651,10 @@ function MainScreen() {
                 className="menu-item"
                 id="menu-messenger"
                 data-action="open-program"
-                data-program-name="messenger"
+                data-program-name="about"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('about')}
               >
                 <img
                   decoding="async"

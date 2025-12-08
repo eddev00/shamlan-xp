@@ -1,4 +1,5 @@
 import type { FileSystemItem } from "../components/windows/file-explorer/FileExplorer";
+import { sanityClient, folderFilesQuery } from "../lib/sanity";
 
 // Icon paths
 const FOLDER_ICON = "./assets/gui/icons/Folder Closed.png";
@@ -241,8 +242,128 @@ export const documentsConfig: {
   },
 };
 
+// Cache for Sanity files to avoid repeated fetches
+let sanityFilesCache: FileSystemItem[] | null = null;
+let sanityFilesCacheTime: number = 0;
+const CACHE_DURATION = 30000; // 30 seconds
+
+/**
+ * Fetch files from Sanity and convert them to FileSystemItem format
+ */
+async function fetchSanityFiles(): Promise<FileSystemItem[]> {
+  // Use cache if available and fresh
+  const now = Date.now();
+  if (sanityFilesCache && (now - sanityFilesCacheTime) < CACHE_DURATION) {
+    return sanityFilesCache;
+  }
+
+  try {
+    // Fetch all files (not just visible ones) for folder display
+    const allSanityFiles = await sanityClient.fetch<Array<{
+      _id: string;
+      name: string;
+      type: string;
+      folder?: string;
+      path?: string;
+      icon?: string;
+      content?: string;
+      imageSrc?: string;
+      fileUrl?: string;
+    }>>(folderFilesQuery);
+    const fileSystemItems: FileSystemItem[] = allSanityFiles.map((file) => {
+      // Determine file extension from name
+      const extension = file.name.split('.').pop()?.toLowerCase() || '';
+      
+      // Determine icon based on file type
+      let icon = file.icon;
+      if (!icon) {
+        if (file.type === 'audio') icon = AUDIO_FILE_ICON;
+        else if (file.type === 'video') icon = VIDEO_FILE_ICON;
+        else if (file.type === 'image') icon = IMAGE_FILE_ICON;
+        else icon = AUDIO_FILE_ICON; // default
+      }
+      
+      return {
+        id: `sanity-${file._id}`,
+        name: file.name,
+        type: 'file' as const,
+        icon: icon,
+        extension,
+        size: 'Unknown', // Sanity doesn't provide size easily
+        modified: new Date().toLocaleString(),
+        content: file.fileUrl || file.path, // Use Sanity CDN URL if available
+        imageSrc: file.imageSrc,
+        // Store folder for filtering
+        folder: file.folder,
+      } as FileSystemItem & { folder?: string };
+    });
+
+    // Update cache
+    sanityFilesCache = fileSystemItems;
+    sanityFilesCacheTime = now;
+    
+    return fileSystemItems;
+  } catch (error) {
+    console.error('Error fetching files from Sanity:', error);
+    return [];
+  }
+}
+
+/**
+ * Get files from Sanity that belong to a specific folder
+ * Now uses folder field instead of path matching
+ */
+function getSanityFilesForFolder(folderId: string, sanityFiles: FileSystemItem[]): FileSystemItem[] {
+  // Filter by folder field if available, otherwise fall back to path matching
+  return sanityFiles.filter((file) => {
+    // Check if file has folder metadata (stored in a custom property)
+    const fileWithFolder = file as FileSystemItem & { folder?: string };
+    if (fileWithFolder.folder) {
+      return fileWithFolder.folder === folderId;
+    }
+    
+    // Fallback to path matching for backwards compatibility
+    const pathMap: Record<string, string> = {
+      music: '/songs/',
+      videos: '/videos/',
+      pictures: '/images/',
+      pdfs: '/pdfs/',
+    };
+    const folderPath = pathMap[folderId];
+    if (!folderPath) return false;
+    
+    const content = file.content || '';
+    return content.startsWith(folderPath) || content.includes(folderPath);
+  });
+}
+
 /**
  * Helper function to get all items for a given folder path
+ * Now includes files from Sanity CMS
+ */
+export async function getDocumentsFolderItemsAsync(folderId: string): Promise<FileSystemItem[]> {
+  const staticItems = documentsConfig.folders[folderId] || [];
+  
+  // Fetch Sanity files
+  const sanityFiles = await fetchSanityFiles();
+  const sanityItemsForFolder = getSanityFilesForFolder(folderId, sanityFiles);
+  
+  // Merge static and Sanity files, avoiding duplicates by name
+  const mergedItems: FileSystemItem[] = [...staticItems];
+  const existingNames = new Set(staticItems.map(item => item.name.toLowerCase()));
+  
+  sanityItemsForFolder.forEach((sanityItem) => {
+    if (!existingNames.has(sanityItem.name.toLowerCase())) {
+      mergedItems.push(sanityItem);
+    }
+  });
+  
+  return mergedItems;
+}
+
+/**
+ * Synchronous version (for backwards compatibility)
+ * Returns static items immediately, Sanity items will be added when fetched
  */
 export function getDocumentsFolderItems(folderId: string): FileSystemItem[] {
   return documentsConfig.folders[folderId] || [];
@@ -258,13 +379,14 @@ export function getDocumentsRootItems(): FileSystemItem[] {
 /**
  * Get all media files (audio and video) from documents
  * Returns a playlist format for Windows Media Player
+ * Now includes files from Sanity CMS
  */
-export function getAllMediaFiles(): Array<{
+export async function getAllMediaFilesAsync(): Promise<Array<{
   name: string
   src: string
   type: 'audio' | 'video'
   coverArt?: string
-}> {
+}>> {
   const playlist: Array<{
     name: string
     src: string
@@ -302,7 +424,7 @@ export function getAllMediaFiles(): Array<{
     )
   }
 
-  // Get all media files from all folders
+  // Get all media files from static folders
   Object.values(documentsConfig.folders).forEach((folderItems) => {
     folderItems.forEach((item) => {
       if (item.type === 'file' && (isAudioFile(item) || isVideoFile(item))) {
@@ -317,6 +439,99 @@ export function getAllMediaFiles(): Array<{
           coverArt = `/songs/cover-art/${baseName}.jpg`
         }
         
+        playlist.push({
+          name: item.name,
+          src: filePath as string,
+          type: isAudioFile(item) ? 'audio' : 'video',
+          coverArt,
+        })
+      }
+    })
+  })
+
+  // Get media files from Sanity
+  try {
+    const sanityFiles = await fetchSanityFiles()
+    sanityFiles.forEach((item) => {
+      if (item.type === 'file' && (isAudioFile(item) || isVideoFile(item))) {
+        const filePath = item.content || (isAudioFile(item) ? `/assets/audio/${item.name}` : `/assets/videos/${item.name}`)
+        
+        // Try to find cover art for audio files from Sanity
+        let coverArt: string | undefined = undefined
+        if (isAudioFile(item) && item.id.startsWith('sanity-')) {
+          const baseName = item.name.replace(/\.(mp3|wav|ogg|m4a)$/i, '')
+          coverArt = `/songs/cover-art/${baseName}.jpg`
+        }
+        
+        playlist.push({
+          name: item.name,
+          src: filePath as string,
+          type: isAudioFile(item) ? 'audio' : 'video',
+          coverArt,
+        })
+      }
+    })
+  } catch (error) {
+    console.error('Error fetching Sanity files for media player:', error)
+  }
+
+  return playlist
+}
+
+/**
+ * Synchronous version (for backwards compatibility)
+ * Returns only static files, use getAllMediaFilesAsync for Sanity files
+ */
+export function getAllMediaFiles(): Array<{
+  name: string
+  src: string
+  type: 'audio' | 'video'
+  coverArt?: string
+}> {
+  const playlist: Array<{
+    name: string
+    src: string
+    type: 'audio' | 'video'
+    coverArt?: string
+  }> = []
+
+  const isAudioFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase()
+    return (
+      item.extension === 'mp3' ||
+      item.extension === 'wav' ||
+      item.extension === 'ogg' ||
+      item.extension === 'm4a' ||
+      lower.endsWith('.mp3') ||
+      lower.endsWith('.wav') ||
+      lower.endsWith('.ogg') ||
+      lower.endsWith('.m4a')
+    )
+  }
+
+  const isVideoFile = (item: FileSystemItem) => {
+    const lower = item.name.toLowerCase()
+    return (
+      item.extension === 'mp4' ||
+      item.extension === 'avi' ||
+      item.extension === 'mov' ||
+      item.extension === 'wmv' ||
+      lower.endsWith('.mp4') ||
+      lower.endsWith('.avi') ||
+      lower.endsWith('.mov') ||
+      lower.endsWith('.wmv')
+    )
+  }
+
+  Object.values(documentsConfig.folders).forEach((folderItems) => {
+    folderItems.forEach((item) => {
+      if (item.type === 'file' && (isAudioFile(item) || isVideoFile(item))) {
+        const filePath = item.content || (isAudioFile(item) ? `/assets/audio/${item.name}` : `/assets/videos/${item.name}`)
+        let coverArt: string | undefined = undefined
+        if (isAudioFile(item) && item.id.startsWith('song-')) {
+          const baseName = item.name.replace(/\.(mp3|wav|ogg|m4a)$/i, '')
+          coverArt = `/songs/cover-art/${baseName}.jpg`
+        }
         playlist.push({
           name: item.name,
           src: filePath as string,

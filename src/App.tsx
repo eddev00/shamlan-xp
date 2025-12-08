@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LoadingScreen, LoginScreen, MainScreen } from "./components/screens";
 import { CRTEffect } from "./components/effects/CRTEffect";
 import { WindowProvider } from "./contexts/WindowContext";
+import { initializeDesktopConfig } from "./config/desktopConfig";
 import "./App.css";
 import "./styles/utils/crtEffect.css";
 
@@ -12,6 +13,13 @@ const WELCOME_DURATION = 2000;
 
 function App() {
   const [stage, setStage] = useState<Stage>("loading");
+
+  // Initialize Sanity config on app mount
+  useEffect(() => {
+    initializeDesktopConfig().catch((error) => {
+      console.error("Failed to initialize desktop config:", error);
+    });
+  }, []);
 
   useEffect(() => {
     if (stage !== "loading") return;

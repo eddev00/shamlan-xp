@@ -7,24 +7,33 @@
     "dev": "vite",
     "build": "ROLLUP_SKIP_NODE_NATIVE=1 tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sanity": "sanity dev",
+    "sanity:build": "sanity build",
+    "sanity:deploy": "sanity deploy"
   },
   "dependencies": {
+    "@sanity/client": "^7.13.1",
+    "@sanity/image-url": "^2.0.2",
     "lodash.samplesize": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-draggable": "^4.5.0"
+    "react-draggable": "^4.5.0",
+    "styled-components": "^6.1.15"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@sanity/vision": "^4.20.3",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.1.0",
+    "dotenv": "^17.2.3",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "sanity": "^4.20.3",
     "sass": "^1.94.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",

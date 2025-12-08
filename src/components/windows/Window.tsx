@@ -12,6 +12,7 @@ import { ImageViewer, type ImageViewerPayload } from './image-viewer/ImageViewer
 import { PDFReader, type PDFReaderPayload } from './pdf-reader/PDFReader'
 import { Contact } from './contact/Contact'
 import { WMP } from './media-player/WMP'
+import { MSN } from './msn/MSN'
 import CMD from './cmd/CMD'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
@@ -54,16 +55,29 @@ export function Window({ window }: WindowProps) {
 
   const MIN_WIDTH = 480
   const MIN_HEIGHT = 540
-  // Only Minesweeper is fixed-size; Pinball window can be resized
-  const isFixedSizeProgram = window.program === 'minesweeper'
-  const isResizable = !isFixedSizeProgram
-  const effectiveMinHeight = window.program === 'pinball' ? 458 : MIN_HEIGHT
 
   // Check if screen width is less than 450px - disable restore on small screens
   const getScreenWidth = () => {
     return globalThis.window.innerWidth || globalThis.window.screen?.width || 0
   }
-  const [isSmallScreen, setIsSmallScreen] = useState(() => getScreenWidth() < 450)
+  // Check for small screen: < 450px for general, < 850px for MSN
+  const [isSmallScreen, setIsSmallScreen] = useState(() => {
+    const width = getScreenWidth()
+    // For MSN programs, check if < 850px
+    if (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') {
+      return width < 850
+    }
+    return width < 450
+  })
+  
+  // Only Minesweeper is fixed-size; Pinball window can be resized
+  // MSN on small screens (< 850px) should not be resizable
+  const isFixedSizeProgram = window.program === 'minesweeper'
+  const isMSNProgram = window.program === 'about' || window.program === 'messenger' || window.program === 'msn'
+  const isMSNOnSmallScreen = isMSNProgram && isSmallScreen
+  const isResizable = !isFixedSizeProgram && !isMSNOnSmallScreen
+  const effectiveMinHeight = (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? 640 : (window.program === 'pinball' ? 458 : MIN_HEIGHT)
+  const effectiveMinWidth = (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? 850 : MIN_WIDTH
   const [screenDimensions, setScreenDimensions] = useState(() => ({
     width: globalThis.window.innerWidth,
     height: globalThis.window.innerHeight,
@@ -72,7 +86,12 @@ export function Window({ window }: WindowProps) {
   useEffect(() => {
     const handleResize = () => {
       const width = getScreenWidth()
-      setIsSmallScreen(width < 450)
+      // For MSN programs, check if < 850px, otherwise < 450px
+      if (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') {
+        setIsSmallScreen(width < 850)
+      } else {
+        setIsSmallScreen(width < 450)
+      }
       setScreenDimensions({
         width: globalThis.window.innerWidth,
         height: globalThis.window.innerHeight,
@@ -80,7 +99,7 @@ export function Window({ window }: WindowProps) {
     }
     globalThis.window.addEventListener('resize', handleResize)
     return () => globalThis.window.removeEventListener('resize', handleResize)
-  }, [])
+  }, [window.program])
 
   // Force maximize on small screens when window is created or screen size changes
   useEffect(() => {
@@ -89,11 +108,33 @@ export function Window({ window }: WindowProps) {
     }
   }, [isSmallScreen, window.maximized, window.id, maximizeWindow])
 
+  // Enforce minimum dimensions on initial render and when dimensions change
+  useEffect(() => {
+    if (window.maximized || isFixedSizeProgram) return
+    
+    // Calculate responsive min dimensions using current screen dimensions
+    const taskbarHeight = 30
+    const screenWidth = screenDimensions.width || globalThis.window.innerWidth || 1920
+    const screenHeight = screenDimensions.height || globalThis.window.innerHeight || 1080
+    const availableW = screenWidth
+    const availableH = screenHeight - taskbarHeight
+    const requiredMinW = Math.min(effectiveMinWidth, availableW)
+    const requiredMinH = Math.min(effectiveMinHeight, availableH)
+    
+    // If current dimensions are below minimum, update them
+    if (window.width < requiredMinW || window.height < requiredMinH) {
+      const newWidth = Math.max(window.width, requiredMinW)
+      const newHeight = Math.max(window.height, requiredMinH)
+      updateWindowSize(window.id, newWidth, newHeight)
+    }
+  }, [window.id, window.width, window.height, window.maximized, isFixedSizeProgram, effectiveMinWidth, effectiveMinHeight, updateWindowSize, screenDimensions.width, screenDimensions.height])
+
   // Calculate responsive min dimensions that don't exceed screen size
   const taskbarHeight = 30
   const maxAvailableWidth = screenDimensions.width
   const maxAvailableHeight = screenDimensions.height - taskbarHeight
-  const responsiveMinWidth = Math.min(MIN_WIDTH, maxAvailableWidth)
+  // For MSN on small screens (< 850px), remove min width constraint and use full width
+  const responsiveMinWidth = isMSNOnSmallScreen ? 0 : Math.min(effectiveMinWidth, maxAvailableWidth)
   const responsiveMinHeight = Math.min(effectiveMinHeight, maxAvailableHeight)
 
   const activeWindow = getActiveWindow()
@@ -324,6 +365,8 @@ export function Window({ window }: WindowProps) {
   const windowStyle: React.CSSProperties = {
     width: window.maximized
       ? '100vw'
+      : isMSNOnSmallScreen
+      ? `${maxAvailableWidth}px` // Force full width for MSN on small screens
       : isFixedSizeProgram
       ? `${window.width}px`
       : `${Math.max(responsiveMinWidth, Math.min(window.width, maxAvailableWidth))}px`,
@@ -334,9 +377,9 @@ export function Window({ window }: WindowProps) {
       : isFixedSizeProgram
       ? `${window.height}px`
       : `${Math.max(responsiveMinHeight, Math.min(window.height, maxAvailableHeight))}px`,
-    minWidth: isFixedSizeProgram ? window.width : responsiveMinWidth,
+    minWidth: isMSNOnSmallScreen ? 0 : (isFixedSizeProgram ? window.width : responsiveMinWidth),
     minHeight: isFixedSizeProgram ? window.height : responsiveMinHeight,
-    maxWidth: isFixedSizeProgram ? window.width : maxAvailableWidth,
+    maxWidth: isMSNOnSmallScreen ? `${maxAvailableWidth}px` : (isFixedSizeProgram ? window.width : maxAvailableWidth),
     maxHeight: isFixedSizeProgram 
       ? window.height 
       : mediaPlayerMaxHeight || maxAvailableHeight,
@@ -355,7 +398,7 @@ export function Window({ window }: WindowProps) {
       position={window.maximized ? { x: 0, y: 0 } : { x: window.x, y: window.y }}
       onStart={handleDragStart}
       onStop={handleDragStop}
-      handle={window.hideFrame && (window.program === 'wmp' || window.program === 'mediaplayer') ? '.wmp-drag-handle' : '.title-bar'}
+      handle={window.hideFrame && (window.program === 'wmp' || window.program === 'mediaplayer') ? '.wmp-drag-handle' : window.hideFrame && (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? '.msn-drag-handle' : '.title-bar'}
     >
       <div
         ref={windowRef}
@@ -501,7 +544,10 @@ export function Window({ window }: WindowProps) {
                 window.program === 'pdfreader' ||
                 window.program === 'contact' ||
                 window.program === 'wmp' ||
-                window.program === 'mediaplayer'
+                window.program === 'mediaplayer' ||
+                window.program === 'about' ||
+                window.program === 'messenger' ||
+                window.program === 'msn'
                   ? '100%' // Fixed-size games and paint use full height
                   : `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
@@ -517,7 +563,10 @@ export function Window({ window }: WindowProps) {
                 window.program === 'pdfreader' ||
                 window.program === 'contact' ||
                 window.program === 'wmp' ||
-                window.program === 'mediaplayer'
+                window.program === 'mediaplayer' ||
+                window.program === 'about' ||
+                window.program === 'messenger' ||
+                window.program === 'msn'
                   ? 'stretch'
                   : 'center',
               justifyContent:
@@ -532,7 +581,10 @@ export function Window({ window }: WindowProps) {
                 window.program === 'pdfreader' ||
                 window.program === 'contact' ||
                 window.program === 'wmp' ||
-                window.program === 'mediaplayer'
+                window.program === 'mediaplayer' ||
+                window.program === 'about' ||
+                window.program === 'messenger' ||
+                window.program === 'msn'
                   ? 'stretch'
                   : 'center',
             }}
@@ -590,6 +642,8 @@ export function Window({ window }: WindowProps) {
               <CMD windowId={window.id} />
             ) : window.program === 'wmp' || window.program === 'mediaplayer' ? (
               <WMP windowId={window.id} payload={window.payload} />
+            ) : window.program === 'about' || window.program === 'messenger' || window.program === 'msn' ? (
+              <MSN windowId={window.id} />
             ) : window.program === 'pinball' ? (
               <>
                 <iframe

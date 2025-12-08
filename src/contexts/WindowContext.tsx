@@ -101,6 +101,24 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       console.error('Failed to play navigation sound:', error)
     })
 
+    // Define minimum dimensions based on program type
+    const MIN_WIDTH = 480
+    const MIN_HEIGHT = 540
+    const effectiveMinWidth = (config.program === 'about' || config.program === 'messenger' || config.program === 'msn') ? 850 : MIN_WIDTH
+    const effectiveMinHeight = (config.program === 'about' || config.program === 'messenger' || config.program === 'msn') ? 640 : (config.program === 'pinball' ? 458 : MIN_HEIGHT)
+    
+    // Calculate responsive min dimensions
+    const taskbarHeight = 30
+    const screenHeight = globalThis.window.innerHeight || 1080
+    const maxAvailableWidth = screenWidth
+    const maxAvailableHeight = screenHeight - taskbarHeight
+    const responsiveMinWidth = Math.min(effectiveMinWidth, maxAvailableWidth)
+    const responsiveMinHeight = Math.min(effectiveMinHeight, maxAvailableHeight)
+    
+    // Enforce minimum dimensions before creating window
+    const validatedWidth = Math.max(config.width, responsiveMinWidth)
+    const validatedHeight = Math.max(config.height, responsiveMinHeight)
+
     // Delay actual window creation to simulate loading
     window.setTimeout(() => {
       // Calculate zIndex at the time of adding to ensure it's the highest
@@ -108,6 +126,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       const finalZIndex = nextZIndex++
       const newWindow: WindowState = {
         ...config,
+        width: validatedWidth,
+        height: validatedHeight,
         id,
         zIndex: finalZIndex,
         // ALWAYS override maximized state on small screens - ignore what was passed

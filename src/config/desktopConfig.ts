@@ -5,6 +5,9 @@
  * - Main apps (always shown, cannot be removed)
  * - Additional apps (selectable from available apps)
  * - Files (text files, songs, videos)
+ * 
+ * Files are now managed through Sanity CMS.
+ * Use the admin panel at /admin to manage files.
  */
 
 // Main apps - these are always shown on the desktop
@@ -93,6 +96,10 @@ export type DesktopFile = {
   content?: string
   // For images
   imageSrc?: string
+  // Sanity file URL
+  fileUrl?: string
+  // Folder location (from Sanity)
+  folder?: string
 }
 
 export type DesktopApp = {
@@ -108,61 +115,53 @@ export type DesktopConfig = {
 }
 
 /**
- * Default desktop configuration
+ * Default desktop configuration (fallback)
  * 
- * To add apps to desktop, add their names to additionalApps array.
- * To add files, add file objects to the files array.
+ * This is now managed through Sanity CMS.
+ * Files are fetched from Sanity at runtime.
+ * 
+ * To manage files, use the admin panel at /admin
  */
 export const desktopConfig: DesktopConfig = {
   // Additional apps to show on desktop (from AVAILABLE_APPS)
-  additionalApps: [
-    // 'minesweeper',
-    // 'pinball',
-    // 'paint',
-    // 'wmp',
-    // 'cmd',
-  ],
+  // Managed through Sanity CMS
+  additionalApps: [],
 
   // Files to show on desktop
-  files: [
-    // Example text file:
-    // {
-    //   id: 'desktop-note-1',
-    //   name: 'My Note.txt',
-    //   type: 'text',
-    //   path: '/desktop/My Note.txt',
-    //   icon: TEXT_FILE_ICON,
-    //   content: 'This is a text file on the desktop!',
-    // },
+  // Managed through Sanity CMS
+  files: [],
+}
 
-    // Example song:
-    // {
-    //   id: 'desktop-song-1',
-    //   name: 'My Song.mp3',
-    //   type: 'audio',
-    //   path: '/songs/My Song.mp3',
-    //   icon: AUDIO_FILE_ICON,
-    // },
+// Store for runtime config from Sanity
+let runtimeConfig: DesktopConfig | null = null
 
-    // Example video:
-    // {
-    //   id: 'desktop-video-1',
-    //   name: 'My Video.mp4',
-    //   type: 'video',
-    //   path: '/videos/My Video.mp4',
-    //   icon: VIDEO_FILE_ICON,
-    // },
+/**
+ * Initialize desktop config from Sanity
+ * Call this on app startup
+ */
+export async function initializeDesktopConfig(): Promise<void> {
+  try {
+    const { fetchDesktopConfig } = await import('../services/sanityService')
+    runtimeConfig = await fetchDesktopConfig()
+  } catch (error) {
+    console.error('Failed to initialize desktop config from Sanity:', error)
+    // Fallback to default config
+    runtimeConfig = desktopConfig
+  }
+}
 
-    // Example image:
-    // {
-    //   id: 'desktop-image-1',
-    //   name: 'My Photo.jpg',
-    //   type: 'image',
-    //   path: '/assets/images/My Photo.jpg',
-    //   icon: IMAGE_FILE_ICON,
-    //   imageSrc: '/assets/images/My Photo.jpg',
-    // },
-  ],
+/**
+ * Get current desktop config (from Sanity or fallback)
+ */
+export function getDesktopConfig(): DesktopConfig {
+  return runtimeConfig || desktopConfig
+}
+
+/**
+ * Update desktop config (for runtime updates)
+ */
+export function updateDesktopConfig(config: DesktopConfig): void {
+  runtimeConfig = config
 }
 
 export type DesktopIcon = {
@@ -177,15 +176,18 @@ export type DesktopIcon = {
 
 /**
  * Get all desktop icons (main apps + additional apps + files)
+ * Uses config from Sanity if available
  */
 export function getDesktopIcons(): DesktopIcon[] {
+  const config = getDesktopConfig()
+  
   const mainApps: DesktopIcon[] = MAIN_APPS.map(app => ({
     ...app,
     isMainApp: true,
     isFile: false,
   }))
 
-  const additionalApps: DesktopIcon[] = desktopConfig.additionalApps
+  const additionalApps: DesktopIcon[] = config.additionalApps
     .map(appName => {
       const app = AVAILABLE_APPS.find(a => a.name === appName)
       if (!app) return null
@@ -193,7 +195,7 @@ export function getDesktopIcons(): DesktopIcon[] {
     })
     .filter((app): app is DesktopIcon => app !== null)
 
-  const fileIcons: DesktopIcon[] = desktopConfig.files.map(file => ({
+  const fileIcons: DesktopIcon[] = config.files.map(file => ({
     name: file.id,
     label: file.name,
     alt: file.name,

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useWindows } from "../../../contexts/WindowContext";
 import type { NotepadPayload } from "../notepad/Notepad";
 import type { PDFReaderPayload } from "../pdf-reader/PDFReader";
-import { getDocumentsRootItems, getDocumentsFolderItems } from "../../../config/documentsConfig";
+import { getDocumentsRootItems, getDocumentsFolderItems, getDocumentsFolderItemsAsync } from "../../../config/documentsConfig";
 import "./FileExplorer.css";
 
 export type FileSystemItem = {
@@ -72,6 +72,9 @@ export function FileExplorer({
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
     new Set(["details"])
   );
+  
+  // State for Sanity files in each folder
+  const [sanityFolderItems, setSanityFolderItems] = useState<Record<string, FileSystemItem[]>>({});
 
   const menuRefs = useRef<Record<string, HTMLUListElement | null>>({});
   const viewPickerRef = useRef<HTMLDivElement | null>(null);
@@ -456,9 +459,35 @@ export function FileExplorer({
     pdfs: getDocumentsFolderItems("pdfs"),
   };
 
+  // Load Sanity files when opening a documents folder
+  useEffect(() => {
+    const currentLocation = currentPath[currentPath.length - 1];
+    const documentsFolders = ['music', 'pictures', 'videos', 'pdfs'];
+    
+    if (documentsFolders.includes(currentLocation)) {
+      // Always reload when entering a folder (clear cache to force refresh)
+      getDocumentsFolderItemsAsync(currentLocation).then((items) => {
+        console.log(`Loaded ${items.length} items for folder: ${currentLocation}`, items);
+        setSanityFolderItems((prev) => ({
+          ...prev,
+          [currentLocation]: items,
+        }));
+      }).catch((error) => {
+        console.error(`Error loading Sanity files for ${currentLocation}:`, error);
+      });
+    }
+  }, [currentPath.join('/')]); // Use path string as dependency to reload when path changes
+
   const getCurrentItems = (): FileSystemItem[] => {
     const currentLocation = currentPath[currentPath.length - 1];
     // Check if this is a documents folder that should use config
+    const documentsFolders = ['music', 'pictures', 'videos', 'pdfs'];
+    
+    if (documentsFolders.includes(currentLocation)) {
+      // Use Sanity items if loaded, otherwise fall back to static items
+      return sanityFolderItems[currentLocation] || getDocumentsFolderItems(currentLocation);
+    }
+    
     const configItems = getDocumentsFolderItems(currentLocation);
     if (configItems.length > 0) {
       return configItems;
