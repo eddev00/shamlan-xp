@@ -3,10 +3,11 @@ import '../../styles/gui/boot.css'
 
 type LoginScreenProps = {
   onLogin?: () => void
+  onRestart?: () => void
   mode?: 'login' | 'welcome'
 }
 
-function LoginScreen({ onLogin, mode = 'login' }: LoginScreenProps) {
+function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
   const isWelcome = mode === 'welcome'
 
   const handleActivate = () => {
@@ -84,7 +85,24 @@ function LoginScreen({ onLogin, mode = 'login' }: LoginScreenProps) {
           </div>
         </div>
 
-        <div className="turn-off" {...hiddenSectionProps}>
+        <div 
+          className="turn-off" 
+          {...hiddenSectionProps}
+          onClick={() => {
+            if (!isWelcome) {
+              onRestart?.()
+            }
+          }}
+          role={isWelcome ? undefined : "button"}
+          tabIndex={isWelcome ? -1 : 0}
+          onKeyDown={(e) => {
+            if (!isWelcome && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault()
+              onRestart?.()
+            }
+          }}
+          style={isWelcome ? undefined : { cursor: 'pointer' }}
+        >
           <img
             alt="Restart"
             src="/assets/gui/start-menu/restart.webp"

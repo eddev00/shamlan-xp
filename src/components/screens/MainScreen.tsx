@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { CSSProperties, KeyboardEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react'
 import { default as Draggable } from 'react-draggable'
 import type { DraggableData } from 'react-draggable'
@@ -9,6 +10,7 @@ import { DesktopContextMenu, type DesktopContextMenuState, type ContextMenuItem 
 import { getDesktopIcons, initializeDesktopConfig } from '../../config/desktopConfig'
 import { getAllMediaFiles, getAllMediaFilesAsync } from '../../config/documentsConfig'
 import type { NotepadPayload } from '../windows/notepad/Notepad'
+import { ShutdownModal } from '../ShutdownModal'
 import '../../styles/gui/taskbar.css'
 import '../../styles/gui/startMenu.css'
 import '../../styles/gui/desktop.css'
@@ -102,7 +104,12 @@ const isPositionOccupied = (
   )
 }
 
-function MainScreen() {
+type MainScreenProps = {
+  onRestart?: () => void
+  onLogoff?: () => void
+}
+
+function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   const { windows, openWindow, focusWindow, restoreWindow, minimizeWindow, maximizeWindow, closeWindow, blurAllWindows, getActiveWindow } = useWindows()
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false)
   const [isRecentlyUsedOpen, setIsRecentlyUsedOpen] = useState(false)
@@ -133,6 +140,15 @@ function MainScreen() {
   const [gamesMenuPosition, setGamesMenuPosition] = useState({
     left: 0,
     top: 0,
+  })
+  
+  // Shutdown/Logoff modal state
+  const [shutdownModal, setShutdownModal] = useState<{
+    isOpen: boolean
+    type: 'shutdown' | 'logoff'
+  }>({
+    isOpen: false,
+    type: 'shutdown',
   })
   
   // Desktop icons from Sanity (reactive)
@@ -314,6 +330,19 @@ function MainScreen() {
       }
       return next
     })
+  }
+
+  const handleFooterButtonClick = (action: 'log-off' | 'shut-down') => {
+    setIsStartMenuOpen(false)
+    if (action === 'log-off') {
+      setShutdownModal({ isOpen: true, type: 'logoff' })
+    } else {
+      setShutdownModal({ isOpen: true, type: 'shutdown' })
+    }
+  }
+
+  const handleModalClose = () => {
+    setShutdownModal({ isOpen: false, type: 'shutdown' })
   }
 
   const updateRecentlyUsedMenuPosition = () => {
@@ -1914,7 +1943,12 @@ function MainScreen() {
         </div>
         <div className="start-menu-footer">
           <div className="footer-buttons">
-            <div className="footer-button" id="btn-log-off" data-action="log-off">
+            <div 
+              className="footer-button" 
+              id="btn-log-off" 
+              data-action="log-off"
+              onClick={() => handleFooterButtonClick('log-off')}
+            >
               <img
                 decoding="async"
                 loading="lazy"
@@ -1923,7 +1957,12 @@ function MainScreen() {
               />
               <span>Log Off</span>
             </div>
-            <div className="footer-button" id="btn-shut-down" data-action="shut-down">
+            <div 
+              className="footer-button" 
+              id="btn-shut-down" 
+              data-action="shut-down"
+              onClick={() => handleFooterButtonClick('shut-down')}
+            >
               <img
                 decoding="async"
                 loading="lazy"
@@ -2403,6 +2442,18 @@ function MainScreen() {
           })}
           onSelect={(itemId) => handleTaskbarContextMenuSelect(itemId)}
         />
+      )}
+      
+      {/* Shutdown/Logoff Modal - rendered via portal outside main-screen to avoid filter */}
+      {createPortal(
+        <ShutdownModal
+          type={shutdownModal.type}
+          isOpen={shutdownModal.isOpen}
+          onClose={handleModalClose}
+          onRestart={onRestart}
+          onLogoff={onLogoff}
+        />,
+        document.body
       )}
     </section>
   )

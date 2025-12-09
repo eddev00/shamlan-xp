@@ -1,0 +1,291 @@
+/* Saturate filter animation on main screen when modal is open */
+.main-screen.shutdown-filter-active {
+  animation: fadeToDesaturated 5s ease-out forwards;
+}
+
+@keyframes fadeToDesaturated {
+  0% {
+    filter: saturate(1);
+  }
+  100% {
+    filter: saturate(0.08);
+  }
+}
+
+/* Overlay for click detection */
+.shutdown-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: transparent;
+  z-index: 9998;
+  cursor: pointer;
+}
+
+/* Modal container - centers the modal */
+.shutdown-modal-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* Modal itself */
+.shutdown-modal {
+  background: linear-gradient(180deg, #ece9d8 0%, #f5f3e8 100%);
+  border: 1px solid #000;
+  box-shadow: 
+    0 4px 8px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+  min-width: 350px;
+  max-width: 350px;
+  pointer-events: all;
+  font-family: 'TahomaWin', 'MS Sans Serif', sans-serif;
+  /* No filter needed - modal is rendered outside the filtered container */
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Modal header */
+.shutdown-modal-header {
+  background-color: #039;
+  height: 50px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 2px solid;
+  border-image-slice: 1;
+  border-image-source: linear-gradient(to right, #2f5eba, #cfe6ff, #2f5eba);
+}
+
+.shutdown-modal-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.shutdown-icon-img {
+  width: 24px;
+  height: 24px;
+  filter: brightness(1.2);
+}
+
+.shutdown-modal-title {
+  
+  color: white;
+  font-size: 20px;
+  letter-spacing: 0.3px;
+}
+
+/* Modal body */
+.shutdown-modal-body {
+  padding: 20px 16px;
+  background: radial-gradient(#99b4f7, #5c7ee0);
+}
+
+.shutdown-modal-content {
+  color:white;
+}
+
+.shutdown-modal-content p {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  color: white;
+}
+
+/* Shutdown options */
+.shutdown-options {
+  display: flex;
+  gap: 8px;
+  justify-content: space-around;
+}
+
+.shutdown-option {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 12px;
+  user-select: none;
+}
+
+
+
+.shutdown-option  img{
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+ 
+}
+
+.shutdown-option:hover  img {
+  filter: brightness(1.06) drop-shadow(1px 1px 2px rgba(0,0,0,.5))
+}
+
+.shutdown-option span {
+  color: white;
+  font-size: 14px;
+  font-family: TahomaWin;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, .4);
+}
+
+.shutdown-option-disabled {
+  cursor: not-allowed !important;
+  opacity: 0.6;
+  filter: saturate(0.5);
+}
+
+.shutdown-option-disabled img {
+  cursor: not-allowed !important;
+  filter: saturate(0.5) brightness(0.8);
+}
+
+.shutdown-option-disabled:hover {
+  filter: saturate(0.5);
+}
+
+.shutdown-option-disabled:hover img {
+  filter: saturate(0.5) brightness(0.8);
+}
+
+
+
+/* Logoff options */
+.logoff-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.logoff-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 12px;
+  user-select: none;
+}
+
+.logoff-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #0054e3;
+}
+
+.logoff-option span {
+  color: #000;
+}
+
+.logoff-option:hover {
+  background-color: rgba(0, 84, 227, 0.05);
+  padding-left: 4px;
+  margin-left: -4px;
+  border-radius: 2px;
+}
+
+/* Modal footer */
+.shutdown-modal-footer {
+  height: 50px;
+  padding: 0 16px;
+  background-color: #039;
+  border-top: 1px solid #aca899;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 2px solid;
+  border-image-slice: 1;
+  border-image-source: linear-gradient(to right, #2f5eba, #cfe6ff, #2f5eba);
+}
+
+.shutdown-modal-button {
+  margin: auto 0;
+ padding: 0 12px;
+  font-size: 11px;
+  border: 1px solid #003c74;  border-radius: 3px;
+  background: linear-gradient(180deg, #fff, #ecebe5 86%, #d8d0c4);
+height: 23px;
+  cursor: pointer;
+  font-family: msSansSerif;
+  transition: all 0.1s ease;
+  min-width: 80px;
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+
+.shutdown-modal-button:hover {
+  box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+}
+.shutdown-button-primary {
+  background: linear-gradient(180deg, #ece9d8 0%, #d4d0c8 100%);
+  color: #000;
+}
+
+.shutdown-button-primary:hover {
+  background: linear-gradient(180deg, #fff 0%, #ece9d8 100%);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.shutdown-button-primary:active {
+  background: linear-gradient(180deg, #d4d0c8 0%, #ece9d8 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.shutdown-button-secondary {
+  background: linear-gradient(180deg, #ece9d8 0%, #d4d0c8 100%);
+  color: #000;
+  height: 23px;
+}
+
+.shutdown-button-secondary:hover {
+  background: linear-gradient(180deg, #fff 0%, #ece9d8 100%);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.shutdown-button-secondary:active {
+  background: linear-gradient(180deg, #d4d0c8 0%, #ece9d8 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Responsive adjustments */
+@media (max-width: 500px) {
+  .shutdown-modal {
+    min-width: 90%;
+    max-width: 90%;
+  }
+}
+

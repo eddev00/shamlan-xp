@@ -16,6 +16,15 @@ export default defineConfig({
           return path.replace(/^\/api\/sanity/, '')
         },
       },
+      // Proxy chat API to local Express server during dev
+      '/api/chat': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+      },
+      '/api/health': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+      },
     },
   },
 })

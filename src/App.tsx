@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LoadingScreen, LoginScreen, MainScreen } from "./components/screens";
 import { CRTEffect } from "./components/effects/CRTEffect";
 import { WindowProvider } from "./contexts/WindowContext";
@@ -44,13 +44,21 @@ function App() {
     return () => window.clearTimeout(soundTimer);
   }, [stage]);
 
+  const handleRestart = useCallback(() => {
+    setStage("loading");
+  }, []);
+
+  const handleLogoff = useCallback(() => {
+    setStage("login");
+  }, []);
+
   const screen = useMemo(() => {
     if (stage === "loading") return <LoadingScreen />;
     if (stage === "login")
-      return <LoginScreen onLogin={() => setStage("welcome")} />;
+      return <LoginScreen onLogin={() => setStage("welcome")} onRestart={handleRestart} />;
     if (stage === "welcome") return <LoginScreen mode="welcome" />;
-    return <MainScreen />;
-  }, [stage]);
+    return <MainScreen onRestart={handleRestart} onLogoff={handleLogoff} />;
+  }, [stage, handleRestart, handleLogoff]);
 
   return (
     <WindowProvider>
