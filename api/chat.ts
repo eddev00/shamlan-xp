@@ -14,7 +14,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const origin = req.headers.origin || "";
-  if (allowedOrigins.length && origin && !allowedOrigins.includes(origin)) {
+  const host = req.headers.host || "";
+  const sameHostOrigins = host
+    ? [`https://${host}`, `http://${host}`]
+    : [];
+  const isAllowedOrigin =
+    !allowedOrigins.length ||
+    !origin ||
+    allowedOrigins.includes(origin) ||
+    sameHostOrigins.includes(origin);
+
+  if (!isAllowedOrigin) {
     return res.status(403).json({ error: "Origin not allowed" });
   }
 
