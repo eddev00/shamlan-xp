@@ -11,8 +11,7 @@
     "server": "node server/index.js",
     "sanity": "sanity dev",
     "sanity:build": "sanity build",
-    "sanity:deploy": "sanity deploy",
-    "cf:deploy": "wrangler pages deploy dist --project-name xp-replica"
+    "sanity:deploy": "sanity deploy"
   },
   "dependencies": {
     "@sanity/client": "^7.13.1",
@@ -40,7 +39,6 @@
     "globals": "^16.5.0",
     "sanity": "^4.20.3",
     "sass": "^1.94.1",
-    "wrangler": "^4.53.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.3",
     "vite": "^7.2.2"
