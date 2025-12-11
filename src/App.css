@@ -103,6 +103,33 @@ body {
   min-height: 100dvh;
 }
 
+.app-shell {
+  position: relative;
+  min-height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.main-screen-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.main-screen-layer.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.overlay-layer {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+}
+
 
 
 body {

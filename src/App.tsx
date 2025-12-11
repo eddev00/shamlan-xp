@@ -13,6 +13,7 @@ const WELCOME_DURATION = 2000;
 
 function App() {
   const [stage, setStage] = useState<Stage>("loading");
+  const [mainScreenSession, setMainScreenSession] = useState(0);
 
   // Initialize Sanity config on app mount
   useEffect(() => {
@@ -44,26 +45,43 @@ function App() {
     return () => window.clearTimeout(soundTimer);
   }, [stage]);
 
-  const handleRestart = useCallback(() => {
-    setStage("loading");
+  const resetMainScreen = useCallback(() => {
+    setMainScreenSession((prev) => prev + 1);
   }, []);
+
+  const handleRestart = useCallback(() => {
+    resetMainScreen();
+    setStage("loading");
+  }, [resetMainScreen]);
 
   const handleLogoff = useCallback(() => {
+    resetMainScreen();
     setStage("login");
-  }, []);
+  }, [resetMainScreen]);
 
-  const screen = useMemo(() => {
+  const overlayScreen = useMemo(() => {
+    if (stage === "main") return null;
     if (stage === "loading") return <LoadingScreen />;
     if (stage === "login")
       return <LoginScreen onLogin={() => setStage("welcome")} onRestart={handleRestart} />;
-    if (stage === "welcome") return <LoginScreen mode="welcome" />;
-    return <MainScreen onRestart={handleRestart} onLogoff={handleLogoff} />;
-  }, [stage, handleRestart, handleLogoff]);
+    return <LoginScreen mode="welcome" />;
+  }, [stage, handleRestart]);
 
   return (
     <WindowProvider>
       <div className={`app-shell stage-${stage}`}>
-        {screen}
+        <div
+          className={`main-screen-layer ${stage === "main" ? "is-active" : "is-preload"}`}
+          aria-hidden={stage !== "main"}
+        >
+          <MainScreen
+            key={mainScreenSession}
+            onRestart={handleRestart}
+            onLogoff={handleLogoff}
+          />
+        </div>
+
+        {overlayScreen ? <div className="overlay-layer">{overlayScreen}</div> : null}
         <CRTEffect />
       </div>
     </WindowProvider>

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { useWindows } from "../../../contexts/WindowContext"
-import "./wmp8.css"
+import "./wmp9.css"
 
 type WMPPayload = {
   mediaPath?: string
@@ -25,10 +25,11 @@ type PlaylistItem = {
 type VisualizationMode = 'ocean-mist' | 'fire-storm' | 'bars' | 'cover-art'
 
 export function WMP({ windowId, payload }: WMPProps) {
-  const { closeWindow, minimizeWindow, maximizeWindow, updateWindowProperty, updateWindowSize, getActiveWindow } = useWindows()
+  const { closeWindow, minimizeWindow, maximizeWindow, restoreWindow, updateWindowProperty, updateWindowSize, getActiveWindow } = useWindows()
   const audioRef = useRef<HTMLAudioElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const playbackContainerRef = useRef<HTMLDivElement>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const sourceRef = useRef<MediaElementAudioSourceNode | null>(null)
@@ -930,6 +931,45 @@ export function WMP({ windowId, payload }: WMPProps) {
     }
   }
 
+  const handleFullscreen = async () => {
+    const target = playbackContainerRef.current
+    if (!target) return
+
+    try {
+      if (!document.fullscreenElement) {
+        if (target.requestFullscreen) {
+          await target.requestFullscreen()
+        }
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen()
+      }
+    } catch (error) {
+      console.error('Fullscreen toggle failed:', error)
+    }
+  }
+
+  const handleRewind = () => {
+    const media = getCurrentMediaElement()
+    if (media && media.currentTime > 3) {
+      media.currentTime = 0
+      return
+    }
+    const prevTrack = Math.max(0, currentTrack - 1)
+    setCurrentTrack(prevTrack)
+    setIsPlaying(true)
+  }
+
+  const handleFastForward = () => {
+    const media = getCurrentMediaElement()
+    if (media && media.duration && media.currentTime < media.duration - 3) {
+      media.currentTime = Math.min(media.duration, media.currentTime + 5)
+      return
+    }
+    const nextTrack = Math.min(playlist.length - 1, currentTrack + 1)
+    setCurrentTrack(nextTrack)
+    setIsPlaying(true)
+  }
+
   useEffect(() => {
     if (!isVolumeDragging) return
 
@@ -1058,8 +1098,8 @@ export function WMP({ windowId, payload }: WMPProps) {
   }, [activeMenu])
 
   return (
-    <appcontentholder className={frameHidden ? 'frame-hidden' : ''}>
-      <app className={`wmp ${frameHidden ? 'frame-hidden' : ''} ${isSmallScreen || navCollapsed ? 'collapsed' : ''}`}>
+    <appcontentholder className={frameHidden ? 'frame-hidden framehidden' : ''}>
+      <app className={`wmp ${frameHidden ? 'frame-hidden framehidden' : ''} ${isSmallScreen || navCollapsed ? 'collapsed' : ''}`}>
         {!frameHidden && (
         <appnavigation className="rich">
           <ul className="appmenus">
@@ -1177,7 +1217,7 @@ export function WMP({ windowId, payload }: WMPProps) {
       </appnavigation>
         )}
       <wmpmainframe>
-                <wmpcolorifier style={{ filter: 'hue-rotate(143deg) saturate(0.5)' }}>
+                <wmpcolorifier>
                 <div className="shapeshader hideable" id="topleft">
                     <div className="wmpshape"></div>
                 </div>
@@ -1193,7 +1233,20 @@ export function WMP({ windowId, payload }: WMPProps) {
                         <option id="wmp-currentplaylist-option"><img src="/assets/gui/media-player/wmskin.png" />Current Playlist</option>
                     </select>
                     <div id="windowcontrols">
-                        <div id="minimize" title="Minimize" onClick={() => minimizeWindow(windowId)}>_</div><div id="maximize" title="Maximize" onClick={() => maximizeWindow(windowId)}>🗖</div><div id="close" title="Close" onClick={() => closeWindow(windowId)}>✕</div>
+                        <div id="minimize" title="Minimize" onClick={() => minimizeWindow(windowId)}>_</div>
+                        <div
+                          id="maximize"
+                          title={(getActiveWindow()?.id === windowId && getActiveWindow()?.maximized) ? "Restore" : "Maximize"}
+                          onClick={() => {
+                            const win = getActiveWindow()
+                            if (win?.id === windowId && win.maximized) {
+                              restoreWindow(windowId)
+                            } else {
+                              maximizeWindow(windowId)
+                            }
+                          }}
+                        >🗖</div>
+                        <div id="close" title="Close" onClick={() => closeWindow(windowId)}>✕</div>
                     </div>
                 </div>
                 <div className="shapeshader hideable" id="bottomleft">
@@ -1263,12 +1316,7 @@ export function WMP({ windowId, payload }: WMPProps) {
                     <div className="metaledge right"></div>
                     <fnbutton id="shuffle" title="Shuffle (Not Implemented)"></fnbutton>
                     <fnbutton id="equalizer" title="Equalizer (Not Implemented)"></fnbutton>
-                    <fnbutton 
-                      id="playlist" 
-                      className={playlistVisible ? 'active' : ''} 
-                      title="Show/Hide Playlist"
-                      onClick={() => setPlaylistVisible(!playlistVisible)}
-                    ></fnbutton>
+                    
                 </div>
                 <div id="tinyblue"></div>
                 <div id="sidemetal">
@@ -1293,7 +1341,7 @@ export function WMP({ windowId, payload }: WMPProps) {
                       preload="metadata"
                       style={{ display: 'none' }}
                     />
-                    <div id="playbackcontainer">
+                    <div id="playbackcontainer" ref={playbackContainerRef}>
                         <span id="artistname"></span>
                         <span id="songname">{playlist[currentTrack]?.name || ''}</span>
                         <video
@@ -1338,7 +1386,15 @@ export function WMP({ windowId, payload }: WMPProps) {
                             <fnbutton id="prevvis" title="Previous Visualization" onClick={handlePrevVisualization}><buttonbody></buttonbody></fnbutton>
                             <fnbutton id="nextvis" title="Next Visualization" onClick={handleNextVisualization}><buttonbody></buttonbody></fnbutton>
                             <span id="visName">{visualizationNames[visualizationMode]}</span>
-                            <fnbutton id="fullscreen" title="Toggle Fullscreen Visualization/Video"><buttonbody></buttonbody></fnbutton>
+                            <fnbutton 
+                              id="playlisttoggle" 
+                              className={playlistVisible ? 'active' : ''} 
+                              title="Show/Hide Playlist"
+                              onClick={() => setPlaylistVisible(!playlistVisible)}
+                            >
+                              <buttonbody></buttonbody>
+                            </fnbutton>
+                            <fnbutton id="fullscreen" title="Toggle Fullscreen Visualization/Video" onClick={handleFullscreen}><buttonbody></buttonbody></fnbutton>
                         </div>
                     </div>
                     <div id="playlistcontainer">
@@ -1363,7 +1419,7 @@ export function WMP({ windowId, payload }: WMPProps) {
                     </div>
                 </wmpcontent>
                 <playbackcontrols>
-                    <div id="rewind" title="Rewind (Previous Track)"></div>
+                    <div id="rewind" title="Rewind (Previous Track)" onClick={handleRewind}></div>
                     <div 
                       id="seekbar" 
                       ref={seekbarRef}
@@ -1375,7 +1431,7 @@ export function WMP({ windowId, payload }: WMPProps) {
                         <div id="seekfill" style={{ width: `${seekPosition}%` }}></div>
                         <div id="seekpointer" style={{ left: `${seekPosition}%` }}></div>
                     </div>
-                    <div id="ffwd" title="Fast Forward (Next Track)"></div>
+                    <div id="ffwd" title="Fast Forward (Next Track)" onClick={handleFastForward}></div>
                     <fnbutton 
                       id="playpause" 
                       title="Play/Pause" 
@@ -1432,9 +1488,7 @@ export function WMP({ windowId, payload }: WMPProps) {
                 <div id="progress">{formatTime(currentTime)}</div>
                 </wmpcolorifier>
             </wmpmainframe>
-        <div id="wmp9brand">
-          <img src="/assets/gui/wmp/xplogo_small.png" alt="Windows XP" />
-        </div>
+       
       </app>
     </appcontentholder>
   )

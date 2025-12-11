@@ -20,6 +20,7 @@
   width: 390px;
   max-width: 90vw;
   z-index: var(--z-startmenu, 1500);
+  font-family: msPixelTahoma !important;
 }
 .startmenu.active {
   opacity: 1;
@@ -212,7 +213,7 @@
 }
 .item-description,
 .item-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: normal;
   
@@ -267,7 +268,7 @@
   align-items: center;
   box-shadow: inset 0 1px 1px hsla(0, 0%, 100%, 0.3);
   display: flex;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   height: 35px;
   justify-content: center;
@@ -338,7 +339,7 @@
   box-shadow: none;
   color: #fff;
   display: inline-flex;
-  font-size: 12.5px;
+  font-size: 13px;
   height: 30px;
   margin: 0 5px;
   padding: 0;
@@ -416,7 +417,7 @@
   box-sizing: border-box;
   color: #000;
   display: flex;
-  font-size: 11px;
+  font-size: 12px;
   margin: 0;
   min-height: 20px;
   padding: 3px 8px 3px 30px;

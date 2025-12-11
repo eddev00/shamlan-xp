@@ -2097,7 +2097,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               src="./assets/gui/icons/Start Menu Programs.png"
               alt="Media Player"
             />
-            <span style={{ marginLeft: 6 }}>Games</span>
+            <span >Games</span>
             <span
               className="mut-menu-arrow"
               style={{
