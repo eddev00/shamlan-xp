@@ -113,4 +113,12 @@ export const aiConfigQuery = `*[_type == "aiConfig"][0]{
   knowledgeBase
 }`
 
+export const cmdCommandsQuery = `*[_type == "cmdCommand" && isActive == true] | order(command asc) {
+  _id,
+  command,
+  response,
+  description,
+  isActive
+}`
+
 

@@ -10,6 +10,7 @@ import { DesktopContextMenu, type DesktopContextMenuState, type ContextMenuItem 
 import { getDesktopIcons, initializeDesktopConfig } from '../../config/desktopConfig'
 import { getAllMediaFiles, getAllMediaFilesAsync } from '../../config/documentsConfig'
 import type { NotepadPayload } from '../windows/notepad/Notepad'
+import type { PDFReaderPayload } from '../windows/pdf-reader/PDFReader'
 import { ShutdownModal } from '../ShutdownModal'
 import '../../styles/gui/taskbar.css'
 import '../../styles/gui/startMenu.css'
@@ -115,6 +116,10 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   const [isRecentlyUsedOpen, setIsRecentlyUsedOpen] = useState(false)
   const [isAllProgramsOpen, setIsAllProgramsOpen] = useState(false)
   const [isGamesOpen, setIsGamesOpen] = useState(false)
+  const [isAccessoriesOpen, setIsAccessoriesOpen] = useState(false)
+  const [isVolumeMenuOpen, setIsVolumeMenuOpen] = useState(false)
+  const [volumeLevel, setVolumeLevel] = useState(60)
+  const [volumeMenuPosition, setVolumeMenuPosition] = useState<{ left: number; top: number }>({ left: 0, top: 0 })
   const [selectedDesktopIcon, setSelectedDesktopIcon] = useState<string | null>(
     null
   )
@@ -129,6 +134,8 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isFullscreenTooltipVisible, setIsFullscreenTooltipVisible] = useState(false)
   const [fullscreenTooltipPosition, setFullscreenTooltipPosition] = useState({ top: 0, left: 0 })
+  const [isVolumeTooltipVisible, setIsVolumeTooltipVisible] = useState(false)
+  const [volumeTooltipPosition, setVolumeTooltipPosition] = useState({ top: 0, left: 0 })
   const [recentlyUsedMenuPosition, setRecentlyUsedMenuPosition] = useState({
     left: 0,
     top: 0,
@@ -138,6 +145,10 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     top: 0,
   })
   const [gamesMenuPosition, setGamesMenuPosition] = useState({
+    left: 0,
+    top: 0,
+  })
+  const [accessoriesMenuPosition, setAccessoriesMenuPosition] = useState({
     left: 0,
     top: 0,
   })
@@ -253,11 +264,15 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   const allProgramsMenuRef = useRef<HTMLDivElement | null>(null)
   const gamesTriggerRef = useRef<HTMLLIElement | null>(null)
   const gamesMenuRef = useRef<HTMLDivElement | null>(null)
+  const accessoriesTriggerRef = useRef<HTMLLIElement | null>(null)
+  const accessoriesMenuRef = useRef<HTMLDivElement | null>(null)
   const startMenuRef = useRef<HTMLDivElement | null>(null)
   const startButtonRef = useRef<HTMLButtonElement | null>(null)
   const desktopIconsRef = useRef<HTMLDivElement | null>(null)
   const mainScreenRef = useRef<HTMLElement | null>(null)
   const fullscreenIconRef = useRef<HTMLImageElement | null>(null)
+  const volumeIconRef = useRef<HTMLImageElement | null>(null)
+  const volumeMenuRef = useRef<HTMLDivElement | null>(null)
   const isSelectingRef = useRef(false)
   const taskbarProgramsRef = useRef<HTMLDivElement | null>(null)
   const [taskbarIconOnly, setTaskbarIconOnly] = useState(false)
@@ -417,6 +432,30 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     })
   }
 
+  const updateAccessoriesMenuPosition = () => {
+    const trigger = accessoriesTriggerRef.current
+    const menu = accessoriesMenuRef.current
+    if (!trigger || !menu) return
+    const rect = trigger.getBoundingClientRect()
+    const menuWidth = menu.offsetWidth || 180
+    const menuHeight = menu.offsetHeight ?? 0
+    const viewportWidth = window.innerWidth
+    
+    // Calculate position to the right
+    let left = rect.right + window.scrollX
+    // If menu would go off-screen, position it to the left instead
+    if (left + menuWidth > viewportWidth) {
+      left = rect.left + window.scrollX - menuWidth
+    }
+    // Ensure menu doesn't go off the left edge
+    left = Math.max(0, left)
+    
+    setAccessoriesMenuPosition({
+      left,
+      top: rect.bottom + window.scrollY - menuHeight,
+    })
+  }
+
   const handleRecentlyUsedEnter = () => {
     setIsRecentlyUsedOpen(true)
   }
@@ -430,15 +469,16 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   }
 
   const handleAllProgramsLeave = (event?: ReactMouseEvent<HTMLElement>) => {
-    // When moving from All Programs into the Games submenu, keep both open
+    // When moving from All Programs into the Games or Accessories submenu, keep both open
     if (event) {
       const nextTarget = event.relatedTarget as HTMLElement | null
-      if (nextTarget && nextTarget.closest('.games-menu')) {
+      if (nextTarget && (nextTarget.closest('.games-menu') || nextTarget.closest('.accessories-menu'))) {
         return
       }
     }
     setIsAllProgramsOpen(false)
     setIsGamesOpen(false)
+    setIsAccessoriesOpen(false)
   }
 
   const handleGamesEnter = () => {
@@ -447,6 +487,14 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
 
   const handleGamesLeave = () => {
     setIsGamesOpen(false)
+  }
+
+  const handleAccessoriesEnter = () => {
+    setIsAccessoriesOpen(true)
+  }
+
+  const handleAccessoriesLeave = () => {
+    setIsAccessoriesOpen(false)
   }
 
   const handleDesktopIconActivate = (iconName: string, event?: ReactMouseEvent) => {
@@ -477,12 +525,13 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     }
   }
 
-  const handleOpenProgram = (programName: string) => {
+  const handleOpenProgram = (programName: string, options?: { initialPath?: string }) => {
     // Close start menu and any submenus when launching a program
     setIsStartMenuOpen(false)
     setIsRecentlyUsedOpen(false)
     setIsAllProgramsOpen(false)
     setIsGamesOpen(false)
+    setIsAccessoriesOpen(false)
 
     // Check if screen width is less than 450px - force maximized on small screens
     const isSmallScreen = window.innerWidth < 450
@@ -566,6 +615,31 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
           },
         })
         return
+      } else if (
+        fileData.type === 'pdf' ||
+        fileData.name?.toLowerCase().endsWith('.pdf')
+      ) {
+        const pdfPath = fileData.fileUrl || fileData.path
+        if (!pdfPath) return
+
+        const pdfPayload: PDFReaderPayload = {
+          pdfPath,
+          fileName: fileData.name,
+        }
+
+        openWindow({
+          program: 'pdfreader',
+          title: `${fileData.name} - PDF Reader`,
+          icon: fileData.icon || './assets/gui/icons/pdf-file.webp',
+          width: 800,
+          height: 600,
+          x: 100 + windows.length * 30,
+          y: 50 + windows.length * 30,
+          minimized: false,
+          maximized: isSmallScreen,
+          payload: pdfPayload,
+        })
+        return
       }
     }
 
@@ -592,7 +666,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     }
     
     // If program is not in desktopIconsData, handle it separately
-    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'wmp' && programName !== 'mediaplayer' && programName !== 'mediaPlayer' && programName !== 'about' && programName !== 'messenger') {
+    if (!icon && programName !== 'cmd' && programName !== 'paint' && programName !== 'notepad' && programName !== 'wmp' && programName !== 'mediaplayer' && programName !== 'mediaPlayer' && programName !== 'about' && programName !== 'messenger') {
       return
     }
 
@@ -639,6 +713,15 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         height: 400,
         title: 'C:\\WINDOWS\\system32\\cmd.exe',
         icon: './assets/gui/icons/Command Prompt.webp',
+      }
+    } else if (programName === 'notepad') {
+      // Notepad
+      windowConfig = {
+        ...windowConfig,
+        width: 640,
+        height: 520,
+        title: 'Untitled - Notepad',
+        icon: './assets/gui/icons/Notepad.png',
       }
     } else if (programName === 'wmp' || programName === 'mediaplayer' || programName === 'mediaPlayer') {
       // Windows Media Player - show all media files from documents (including Sanity)
@@ -736,6 +819,15 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
           address: 'https://www.myprojects.com',
         },
         statusBarText: 'Select a project to view details',
+      }
+    } else if (programName === 'mydocuments') {
+      windowConfig = {
+        ...windowConfig,
+        width: 800,
+        height: 600,
+        title: "Shamlan's Documents",
+        icon: icon?.image || './assets/gui/desktop/My Documents.png',
+        payload: options?.initialPath ? { initialPath: options.initialPath } : undefined,
       }
     } else if (programName === 'resume') {
       windowConfig = {
@@ -928,6 +1020,8 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     setIsStartMenuOpen(false)
     setIsRecentlyUsedOpen(false)
     setIsAllProgramsOpen(false)
+    setIsAccessoriesOpen(false)
+    setIsGamesOpen(false)
   }
 
   const handleDesktopIconKeyDown = (
@@ -1162,6 +1256,12 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     }
   }, [isGamesOpen])
 
+  useEffect(() => {
+    if (isAccessoriesOpen) {
+      updateAccessoriesMenuPosition()
+    }
+  }, [isAccessoriesOpen])
+
   // Handle mouse up globally to complete zone selection
   useEffect(() => {
     const handleGlobalMouseUp = (event: MouseEvent) => {
@@ -1195,19 +1295,38 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         (startButtonRef.current && startButtonRef.current.contains(target)) ||
         targetEl?.closest('.all-programs-menu') ||
         targetEl?.closest('.recently-used-menu') ||
-        targetEl?.closest('.games-menu')
+        targetEl?.closest('.games-menu') ||
+        targetEl?.closest('.accessories-menu')
 
       if (!clickedInsideStartMenu) {
         setIsStartMenuOpen(false)
         setIsRecentlyUsedOpen(false)
         setIsAllProgramsOpen(false)
         setIsGamesOpen(false)
+        setIsAccessoriesOpen(false)
       }
     }
 
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [isStartMenuOpen])
+
+  // Close volume menu when clicking outside
+  useEffect(() => {
+    if (!isVolumeMenuOpen) return
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node
+      const clickedMenu = volumeMenuRef.current?.contains(target)
+      const clickedIcon = volumeIconRef.current?.contains(target)
+      if (!clickedMenu && !clickedIcon) {
+        setIsVolumeMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isVolumeMenuOpen])
 
   // Close taskbar context menu when clicking outside
   useEffect(() => {
@@ -1457,6 +1576,22 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       }
     }
   }
+  
+  const toggleVolumeMenu = () => {
+    const icon = volumeIconRef.current
+    if (icon) {
+      const rect = icon.getBoundingClientRect()
+      setVolumeMenuPosition({
+        left: rect.left + rect.width / 2,
+        top: rect.top - 8, // position above the icon (popup translates itself)
+      })
+    }
+    setIsVolumeMenuOpen((prev) => !prev)
+  }
+
+  const handleVolumeChange = (value: number) => {
+    setVolumeLevel(value)
+  }
 
 
   // Toggle fullscreen mode
@@ -1489,6 +1624,23 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
 
   const handleFullscreenIconMouseLeave = () => {
     setIsFullscreenTooltipVisible(false)
+  }
+
+  // Handle volume icon hover to show tooltip
+  const handleVolumeIconMouseEnter = () => {
+    if (volumeIconRef.current) {
+      const rect = volumeIconRef.current.getBoundingClientRect()
+      // Position tooltip on top of the icon, centered horizontally
+      setVolumeTooltipPosition({
+        top: rect.top - 20, // Position above the icon
+        left: rect.left + rect.width / 2, // Center horizontally
+      })
+      setIsVolumeTooltipVisible(true)
+    }
+  }
+
+  const handleVolumeIconMouseLeave = () => {
+    setIsVolumeTooltipVisible(false)
   }
 
   // Listen for fullscreen changes
@@ -1779,16 +1931,17 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               
               <li
                 className="menu-item"
-                id="menu-instagram"
-                data-action="open-url"
-                data-url="https://www.instagram.com/mitchivin"
+                id="menu-my-documents"
+                data-action="open-program"
+                data-program-name="mydocuments"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('mydocuments')}
               >
                 <img
                   decoding="async"
                   src="./assets/gui/desktop/My Documents.png"
-                  alt="Instagram"
+                  alt="My Documents"
                 />
                 <div className="item-content">
                   <span className="item-title">My Documents</span>
@@ -1796,16 +1949,17 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               </li>
               <li
                 className="menu-item"
-                id="menu-instagram"
-                data-action="open-url"
-                data-url="https://www.instagram.com/mitchivin"
+                id="menu-my-pictures"
+                data-action="open-program"
+                data-program-name="mydocuments"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('mydocuments', { initialPath: 'pictures' })}
               >
                 <img
                   decoding="async"
                   src="./assets/gui/desktop/My Pictures.png"
-                  alt="Instagram"
+                  alt="My Pictures"
                 />
                 <div className="item-content">
                   <span className="item-title">My Pictures</span>
@@ -1813,16 +1967,17 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               </li>
               <li
                 className="menu-item"
-                id="menu-instagram"
-                data-action="open-url"
-                data-url="https://www.instagram.com/mitchivin"
+                id="menu-my-videos"
+                data-action="open-program"
+                data-program-name="mydocuments"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('mydocuments', { initialPath: 'videos' })}
               >
                 <img
                   decoding="async"
                   src="./assets/gui/desktop/My Videos.png"
-                  alt="Instagram"
+                  alt="My Videos"
                 />
                 <div className="item-content">
                   <span className="item-title">My Videos</span>
@@ -1830,16 +1985,17 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               </li>
               <li
                 className="menu-item"
-                id="menu-instagram"
-                data-action="open-url"
-                data-url="https://www.instagram.com/mitchivin"
+                id="menu-my-music"
+                data-action="open-program"
+                data-program-name="mydocuments"
                 tabIndex={0}
                 aria-disabled="false"
+                onClick={() => handleOpenProgram('mydocuments', { initialPath: 'music' })}
               >
                 <img
                   decoding="async"
                   src="./assets/gui/desktop/My Music.png"
-                  alt="Instagram"
+                  alt="My Music"
                 />
                 <div className="item-content">
                   <span className="item-title">My Music</span>
@@ -2075,15 +2231,29 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         <ul className="all-programs-items">
           <li
             className="all-programs-item"
-            data-action="open-program"
-            data-program-name="mediaPlayer"
+            style={{ position: 'relative', width: '100%' }}
+            ref={accessoriesTriggerRef}
+            onMouseEnter={handleAccessoriesEnter}
+            onMouseLeave={handleAccessoriesLeave}
           >
             <img
               decoding="async"
               src="./assets/gui/icons/Start Menu Programs.png"
-              alt="Media Player"
+              alt="Accessories"
             />
-            Accessories
+            <span>Accessories</span>
+            <span
+              className="mut-menu-arrow"
+              style={{
+                position: 'absolute',
+                right: 8,
+                top: '50%',
+                transform: 'translateY(-50%) scaleX(0.5)',
+                fontSize: 10,
+              }}
+            >
+              ►
+            </span>
           </li> 
           <li
             className="all-programs-item"
@@ -2171,6 +2341,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
             className="all-programs-item"
             data-action="open-program"
             data-program-name="mediaPlayer"
+            onClick={() => handleOpenProgram('mediaPlayer')}
           >
             <img
               decoding="async"
@@ -2178,34 +2349,19 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               alt="Media Player"
             />
             Shamlan Media Player
-          </li> 
-         
-          
-          <li
-            className="all-programs-item"
-            data-action="open-program"
-            data-program-name="paint"
-            onClick={() => handleOpenProgram('paint')}
-          >
-            <img
-              decoding="async"
-              src="./assets/gui/start-menu/paint.webp"
-              alt="Paint"
-            />
-            Paint
           </li>
           <li
             className="all-programs-item"
             data-action="open-program"
-            data-program-name="cmd"
-            onClick={() => handleOpenProgram('cmd')}
+            data-program-name="about"
+            onClick={() => handleOpenProgram('about')}
           >
             <img
               decoding="async"
-              src="./assets/gui/start-menu/cmd.webp"
-              alt="Command Prompt"
+              src="./assets/gui/desktop/MSN Messenger.png"
+              alt="MSN Messenger"
             />
-            Command Prompt
+            Shamlan's Messenger
           </li>
          
         </ul>
@@ -2249,6 +2405,61 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               alt="3D Pinball for Windows - Space Cadet"
             />
             Pinball
+          </li>
+        </ul>
+      </div>
+      <div
+        className="accessories-menu"
+        style={{
+          display: isAccessoriesOpen ? 'block' : 'none',
+          visibility: isAccessoriesOpen ? 'visible' : 'hidden',
+          left: `${accessoriesMenuPosition.left}px`,
+          top: `${accessoriesMenuPosition.top}px`,
+          position: 'absolute',
+        }}
+        onMouseEnter={handleAccessoriesEnter}
+        onMouseLeave={handleAccessoriesLeave}
+        ref={accessoriesMenuRef}
+      >
+        <ul className="accessories-items">
+          <li
+            className="accessories-item"
+            data-action="open-program"
+            data-program-name="notepad"
+            onClick={() => handleOpenProgram('notepad')}
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/icons/Notepad.png"
+              alt="Notepad"
+            />
+            Notepad
+          </li>
+          <li
+            className="accessories-item"
+            data-action="open-program"
+            data-program-name="paint"
+            onClick={() => handleOpenProgram('paint')}
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/start-menu/paint.webp"
+              alt="Paint"
+            />
+            Paint
+          </li>
+          <li
+            className="accessories-item"
+            data-action="open-program"
+            data-program-name="cmd"
+            onClick={() => handleOpenProgram('cmd')}
+          >
+            <img
+              decoding="async"
+              src="./assets/gui/start-menu/cmd.webp"
+              alt="Command Prompt"
+            />
+            Command Prompt
           </li>
         </ul>
       </div>
@@ -2342,14 +2553,37 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
                 tabIndex={0}
               />
               <img
-                alt="CRT Toggle"
+                alt="Volume"
                 src="./assets/gui/taskbar/Volume.png"
-                className="interactive tray-crt-toggle"
-                aria-label="Toggle CRT effects"
-                data-tooltip="CRT Effects: ON"
+                className="interactive tray-volume-icon"
+                aria-label="Adjust volume"
+                data-tooltip="Volume"
                 role="button"
                 tabIndex={0}
+                ref={volumeIconRef}
+                onClick={toggleVolumeMenu}
+                onMouseEnter={handleVolumeIconMouseEnter}
+                onMouseLeave={handleVolumeIconMouseLeave}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    toggleVolumeMenu()
+                  }
+                }}
               />
+              {isVolumeTooltipVisible && (
+                <div
+                  className="dynamic-tooltip dynamic-tooltip-style"
+                  style={{
+                    display: 'block',
+                    top: `${volumeTooltipPosition.top}px`,
+                    left: `${volumeTooltipPosition.left}px`,
+                    transform: 'translateX(-50%)', // Center the tooltip horizontally
+                  }}
+                >
+                  Volume
+                </div>
+              )}
               <img
                 alt="CRT Toggle"
                 src="./assets/gui/taskbar/crt.webp"
@@ -2399,6 +2633,33 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
           </div>
         </div>
       </div>
+      {isVolumeMenuOpen &&
+        createPortal(
+          <div
+            ref={volumeMenuRef}
+            className="volume-popup"
+            style={{
+              left: volumeMenuPosition.left,
+              top: volumeMenuPosition.top,
+              transform: 'translate(-50%, -100%)',
+            }}
+          >
+            <div className="volume-popup-header">
+              <span>Volume</span>
+            </div>
+            <div className="volume-slider">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={volumeLevel}
+                aria-label="Volume level"
+                onChange={(e) => handleVolumeChange(Number(e.target.value))}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
       <DesktopContextMenu
         state={contextMenu}
         items={contextMenuItems}

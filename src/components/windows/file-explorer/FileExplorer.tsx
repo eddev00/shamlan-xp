@@ -40,7 +40,7 @@ export function FileExplorer({
   const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
   const PDF_FILE_ICON = "./assets/gui/icons/pdf-file.webp";
   const AUDIO_FILE_ICON = "./assets/gui/icons/Generic Audio.png";
-  const VIDEO_FILE_ICON = "./assets/gui/icons/Generic Video.png";
+  const VIDEO_FILE_ICON = "./assets/gui/icons/video-file.webp";
   const DRIVE_ICON = "./assets/gui/icons/Local Disk.png";
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
@@ -456,13 +456,12 @@ export function FileExplorer({
     music: getDocumentsFolderItems("music"),
     pictures: getDocumentsFolderItems("pictures"),
     videos: getDocumentsFolderItems("videos"),
-    pdfs: getDocumentsFolderItems("pdfs"),
   };
 
   // Load Sanity files when opening a documents folder
   useEffect(() => {
     const currentLocation = currentPath[currentPath.length - 1];
-    const documentsFolders = ['music', 'pictures', 'videos', 'pdfs'];
+    const documentsFolders = ['mydocuments', 'music', 'pictures', 'videos'];
     
     if (documentsFolders.includes(currentLocation)) {
       // Always reload when entering a folder (clear cache to force refresh)
@@ -481,7 +480,7 @@ export function FileExplorer({
   const getCurrentItems = (): FileSystemItem[] => {
     const currentLocation = currentPath[currentPath.length - 1];
     // Check if this is a documents folder that should use config
-    const documentsFolders = ['music', 'pictures', 'videos', 'pdfs'];
+    const documentsFolders = ['mydocuments', 'music', 'pictures', 'videos'];
     
     if (documentsFolders.includes(currentLocation)) {
       // Use Sanity items if loaded, otherwise fall back to static items

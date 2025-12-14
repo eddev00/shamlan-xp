@@ -607,6 +607,7 @@ export function Window({ window }: WindowProps) {
                 rootPath="mydocuments"
                 rootName="Shamlan's Documents"
                 rootIcon={window.icon}
+                initialPath={(window.payload as { initialPath?: string } | undefined)?.initialPath}
               />
             ) : window.program === 'notepad' ? (
               <Notepad

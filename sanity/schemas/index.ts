@@ -1,11 +1,13 @@
 import desktopFile from './desktopFile'
 import desktopConfig from './desktopConfig'
 import aiConfig from './aiConfig'
+import cmdConfig from './cmdConfig'
 
 export const schemaTypes = [
   desktopFile,
   desktopConfig,
   aiConfig,
+  cmdConfig,
 ]
 
 

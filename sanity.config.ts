@@ -65,6 +65,14 @@ export default defineConfig({
                 S.documentTypeList('desktopFile')
                   .title('Desktop Files')
               ),
+            // CMD Custom Commands as regular list
+            S.listItem()
+              .title('CMD Custom Commands')
+              .schemaType('cmdCommand')
+              .child(
+                S.documentTypeList('cmdCommand')
+                  .title('CMD Custom Commands')
+              ),
           ]),
     }),
   ],

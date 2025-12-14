@@ -368,7 +368,8 @@
 }
 .all-programs-menu,
 .recently-used-menu,
-.games-menu {
+.games-menu,
+.accessories-menu {
   background: #f2f2f2;
   border: 1px solid #d0d0d0;
   box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.15);
@@ -380,7 +381,8 @@
 }
 .all-programs-menu:before,
 .recently-used-menu:before,
-.games-menu:before {
+.games-menu:before,
+.accessories-menu:before {
   background: linear-gradient(180deg, #1c57ad 0, #2a70ce 50%, #5b9fe2);
   bottom: 0;
   content: "";
@@ -401,7 +403,8 @@
 }
 .all-programs-items,
 .recently-used-items,
-.games-items {
+.games-items,
+.accessories-items {
   list-style: none;
   margin: 0;
   max-height: 380px;
@@ -411,7 +414,8 @@
 }
 .all-programs-item,
 .recently-used-item,
-.games-item {
+.games-item,
+.accessories-item {
   align-items: center;
   border: none;
   box-sizing: border-box;
@@ -427,19 +431,22 @@
 }
 .all-programs-item > img,
 .recently-used-item > img,
-.games-item > img {
+.games-item > img,
+.accessories-item > img {
   pointer-events: none;
 }
 .all-programs-item:hover,
 .recently-used-item:hover,
-.games-item:hover {
+.games-item:hover,
+.accessories-item:hover {
   background-color: #2f71cd;
   color: #fff;
   padding-left: 30px;
 }
 .all-programs-item:after,
 .recently-used-item:after,
-.games-item:after {
+.games-item:after,
+.accessories-item:after {
   background-color: transparent;
   content: "";
   inset: 0;
@@ -450,12 +457,14 @@
 }
 .all-programs-item:hover:after,
 .recently-used-item:hover:after,
-.games-item:hover:after {
+.games-item:hover:after,
+.accessories-item:hover:after {
   background-color: #2f71cd;
 }
 .all-programs-item:hover:before,
 .recently-used-item:hover:before,
-.games-item:hover:before {
+.games-item:hover:before,
+.accessories-item:hover:before {
   background-color: #2f71cd;
   bottom: 0;
   content: "";
@@ -468,19 +477,22 @@
 }
 .all-programs-item *,
 .recently-used-item *,
-.games-item * {
+.games-item *,
+.accessories-item * {
   transition: color 0.05s ease;
   z-index: 2;
 }
 .all-programs-item:hover *,
 .recently-used-item:hover *,
-.games-item:hover * {
+.games-item:hover *,
+.accessories-item:hover * {
   color: #fff;
   filter: brightness(1.1);
 }
 .all-programs-item img,
 .recently-used-item img,
-.games-item img {
+.games-item img,
+.accessories-item img {
   height: 16px;
   left: 8px;
   position: absolute;

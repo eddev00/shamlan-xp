@@ -81,10 +81,11 @@ export const AVAILABLE_APPS = [
 // Icon paths for file types
 const TEXT_FILE_ICON = './assets/gui/icons/Generic Text Document.png'
 const AUDIO_FILE_ICON = './assets/gui/icons/Generic Audio.png'
-const VIDEO_FILE_ICON = './assets/gui/icons/Generic Video.png'
+const VIDEO_FILE_ICON = './assets/gui/icons/video-file.webp'
 const IMAGE_FILE_ICON = './assets/gui/icons/JPG.png'
+const PDF_FILE_ICON = './assets/gui/icons/pdf-file.webp'
 
-export type DesktopFileType = 'text' | 'audio' | 'video' | 'image'
+export type DesktopFileType = 'text' | 'audio' | 'video' | 'image' | 'pdf'
 
 export type DesktopFile = {
   id: string
@@ -221,6 +222,8 @@ function getDefaultFileIcon(type: DesktopFileType): string {
       return VIDEO_FILE_ICON
     case 'image':
       return IMAGE_FILE_ICON
+    case 'pdf':
+      return PDF_FILE_ICON
     default:
       return './assets/gui/icons/Generic Document.png'
   }

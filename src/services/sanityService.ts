@@ -1,4 +1,4 @@
-import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery } from '../lib/sanity'
+import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery, cmdCommandsQuery } from '../lib/sanity'
 import type { DesktopFile, DesktopConfig } from '../config/desktopConfig'
 import type { AiRuntimeConfig } from '../config/aiConfig'
 
@@ -122,6 +122,31 @@ export async function fetchAiConfig(): Promise<RemoteAiConfig | null> {
   } catch (error) {
     console.error('Error fetching AI config from Sanity:', error)
     return null
+  }
+}
+
+export type CustomCmdCommand = {
+  id: string
+  command: string
+  response: string
+  description?: string
+}
+
+/**
+ * Fetch custom CMD commands from Sanity
+ */
+export async function fetchCmdCommands(): Promise<CustomCmdCommand[]> {
+  try {
+    const commands = await sanityClient.fetch(cmdCommandsQuery)
+    return commands.map((cmd: any) => ({
+      id: cmd._id,
+      command: cmd.command.toLowerCase(),
+      response: cmd.response,
+      description: cmd.description,
+    }))
+  } catch (error) {
+    console.error('Error fetching CMD commands from Sanity:', error)
+    return []
   }
 }
 

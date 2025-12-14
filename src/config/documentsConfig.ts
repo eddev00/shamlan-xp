@@ -2,14 +2,13 @@ import type { FileSystemItem } from "../components/windows/file-explorer/FileExp
 import { sanityClient, folderFilesQuery } from "../lib/sanity";
 
 // Icon paths
-const FOLDER_ICON = "./assets/gui/icons/Folder Closed.png";
 const MY_MUSIC_ICON = "./assets/gui/desktop/My Music.png";
 const MY_PICTURES_ICON = "./assets/gui/desktop/My Pictures.png";
 const MY_VIDEOS_ICON = "./assets/gui/desktop/My Videos.png";
 const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
 const PDF_FILE_ICON = "./assets/gui/icons/pdf-file.webp";
 export const AUDIO_FILE_ICON = "./assets/gui/icons/Generic Audio.png";
-export const VIDEO_FILE_ICON = "./assets/gui/icons/Generic Video.png";
+export const VIDEO_FILE_ICON = "./assets/gui/icons/video-file.webp";
 
 /**
  * Configuration for "Shamlan's Documents" folder structure
@@ -56,12 +55,6 @@ export const documentsConfig: {
       name: "My Videos",
       type: "folder",
       icon: MY_VIDEOS_ICON,
-    },
-    {
-      id: "pdfs",
-      name: "PDFs",
-      type: "folder",
-      icon: FOLDER_ICON,
     },
     // {
     //   id: "welcome-note",
@@ -201,31 +194,6 @@ export const documentsConfig: {
       },
     ],
 
-    // PDFs folder - add your PDFs here
-    pdfs: [
-      {
-        id: "tutorial-pdf",
-        name: "Tutorial_EDIT.pdf",
-        type: "file",
-        icon: PDF_FILE_ICON,
-        extension: "pdf",
-        size: "245 KB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/assets/pdfs/Tutorial_EDIT.pdf",
-      },
-      // Add more PDFs here:
-      // {
-      //   id: "pdf-1",
-      //   name: "My Document.pdf",
-      //   type: "file",
-      //   icon: PDF_FILE_ICON,
-      //   extension: "pdf",
-      //   size: "1.2 MB",
-      //   modified: "11/24/2025 2:00 PM",
-      //   content: "/assets/pdfs/my-document.pdf",
-      // },
-    ],
-
     // You can add more custom folders here:
     // "my-custom-folder": [
     //   {
@@ -280,6 +248,8 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
         if (file.type === 'audio') icon = AUDIO_FILE_ICON;
         else if (file.type === 'video') icon = VIDEO_FILE_ICON;
         else if (file.type === 'image') icon = IMAGE_FILE_ICON;
+        else if (file.type === 'pdf') icon = PDF_FILE_ICON;
+        else if (extension === 'pdf') icon = PDF_FILE_ICON;
         else icon = AUDIO_FILE_ICON; // default
       }
       
@@ -319,6 +289,10 @@ function getSanityFilesForFolder(folderId: string, sanityFiles: FileSystemItem[]
     // Check if file has folder metadata (stored in a custom property)
     const fileWithFolder = file as FileSystemItem & { folder?: string };
     if (fileWithFolder.folder) {
+      // Allow "mydocuments" folder id to receive items tagged as root or mydocuments
+      if (folderId === 'mydocuments') {
+        return fileWithFolder.folder === 'mydocuments' || fileWithFolder.folder === 'root';
+      }
       return fileWithFolder.folder === folderId;
     }
     
@@ -327,7 +301,7 @@ function getSanityFilesForFolder(folderId: string, sanityFiles: FileSystemItem[]
       music: '/songs/',
       videos: '/videos/',
       pictures: '/images/',
-      pdfs: '/pdfs/',
+      mydocuments: '/documents/',
     };
     const folderPath = pathMap[folderId];
     if (!folderPath) return false;
@@ -342,7 +316,10 @@ function getSanityFilesForFolder(folderId: string, sanityFiles: FileSystemItem[]
  * Now includes files from Sanity CMS
  */
 export async function getDocumentsFolderItemsAsync(folderId: string): Promise<FileSystemItem[]> {
-  const staticItems = documentsConfig.folders[folderId] || [];
+  const staticItems =
+    folderId === 'mydocuments'
+      ? documentsConfig.root
+      : documentsConfig.folders[folderId] || [];
   
   // Fetch Sanity files
   const sanityFiles = await fetchSanityFiles();
@@ -366,6 +343,7 @@ export async function getDocumentsFolderItemsAsync(folderId: string): Promise<Fi
  * Returns static items immediately, Sanity items will be added when fetched
  */
 export function getDocumentsFolderItems(folderId: string): FileSystemItem[] {
+  if (folderId === 'mydocuments') return documentsConfig.root;
   return documentsConfig.folders[folderId] || [];
 }
 
