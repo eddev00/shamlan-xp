@@ -3,7 +3,7 @@ import { structureTool } from 'sanity/structure'
 import { schemaTypes } from './sanity/schemas'
 
 // Singleton document types - only one instance allowed
-const singletonTypes = new Set(['desktopConfig', 'aiConfig'])
+const singletonTypes = new Set(['desktopConfig', 'aiConfig', 'socialLinksConfig'])
 
 // Sanity Studio automatically loads .env files
 // It reads SANITY_STUDIO_PROJECT_ID and SANITY_STUDIO_DATASET by default
@@ -56,6 +56,15 @@ export default defineConfig({
                 S.document()
                   .schemaType('aiConfig')
                   .documentId('aiConfig')
+              ),
+            // Social Links Configuration singleton
+            S.listItem()
+              .title('Social Links Configuration')
+              .id('socialLinksConfig')
+              .child(
+                S.document()
+                  .schemaType('socialLinksConfig')
+                  .documentId('socialLinksConfig')
               ),
             // Desktop Files as regular list
             S.listItem()

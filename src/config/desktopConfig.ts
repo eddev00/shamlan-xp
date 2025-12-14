@@ -26,7 +26,7 @@ export const MAIN_APPS = [
   },
   {
     name: 'projects',
-    label: 'Shamlan\'s Socials',
+    label: 'Internet Explorer',
     alt: 'My Projects',
     image: './assets/gui/desktop/projects.webp',
   },

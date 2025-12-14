@@ -185,6 +185,13 @@
   border-bottom: rgb(245, 245, 245) solid 3px;
 }
 
+/* Hide Expert mode on screens under 520px */
+@media (max-width: 520px) {
+  .mine__drop-down__row--expert {
+    display: none !important;
+  }
+}
+
 .mine__ceil {
   position: relative;
   width: 16px;

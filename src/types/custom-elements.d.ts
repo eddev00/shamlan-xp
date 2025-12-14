@@ -28,6 +28,7 @@ declare module "react" {
       imagewrapper: DivElementProps;
       imgviewcontrols: DivElementProps;
       divide: DivElementProps;
+      navflag: DivElementProps;
     }
   }
 }

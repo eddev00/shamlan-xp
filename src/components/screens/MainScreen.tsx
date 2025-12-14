@@ -9,6 +9,7 @@ import { WindowsContainer } from '../windows/WindowsContainer'
 import { DesktopContextMenu, type DesktopContextMenuState, type ContextMenuItem } from '../desktop/DesktopContextMenu'
 import { getDesktopIcons, initializeDesktopConfig } from '../../config/desktopConfig'
 import { getAllMediaFiles, getAllMediaFilesAsync } from '../../config/documentsConfig'
+import { getSocialLinksConfig, initializeSocialLinksConfig } from '../../config/socialLinksConfig'
 import type { NotepadPayload } from '../windows/notepad/Notepad'
 import type { PDFReaderPayload } from '../windows/pdf-reader/PDFReader'
 import { ShutdownModal } from '../ShutdownModal'
@@ -160,6 +161,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     left: 0,
     top: 0,
   })
+  const [recentlyUsedPrograms, setRecentlyUsedPrograms] = useState<string[]>([])
   const [allProgramsMenuPosition, setAllProgramsMenuPosition] = useState({
     left: 0,
     top: 0,
@@ -173,6 +175,20 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     top: 0,
   })
   
+  // Program info mapping for recently used menu
+  const programInfo: Record<string, { name: string; icon: string }> = {
+    paint: { name: 'Paint', icon: './assets/gui/start-menu/paint.webp' },
+    notepad: { name: 'Notepad', icon: './assets/gui/icons/Notepad.png' },
+    cmd: { name: 'Command Prompt', icon: './assets/gui/start-menu/cmd.webp' },
+    pinball: { name: 'Pinball', icon: './assets/gui/space-cadet/desktop-icon.png' },
+    minesweeper: { name: 'Minesweeper', icon: './assets/gui/minesweaper/Minesweeper.png' },
+    mediaPlayer: { name: 'Windows Media Player', icon: './assets/gui/start-menu/mediaPlayer.webp' },
+    wmp: { name: 'Windows Media Player', icon: './assets/gui/start-menu/mediaPlayer.webp' },
+    mediaplayer: { name: 'Windows Media Player', icon: './assets/gui/start-menu/mediaPlayer.webp' },
+    messenger: { name: "Shamlan's Messenger", icon: './assets/gui/msn/messenger.png' },
+    about: { name: "Shamlan's Messenger", icon: './assets/gui/msn/messenger.png' },
+  }
+  
   // Shutdown/Logoff modal state
   const [shutdownModal, setShutdownModal] = useState<{
     isOpen: boolean
@@ -185,12 +201,21 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   // Desktop icons from Sanity (reactive)
   const [desktopIconsData, setDesktopIconsData] = useState(() => getDesktopIcons())
   
+  // Social links from Sanity (reactive)
+  const [socialLinks, setSocialLinks] = useState(() => getSocialLinksConfig())
+  
   // Initialize Sanity config and refresh icons
   useEffect(() => {
     initializeDesktopConfig().then(() => {
       setDesktopIconsData(getDesktopIcons())
     }).catch((error) => {
       console.error('Failed to load desktop config from Sanity:', error)
+    })
+    
+    initializeSocialLinksConfig().then(() => {
+      setSocialLinks(getSocialLinksConfig())
+    }).catch((error) => {
+      console.error('Failed to load social links config from Sanity:', error)
     })
   }, [])
   
@@ -579,6 +604,26 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     }
   }
 
+  // Helper function to track recently used programs
+  const trackRecentlyUsed = (programName: string) => {
+    // Normalize program names for consistent tracking
+    const normalizedProgramName = 
+      programName === 'wmp' || programName === 'mediaplayer' ? 'mediaPlayer' :
+      programName === 'about' ? 'messenger' :
+      programName
+    
+    if (programInfo[normalizedProgramName]) {
+      setRecentlyUsedPrograms((prev) => {
+        // Remove the program if it already exists
+        const filtered = prev.filter((p) => p !== normalizedProgramName)
+        // Add it to the front
+        const updated = [normalizedProgramName, ...filtered]
+        // Limit to 6 most recent
+        return updated.slice(0, 6)
+      })
+    }
+  }
+
   const handleOpenProgram = (programName: string, options?: { initialPath?: string }) => {
     // Close start menu and any submenus when launching a program
     setIsStartMenuOpen(false)
@@ -598,6 +643,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       
       if (fileData.type === 'text') {
         // Open text file in Notepad
+        trackRecentlyUsed('notepad')
         const payload: NotepadPayload = {
           fileName: fileData.name,
           content: fileData.content || '',
@@ -618,12 +664,13 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         return
       } else if (fileData.type === 'audio' || fileData.type === 'video') {
         // Open audio/video in Windows Media Player
+        trackRecentlyUsed('wmp')
         // Use fileUrl from Sanity if available, otherwise fall back to path
         const fileSrc = fileData.fileUrl || fileData.path
         openWindow({
           program: 'wmp',
           title: `${fileData.name} - Windows Media Player`,
-          icon: fileData.icon || './assets/gui/icons/Generic Document.png',
+          icon: './assets/gui/start-menu/mediaPlayer.webp',
           width: 640,
           height: 500,
           x: 100 + windows.length * 30,
@@ -927,6 +974,9 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         statusBarText: 'Click to zoom, then drag to view other areas',
       }
     }
+
+    // Track recently used programs
+    trackRecentlyUsed(programName)
 
     openWindow(windowConfig)
   }
@@ -1876,8 +1926,65 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
                   alt="My Projects"
                 />
                 <div className="item-content">
-                  <span className="item-title projects-bold">Shamlan's Socials</span>
+                  <span className="item-title projects-bold">Internet Explorer</span>
                   <span className="item-description">View my work</span>
+                </div>
+              </li>
+              <li
+                className="menu-item"
+                id="menu-youtube"
+                data-action="open-url"
+                data-url={socialLinks.youtube}
+                tabIndex={0}
+                aria-disabled="false"
+                onClick={() => window.open(socialLinks.youtube, '_blank')}
+              >
+                <img
+                  decoding="async"
+                  src="./assets/socials/youtube.webp"
+                  alt="YouTube"
+                />
+                <div className="item-content">
+                  <span className="item-title projects-bold">YouTube</span>
+                  <span className="item-description">Watch my videos</span>
+                </div>
+              </li>
+              <li
+                className="menu-item"
+                id="menu-instagram"
+                data-action="open-url"
+                data-url={socialLinks.instagram}
+                tabIndex={0}
+                aria-disabled="false"
+                onClick={() => window.open(socialLinks.instagram, '_blank')}
+              >
+                <img
+                  decoding="async"
+                  src="./assets/socials/Instagram_icon.png"
+                  alt="Instagram"
+                />
+                <div className="item-content">
+                  <span className="item-title projects-bold">Instagram</span>
+                  <span className="item-description">Follow my updates</span>
+                </div>
+              </li>
+              <li
+                className="menu-item"
+                id="menu-linkedin"
+                data-action="open-url"
+                data-url={socialLinks.linkedin}
+                tabIndex={0}
+                aria-disabled="false"
+                onClick={() => window.open(socialLinks.linkedin, '_blank')}
+              >
+                <img
+                  decoding="async"
+                  src="./assets/socials/LinkedIn_icon.svg.png"
+                  alt="LinkedIn"
+                />
+                <div className="item-content">
+                  <span className="item-title projects-bold">LinkedIn</span>
+                  <span className="item-description">Connect with me</span>
                 </div>
               </li>
               <li
@@ -2148,7 +2255,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
                 <hr className="divider" />
               </li>
               <li
-                className="menu-item"
+                className="menu-item menu-item-help"
                 id="menu-cmd"
                 data-action="open-program"
                 data-program-name="cmd"
@@ -2166,7 +2273,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               </li>
             
               <li
-                className="menu-item"
+                className="menu-item menu-item-search"
                 id="menu-cmd"
                 data-action="open-program"
                 data-program-name="cmd"
@@ -2410,7 +2517,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
               src="./assets/gui/desktop/projects.webp"
               alt="My Projects"
             />
-            Shamlan's Socials
+            Internet Explorer
           </li>
       
           <li
@@ -2568,16 +2675,36 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         ref={recentlyUsedMenuRef}
       >
         <ul className="recently-used-items">
-          <li
-            className="recently-used-item disabled"
-            data-action="open-program"
-            data-program-name="program3"
-          >
-          
-            (Empty)
-          </li>
-         
-          
+          {recentlyUsedPrograms.length === 0 ? (
+            <li
+              className="recently-used-item disabled"
+              data-action="open-program"
+              data-program-name="program3"
+            >
+              (Empty)
+            </li>
+          ) : (
+            recentlyUsedPrograms.map((programName) => {
+              const info = programInfo[programName]
+              if (!info) return null
+              return (
+                <li
+                  key={programName}
+                  className="recently-used-item"
+                  data-action="open-program"
+                  data-program-name={programName}
+                  onClick={() => handleOpenProgram(programName)}
+                >
+                  <img
+                    decoding="async"
+                    src={info.icon}
+                    alt={info.name}
+                  />
+                  {info.name}
+                </li>
+              )
+            })
+          )}
         </ul>
       </div>
       <div className="taskbar">

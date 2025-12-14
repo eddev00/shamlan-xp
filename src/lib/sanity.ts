@@ -121,4 +121,10 @@ export const cmdCommandsQuery = `*[_type == "cmdCommand" && isActive == true] | 
   isActive
 }`
 
+export const socialLinksConfigQuery = `*[_type == "socialLinksConfig"][0]{
+  youtube,
+  instagram,
+  linkedin
+}`
+
 

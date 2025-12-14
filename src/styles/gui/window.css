@@ -232,6 +232,13 @@
   top: 0 !important;
   width: 100vw !important;
 }
+.app-window.maximized[data-program="minesweeper"],
+.window.maximized[data-program="minesweeper"] {
+  max-width: none !important;
+  width: auto !important;
+  max-height: none !important;
+  height: auto !important;
+}
 .app-window.maximized .window-body,
 .window.maximized .window-body {
   overflow: hidden !important;
@@ -320,11 +327,11 @@
   transform-origin: bottom center;
 }
 @supports (height: 100dvh) {
-  .mobile-device .app-window:not(.mobile-music-player):not(.popup-window) {
+  .mobile-device .app-window:not(.mobile-music-player):not(.popup-window):not([data-program="minesweeper"]) {
     max-height: calc(100dvh - var(--taskbar-height)) !important;
   }
 }
-.mobile-device .app-window:not(.mobile-music-player):not(.popup-window) {
+.mobile-device .app-window:not(.mobile-music-player):not(.popup-window):not([data-program="minesweeper"]) {
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;

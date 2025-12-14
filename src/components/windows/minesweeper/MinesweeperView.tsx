@@ -282,7 +282,7 @@ function MinesweeperView({
               <div className="mine__drop-down__arrow" />
             </div>
             <div
-              className="mine__drop-down__row"
+              className="mine__drop-down__row mine__drop-down__row--expert"
               onMouseUp={() => onReset('Expert')}
               onTouchStart={() => onReset('Expert')}
             >

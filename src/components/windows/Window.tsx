@@ -14,6 +14,7 @@ import { Contact } from './contact/Contact'
 import { WMP } from './media-player/WMP'
 import { MSN } from './msn/MSN'
 import CMD from './cmd/CMD'
+import { InternetExplorer } from './internet-explorer/InternetExplorer'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -102,11 +103,12 @@ export function Window({ window }: WindowProps) {
   }, [window.program])
 
   // Force maximize on small screens when window is created or screen size changes
+  // Exempt Minesweeper from this constraint
   useEffect(() => {
-    if (isSmallScreen && !window.maximized) {
+    if (isSmallScreen && !window.maximized && !isFixedSizeProgram) {
       maximizeWindow(window.id)
     }
-  }, [isSmallScreen, window.maximized, window.id, maximizeWindow])
+  }, [isSmallScreen, window.maximized, window.id, maximizeWindow, isFixedSizeProgram])
 
   // Enforce minimum dimensions on initial render and when dimensions change
   useEffect(() => {
@@ -368,20 +370,26 @@ export function Window({ window }: WindowProps) {
       : isMSNOnSmallScreen
       ? `${maxAvailableWidth}px` // Force full width for MSN on small screens
       : isFixedSizeProgram
-      ? `${window.width}px`
+      ? `${window.width}px` // Keep Minesweeper at its fixed width even on small screens
       : `${Math.max(responsiveMinWidth, Math.min(window.width, maxAvailableWidth))}px`,
     height: window.maximized
       ? isSmallScreen && isMediaPlayer
         ? '500px' // Media player max height on small screens
+        : isFixedSizeProgram
+        ? `${window.height}px` // Keep Minesweeper at its fixed height even when maximized on small screens
         : `calc(100vh - var(--taskbar-height, 30px))`
       : isFixedSizeProgram
-      ? `${window.height}px`
+      ? `${window.height}px` // Keep Minesweeper at its fixed height even on small screens
       : `${Math.max(responsiveMinHeight, Math.min(window.height, maxAvailableHeight))}px`,
     minWidth: isMSNOnSmallScreen ? 0 : (isFixedSizeProgram ? window.width : responsiveMinWidth),
     minHeight: isFixedSizeProgram ? window.height : responsiveMinHeight,
-    maxWidth: isMSNOnSmallScreen ? `${maxAvailableWidth}px` : (isFixedSizeProgram ? window.width : maxAvailableWidth),
+    maxWidth: isMSNOnSmallScreen 
+      ? `${maxAvailableWidth}px` 
+      : (isFixedSizeProgram 
+        ? `${window.width}px` // Keep Minesweeper at its fixed width, don't constrain to screen
+        : maxAvailableWidth),
     maxHeight: isFixedSizeProgram 
-      ? window.height 
+      ? `${window.height}px` // Keep Minesweeper at its fixed height, don't constrain to screen
       : mediaPlayerMaxHeight || maxAvailableHeight,
     position: 'absolute',
     ...(window.maximized && { left: 0, top: 0 }),
@@ -647,6 +655,8 @@ export function Window({ window }: WindowProps) {
               <WMP windowId={window.id} payload={window.payload} />
             ) : window.program === 'about' || window.program === 'messenger' || window.program === 'msn' ? (
               <MSN windowId={window.id} />
+            ) : window.program === 'projects' ? (
+              <InternetExplorer initialUrl="about:home" />
             ) : window.program === 'pinball' ? (
               <>
                 <iframe
@@ -705,7 +715,7 @@ export function Window({ window }: WindowProps) {
           </div>
         </div>
 
-        {window.statusBarText &&
+        {/* {window.statusBarText &&
           window.program !== 'mycomputer' &&
           window.program !== 'mydocuments' &&
           window.program !== 'pinball' &&
@@ -713,7 +723,7 @@ export function Window({ window }: WindowProps) {
             <div className="status-bar">
               <p className="status-bar-field">{window.statusBarText}</p>
             </div>
-          )}
+          )} */}
       </div>
     </Draggable>
   )

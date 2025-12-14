@@ -1,0 +1,587 @@
+.internet-explorer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background-color: #e9e9e9;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  overflow: hidden;
+}
+
+/* Navigation Bar */
+.internet-explorer appnavigation {
+  display: block;
+  background: var(--mainColor);
+}
+
+.internet-explorer appnavigation.rich {
+  background: linear-gradient(to right, #f2f4f2, #eeead6);
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: 23px 39px 25px;
+  position: relative;
+}
+
+.internet-explorer appnavigation ul {
+  font-family: 'msPixelTahoma' !important;
+  font-size: 13px !important;
+  color: #000;
+  margin: 0;
+  padding: 0;
+  display: inline-block;
+  list-style-type: none;
+  width: calc(100% - 2px);
+  padding-left: 2px;
+  border-bottom: 1px solid #d8d2bd;
+}
+
+.internet-explorer appnavigation ul:nth-of-type(n+2) {
+  border-top: 1px solid #fff;
+}
+
+.internet-explorer appnavigation ul li {
+  display: inline;
+}
+
+.internet-explorer appnavigation ul img {
+  border: none;
+}
+
+/* Menu Bar */
+.internet-explorer appnavigation ul.appmenus {
+  padding-top: 4px;
+  padding-bottom: 1px;
+  width: 100%;
+  margin-top: 2px;
+  line-height: 11px;
+  position: relative;
+}
+
+.internet-explorer appnavigation ul.appmenus li {
+  padding: 4px 7px 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+.internet-explorer appnavigation ul.appmenus li:hover {
+  background-color: var(--highlightColor);
+  color: var(--highlightText);
+}
+
+.internet-explorer appnavigation ul.appmenus .submenu {
+  display: none;
+  position: absolute;
+  background: #fff !important;
+  border: 1px solid #aca899;
+  flex-direction: column;
+  z-index: 999;
+  width: auto;
+  top: 20px;
+  left: 0;
+  padding: 2px;
+  box-shadow: 2px 2px 2px #00000088;
+  min-width: 100px;
+  font-family: 'msPixelTahoma' !important;
+}
+
+.internet-explorer appnavigation ul.appmenus .submenu.visible {
+  display: flex;
+}
+
+.internet-explorer appnavigation ul.appmenus .submenu li {
+  padding: 3px 17px 3px;
+  display: block;
+  white-space: nowrap;
+  position: relative;
+}
+
+.internet-explorer appnavigation ul.appmenus .submenu li.disabled {
+  color: var(--3dLightShade);
+  cursor: default;
+}
+
+.internet-explorer appnavigation ul.appmenus .submenu li.divider {
+  height: 1px;
+  padding: 0;
+  margin: 2px 0;
+  background-color: #aca899;
+  border: none;
+}
+
+.internet-explorer appnavigation ul.appmenus .submenu li:not(.divider):not(.disabled):hover {
+  background-color: var(--highlightColor);
+  color: var(--highlightText);
+}
+
+.internet-explorer appnavigation navflag {
+  float: right;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 39px;
+  height: 22px;
+  background: url('/assets/gui/toolbar/browserflag.png') no-repeat center;
+  background-size: contain;
+  border-color: #d8d2bd;
+  border-style: solid;
+  border-width: 0 0 1px 1px;
+  z-index: 1;
+}
+
+/* Navigation Buttons */
+.internet-explorer appnavigation ul.navbuttons {
+  border-top: 1px solid #fff;
+  width: calc(100% - 3px);
+  overflow: hidden;
+  text-overflow: " ≫ ";
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  padding: 4px 2px;
+  gap: 2px;
+  
+}
+
+
+
+.internet-explorer appnavigation ul.navbuttons li {
+  line-height: 24px;
+  border: 1px solid #00000000;
+  border-radius: 4px;
+  padding: 0 5px 0 8px;
+  height: 37px !important;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.internet-explorer appnavigation ul.navbuttons img {
+  display: inline-block;
+  height: 24px;
+  width: 24px;
+  margin-top: auto;
+  margin-bottom: auto;
+  vertical-align: middle;
+  margin-right: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+.internet-explorer appnavigation ul.navbuttons pointer {
+  font-size: 8px;
+  display: inline-block;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  transform: scaleY(0.75);
+  padding-left: 2px;
+  margin-right: -3px;
+  border-left: 1px solid transparent;
+}
+
+.internet-explorer appnavigation ul.navbuttons li:hover:not(.inactive):not(.disabled) {
+  border: 1px solid #d8d2bd;
+  background: linear-gradient(to bottom, #f9f9f5, #f1f1ea);
+  box-shadow: inset 0 1px 2px #fefefd, inset 0 -1px 2px #d7d2c6, inset -1px 0 1px #e8e5dc;
+}
+
+.internet-explorer appnavigation ul.navbuttons li:hover:not(.inactive):not(.disabled) img {
+  filter: brightness(80%) saturate(110%) contrast(150%);
+}
+
+.internet-explorer appnavigation ul.navbuttons li:hover:not(.inactive):not(.disabled) pointer {
+  border-left: 1px solid #d8d2bd;
+  box-shadow: inset 1px 0 0 #f6f6f3;
+}
+
+.internet-explorer appnavigation ul.navbuttons li:active:not(.inactive):not(.disabled) {
+  border: 1px solid #9d9d92;
+  background: linear-gradient(to bottom, #e7e5e0, #e0dfd7);
+  box-shadow: inset 1px 1px 1px #dcdad1, inset 0 -1px 1px #ebeae5;
+}
+
+.internet-explorer appnavigation ul.navbuttons li:active:not(.inactive):not(.disabled) img {
+  padding: 5px 0 5px 5px;
+}
+
+.internet-explorer appnavigation ul.navbuttons li.inactive,
+.internet-explorer appnavigation ul.navbuttons li.disabled {
+  filter: grayscale(100%);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.internet-explorer appnavigation ul.navbuttons li.inactive:hover,
+.internet-explorer appnavigation ul.navbuttons li.disabled:hover {
+  border: 1px solid transparent;
+  background: 0 0;
+  box-shadow: none;
+}
+
+.internet-explorer appnavigation ul.navbuttons li.inactive:hover pointer,
+.internet-explorer appnavigation ul.navbuttons li.disabled:hover pointer {
+  border-left: 1px solid transparent;
+  box-shadow: none;
+}
+
+.internet-explorer appnavigation ul.navbuttons li.inactive:hover img,
+.internet-explorer appnavigation ul.navbuttons li.disabled:hover img {
+  filter: grayscale(100%);
+}
+
+.internet-explorer appnavigation ul.navbuttons li.divider {
+  display: inline;
+  width: 1px;
+  margin: 2px 2px 1px -2px;
+  padding: 8px 0 9px 0;
+  content: " ";
+  border-right: 1px solid #cac6af;
+  cursor: default;
+}
+
+/* Address Bar */
+.internet-explorer appnavigation ul.addressbar {
+  line-height: 20px;
+  padding-bottom: 0;
+  font-family: msPixelTahoma;
+  font-size: 13px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.internet-explorer appnavigation ul.addressbar li {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  vertical-align: middle;
+}
+
+.internet-explorer appnavigation ul.addressbar li:first-child {
+  min-width: 55px;
+  width: 55px;
+  justify-content: center;
+  color: #7f7c73;
+  font-size: 13px;
+}
+
+.internet-explorer appnavigation ul.addressbar li:nth-child(2) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  height: 22px;
+  padding: 0 3px;
+  margin: 0 4px;
+  box-sizing: border-box;
+}
+
+.internet-explorer appnavigation ul.addressbar li:nth-child(2) img {
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+  object-fit: contain;
+}
+
+.internet-explorer appnavigation ul.addressbar input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: 'msPixelTahoma' !important;
+  font-size: 11px;
+  flex: 1;
+  padding: 0;
+  margin: 0;
+}
+
+.internet-explorer appnavigation ul.addressbar li:last-child {
+  min-width: 55px;
+  width: 40px;
+  justify-content: center;
+  cursor: pointer;
+  color: black;
+  font-size: 13px;
+  display: flex;
+  gap: 2px;
+}
+
+
+.internet-explorer appnavigation ul.addressbar li:last-child:hover {
+  color: #000;
+  
+}
+
+.internet-explorer appnavigation ul.addressbar li:last-child span {
+  margin-top: 2px;
+}
+
+.internet-explorer appnavigation ul.addressbar li:last-child img {
+  height: 18px;
+  width: 18px;
+  line-height: 20px;
+  vertical-align: middle;
+}
+
+/* Tab Bar */
+.internet-explorer .ie-tabbar {
+  display: flex;
+  align-items: flex-end;
+  background: #ece9d8;
+  border-bottom: 1px solid #aca899;
+  height: 25px;
+  padding: 0;
+  font-family: 'msPixelTahoma' !important;
+  font-size: 11px;
+}
+
+.internet-explorer .ie-tabs {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  
+  padding: 0 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.internet-explorer .ie-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 2px 8px;
+  background: linear-gradient(to bottom, #f0f0f0, #e0e0e0);
+  border: 1px solid #aca899;
+  border-bottom: none;
+  border-radius: 2px 2px 0 0;
+  cursor: pointer;
+  min-width: 80px;
+  max-width: 200px;
+  position: relative;
+  height: 22px;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.internet-explorer .ie-tab.active {
+  background: linear-gradient(to bottom, #fff, #f5f5f5);
+  border-color: #aca899;
+  z-index: 1;
+  height: 24px;
+  margin-bottom: -1px;
+  box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 0 #fff;
+}
+
+.internet-explorer .ie-tab:hover:not(.active) {
+  background: linear-gradient(to bottom, #f5f5f5, #e8e8e8);
+}
+
+.internet-explorer .ie-tab-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.internet-explorer .ie-tab-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #000;
+  font-size: 12px;
+}
+
+.internet-explorer .ie-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  color: #666;
+  font-size: 14px;
+  line-height: 0px;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.internet-explorer .ie-tab-close::before {
+  content: '\00D7';
+  display: block;
+  display: flex;
+  
+}
+
+.internet-explorer .ie-tab-close:hover {
+  background: #c75050;
+  color: #fff;
+}
+
+.internet-explorer .ie-new-tab {
+  width: 24px;
+  height: 22px;
+  background: linear-gradient(to bottom, #f0f0f0, #e0e0e0);
+  border: 1px solid #aca899;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 2px;
+  padding: 0;
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.internet-explorer .ie-new-tab:hover {
+  background: linear-gradient(to bottom, #f5f5f5, #e8e8e8);
+}
+
+.internet-explorer .ie-new-tab:active {
+  background: linear-gradient(to bottom, #e0e0e0, #d0d0d0);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.internet-explorer .ie-new-tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Content Area */
+.internet-explorer .ie-content {
+  flex: 1;
+  overflow: auto;
+  background: #fff;
+  position: relative;
+}
+
+.internet-explorer .ie-tab-content {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.internet-explorer .ie-tab-content.active {
+  display: block;
+}
+
+.internet-explorer .ie-content iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.internet-explorer .ie-content img {
+  display: block;
+  width: 100%;
+  max-width: 1000px;
+  min-width: 760px;
+  height: auto;
+  margin: 0 auto;
+  padding-top: 20px;
+}
+
+/* Status Bar */
+.internet-explorer statusbar {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  background: linear-gradient(to bottom, #ece9d8, #d4d0c8);
+  border-top: 1px solid #aca899;
+  padding: 0;
+  font-family: 'msPixelTahoma' !important;
+  font-size: 11px;
+  color: #000;
+  box-shadow: inset 0 1px 0 #fff;
+  flex-shrink: 0;
+}
+
+.internet-explorer statusbar .statusbar-panel {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  height: 100%;
+  border-right: 1px solid #aca899;
+  white-space: nowrap;
+}
+
+.internet-explorer statusbar .status-icon {
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.internet-explorer statusbar .status-icon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.internet-explorer statusbar .status-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.internet-explorer statusbar .status-progress-container {
+  display: flex;
+  align-items: center;
+  padding: 2px 5px;
+}
+
+.internet-explorer statusbar .status-progress-container progress {
+  width: 100%;
+  height: 12px;
+}
+
+.internet-explorer statusbar .status-zone {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.internet-explorer statusbar .status-zone img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.internet-explorer statusbar .status-zone span {
+  font-size: 11px;
+  color: #000;
+}
+
+.internet-explorer statusbar .grabber {
+  width: 3px;
+  height: 100%;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="3" height="22"><rect width="1" height="22" fill="%23aca899"/><rect x="1" width="1" height="22" fill="%23fff"/><rect x="2" width="1" height="22" fill="%23aca899"/></svg>') repeat-y;
+  cursor: nwse-resize;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Responsive: Hide some nav buttons on small screens */
+@media (max-width: 800px) {
+  .internet-explorer appnavigation ul.navbuttons li[data-name="stopload"],
+  .internet-explorer appnavigation ul.navbuttons li[data-name="reload"],
+  .internet-explorer appnavigation ul.navbuttons li[data-name="home"] {
+    display: none;
+  }
+}
+

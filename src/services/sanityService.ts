@@ -1,6 +1,7 @@
-import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery, cmdCommandsQuery } from '../lib/sanity'
+import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery, cmdCommandsQuery, socialLinksConfigQuery } from '../lib/sanity'
 import type { DesktopFile, DesktopConfig } from '../config/desktopConfig'
 import type { AiRuntimeConfig } from '../config/aiConfig'
+import type { SocialLinksConfig } from '../config/socialLinksConfig'
 
 /**
  * Transform Sanity file data to DesktopFile format
@@ -147,6 +148,26 @@ export async function fetchCmdCommands(): Promise<CustomCmdCommand[]> {
   } catch (error) {
     console.error('Error fetching CMD commands from Sanity:', error)
     return []
+  }
+}
+
+/**
+ * Fetch social links configuration from Sanity
+ */
+export async function fetchSocialLinksConfig(): Promise<SocialLinksConfig | null> {
+  try {
+    const config = await sanityClient.fetch(socialLinksConfigQuery)
+    if (!config || (!config.youtube && !config.instagram && !config.linkedin)) {
+      return null
+    }
+    return {
+      youtube: config.youtube || 'https://www.youtube.com',
+      instagram: config.instagram || 'https://www.instagram.com',
+      linkedin: config.linkedin || 'https://www.linkedin.com',
+    }
+  } catch (error) {
+    console.error('Error fetching social links config from Sanity:', error)
+    return null
   }
 }
 
