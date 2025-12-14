@@ -223,42 +223,70 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   
   // Update icon positions when desktop icons change (e.g., from Sanity)
   useEffect(() => {
-    setIconPositions((prevPositions) => {
-      const saved = loadIconPositions()
-      const newPositions: Record<string, IconPosition> = { ...prevPositions }
-      
-      // First pass: assign saved positions
-      desktopIconsData.forEach((icon) => {
-        // If icon already has a position, keep it
-        if (newPositions[icon.name]) {
-          return
-        }
+    // Check if update is needed before calling setState
+    const currentIconNames = new Set(desktopIconsData.map(icon => icon.name))
+    const currentPositionNames = new Set(Object.keys(iconPositions))
+    
+    // Check if there are new icons that need positions
+    const hasNewIcons = desktopIconsData.some(icon => !iconPositions[icon.name])
+    // Check if there are removed icons
+    const hasRemovedIcons = Array.from(currentPositionNames).some(name => !currentIconNames.has(name))
+    
+    // Only update if there are actual changes
+    if (!hasNewIcons && !hasRemovedIcons) {
+      return
+    }
+    
+    // Defer state update to avoid synchronous setState in effect
+    
+    // Defer state update to avoid synchronous setState in effect
+    const updateTimer = setTimeout(() => {
+      setIconPositions((prevPositions) => {
+        const saved = loadIconPositions()
+        const newPositions: Record<string, IconPosition> = { ...prevPositions }
         
-        // Check saved positions first
-        const savedPos = saved[icon.name]
-        if (savedPos) {
-          newPositions[icon.name] = savedPos
-        }
+        // Remove positions for icons that no longer exist
+        Object.keys(newPositions).forEach(iconName => {
+          if (!currentIconNames.has(iconName)) {
+            delete newPositions[iconName]
+          }
+        })
+        
+        // First pass: assign saved positions
+        desktopIconsData.forEach((icon) => {
+          // If icon already has a position, keep it
+          if (newPositions[icon.name]) {
+            return
+          }
+          
+          // Check saved positions first
+          const savedPos = saved[icon.name]
+          if (savedPos) {
+            newPositions[icon.name] = savedPos
+          }
+        })
+        
+        // Second pass: find positions for icons without saved positions
+        // Process icons one at a time and assign immediately to avoid collisions
+        desktopIconsData.forEach((icon, index) => {
+          // If icon already has a position (from saved or previous pass), skip
+          if (newPositions[icon.name]) {
+            return
+          }
+          
+          // Find the next available position, checking against ALL currently assigned positions
+          const candidate = findNextAvailablePosition(index, icon.name, newPositions)
+          
+          // Assign the found position immediately so subsequent icons see it as occupied
+          newPositions[icon.name] = candidate
+        })
+        
+        return newPositions
       })
-      
-      // Second pass: find positions for icons without saved positions
-      // Process icons one at a time and assign immediately to avoid collisions
-      desktopIconsData.forEach((icon, index) => {
-        // If icon already has a position (from saved or previous pass), skip
-        if (newPositions[icon.name]) {
-          return
-        }
-        
-        // Find the next available position, checking against ALL currently assigned positions
-        const candidate = findNextAvailablePosition(index, icon.name, newPositions)
-        
-        // Assign the found position immediately so subsequent icons see it as occupied
-        newPositions[icon.name] = candidate
-      })
-      
-      return newPositions
-    })
-  }, [desktopIconsData])
+    }, 0)
+    
+    return () => clearTimeout(updateTimer)
+  }, [desktopIconsData, iconPositions])
   
   const [draggingIcon, setDraggingIcon] = useState<string | null>(null)
   const [originalDragPosition, setOriginalDragPosition] = useState<IconPosition | null>(null)
@@ -1067,40 +1095,47 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     const touch = event.touches[0]
     if (!touch) return
 
-    const now = Date.now()
-    const lastTap = lastTapRef.current[iconName]
+    // Capture event data synchronously
+    const touchX = touch.clientX
+    const touchY = touch.clientY
 
-    // Check if this is a double-tap
-    if (lastTap) {
-      const timeDiff = now - lastTap.time
-      const xDiff = Math.abs(touch.clientX - lastTap.x)
-      const yDiff = Math.abs(touch.clientY - lastTap.y)
-      const distance = Math.sqrt(xDiff * xDiff + yDiff * yDiff)
-
-      if (timeDiff < DOUBLE_TAP_DELAY && distance < DOUBLE_TAP_DISTANCE) {
-        // Double-tap detected - open the app
-        event.preventDefault()
-        event.stopPropagation()
-        handleOpenProgram(iconName)
-        // Reset to prevent triple-tap
-        delete lastTapRef.current[iconName]
-        return
-      }
-    }
-
-    // Store this tap for potential double-tap
-    lastTapRef.current[iconName] = {
-      time: now,
-      x: touch.clientX,
-      y: touch.clientY,
-    }
-
-    // Clear the stored tap after the delay to prevent false positives
+    // Defer Date.now() call to ensure it's not during render
     setTimeout(() => {
-      if (lastTapRef.current[iconName]?.time === now) {
-        delete lastTapRef.current[iconName]
+      const now = Date.now()
+      const lastTap = lastTapRef.current[iconName]
+
+      // Check if this is a double-tap
+      if (lastTap) {
+        const timeDiff = now - lastTap.time
+        const xDiff = Math.abs(touchX - lastTap.x)
+        const yDiff = Math.abs(touchY - lastTap.y)
+        const distance = Math.sqrt(xDiff * xDiff + yDiff * yDiff)
+
+        if (timeDiff < DOUBLE_TAP_DELAY && distance < DOUBLE_TAP_DISTANCE) {
+          // Double-tap detected - open the app
+          event.preventDefault()
+          event.stopPropagation()
+          handleOpenProgram(iconName)
+          // Reset to prevent triple-tap
+          delete lastTapRef.current[iconName]
+          return
+        }
       }
-    }, DOUBLE_TAP_DELAY)
+
+      // Store this tap for potential double-tap
+      lastTapRef.current[iconName] = {
+        time: now,
+        x: touchX,
+        y: touchY,
+      }
+
+      // Clear the stored tap after the delay to prevent false positives
+      setTimeout(() => {
+        if (lastTapRef.current[iconName]?.time === now) {
+          delete lastTapRef.current[iconName]
+        }
+      }, DOUBLE_TAP_DELAY)
+    }, 0)
   }
 
   const handleIconDragStart = (iconName: string) => {

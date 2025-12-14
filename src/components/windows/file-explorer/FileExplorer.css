@@ -583,7 +583,7 @@ fscontents.tileview fsicon icon img {
 
 fscontents.tileview fsicon icontitle {
   font-family: msSansSerif, Tahoma, Arial, sans-serif;
-  font-size: 11px;
+  font-size: 13px;
   color: #222;
   word-break: break-word;
   text-align: center;
@@ -620,6 +620,7 @@ fscontents.iconview fsicon icon img {
 
 fscontents.iconview fsicon icontitle {
   font-family: msSansSerif, Tahoma, Arial, sans-serif;
+  font-size: 13px !important;
 }
 
 /* List View */
