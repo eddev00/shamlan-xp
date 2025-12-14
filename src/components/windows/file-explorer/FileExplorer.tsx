@@ -45,7 +45,7 @@ export function FileExplorer({
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
   const WMP_ICON = "./assets/gui/start-menu/mediaPlayer.webp";
-  const { openWindow, windows } = useWindows();
+  const { openWindow, windows, minimizeWindow, blurAllWindows, focusWindow, updateWindowProperty } = useWindows();
   // Check if screen width is less than 450px - force maximized on small screens
   const [isSmallScreen, setIsSmallScreen] = useState(() => globalThis.window.innerWidth < 450);
   const [currentPath, setCurrentPath] = useState<string[]>(
@@ -721,6 +721,49 @@ export function FileExplorer({
     });
   };
 
+  const getParentFolderInfo = (): { name: string; icon: string } => {
+    if (currentPath.length <= 1) {
+      return { name: rootName, icon: rootIcon }
+    }
+    
+    const parentPath = currentPath.slice(0, -1)
+    const parentId = parentPath[parentPath.length - 1]
+    
+    // If parent is the root
+    if (parentPath.length === 1) {
+      return { name: rootName, icon: rootIcon }
+    }
+    
+    // Find the parent folder's info by looking it up in its parent's items
+    const grandparentKey = parentPath[parentPath.length - 2]
+    
+    // Get items for the grandparent to find the parent item
+    const documentsFolders = ['mydocuments', 'music', 'pictures', 'videos'];
+    let grandparentItems: FileSystemItem[] = [];
+    
+    if (documentsFolders.includes(grandparentKey)) {
+      grandparentItems = sanityFolderItems[grandparentKey] || getDocumentsFolderItems(grandparentKey);
+    } else {
+      const configItems = getDocumentsFolderItems(grandparentKey);
+      if (configItems.length > 0) {
+        grandparentItems = configItems;
+      } else {
+        grandparentItems = fileSystem[grandparentKey] || [];
+      }
+    }
+    
+    const parentItem = grandparentItems.find((item) => item.id === parentId)
+    
+    if (parentItem) {
+      return {
+        name: parentItem.name,
+        icon: getItemIcon(parentItem)
+      }
+    }
+    
+    return { name: parentId, icon: FOLDER_ICON }
+  }
+
   const getPathString = (): string => {
     const extractDriveLetter = (label: string, fallback: string) => {
       const match = label.match(/\(([A-Za-z]):\)/);
@@ -820,6 +863,113 @@ export function FileExplorer({
       lower.endsWith(".wmv")
     );
   };
+
+  const handleDesktopButtonClick = () => {
+    // Minimize all open windows (show desktop) - same behavior as taskbar desktop button
+    windows.forEach((window) => {
+      if (!window.minimized) {
+        minimizeWindow(window.id)
+      }
+    })
+    // Also blur all windows
+    blurAllWindows()
+  }
+
+  const handleMyComputerClick = () => {
+    // If already at "mycomputer" root, do nothing
+    if (rootPath === "mycomputer" && currentPath.length === 1 && currentPath[0] === "mycomputer") {
+      return
+    }
+    
+    // Find the current window (the one containing this FileExplorer)
+    const currentWindow = windows.find(w => 
+      (w.program === "mycomputer" && rootPath === "mycomputer") ||
+      (w.program === "mydocuments" && rootPath === "mydocuments")
+    )
+    
+    if (currentWindow) {
+      // Navigate within the same window
+      if (rootPath === "mycomputer") {
+        // Already in mycomputer, just navigate to root
+        setCurrentPath([rootPath])
+        const newHistory = [[rootPath]]
+        setPathHistory(newHistory)
+        setHistoryIndex(0)
+        setSelectedItem(null)
+      } else {
+        // Switch to mycomputer in the same window
+        // Batch all updates together to ensure they apply before React re-renders
+        updateWindowProperty(currentWindow.id, 'program', 'mycomputer')
+        updateWindowProperty(currentWindow.id, 'title', "Shamlan's Computer")
+        updateWindowProperty(currentWindow.id, 'icon', "./assets/gui/desktop/mycomputer.png")
+        // Use setTimeout to ensure updates are processed before focusing
+        setTimeout(() => {
+          focusWindow(currentWindow.id)
+        }, 0)
+      }
+    } else {
+      // No current window found, open a new one
+      openWindow({
+        program: "mycomputer",
+        title: "Shamlan's Computer",
+        icon: "./assets/gui/desktop/mycomputer.png",
+        width: 800,
+        height: 600,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: isSmallScreen,
+      })
+    }
+  }
+
+  const handleMyDocumentsClick = () => {
+    // If already at "mydocuments" root, do nothing
+    if (rootPath === "mydocuments" && currentPath.length === 1 && currentPath[0] === "mydocuments") {
+      return
+    }
+    
+    // Find the current window (the one containing this FileExplorer)
+    const currentWindow = windows.find(w => 
+      (w.program === "mycomputer" && rootPath === "mycomputer") ||
+      (w.program === "mydocuments" && rootPath === "mydocuments")
+    )
+    
+    if (currentWindow) {
+      // Navigate within the same window
+      if (rootPath === "mydocuments") {
+        // Already in mydocuments, just navigate to root
+        setCurrentPath([rootPath])
+        const newHistory = [[rootPath]]
+        setPathHistory(newHistory)
+        setHistoryIndex(0)
+        setSelectedItem(null)
+      } else {
+        // Switch to mydocuments in the same window
+        // Batch all updates together to ensure they apply before React re-renders
+        updateWindowProperty(currentWindow.id, 'program', 'mydocuments')
+        updateWindowProperty(currentWindow.id, 'title', "Shamlan's Documents")
+        updateWindowProperty(currentWindow.id, 'icon', "./assets/gui/desktop/My Documents.png")
+        // Use setTimeout to ensure updates are processed before focusing
+        setTimeout(() => {
+          focusWindow(currentWindow.id)
+        }, 0)
+      }
+    } else {
+      // No current window found, open a new one
+      openWindow({
+        program: "mydocuments",
+        title: "Shamlan's Documents",
+        icon: "./assets/gui/desktop/My Documents.png",
+        width: 800,
+        height: 600,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: isSmallScreen,
+      })
+    }
+  }
 
   const handleFileOpen = (item: FileSystemItem) => {
     // Check screen width directly at the time of opening (more reliable than state)
@@ -1328,36 +1478,55 @@ export function FileExplorer({
             </div>
             {!collapsedGroups.has("places") && (
               <ul>
-                <li id="sidebar-desktop">
+                <li 
+                  id="sidebar-desktop"
+                  onClick={handleDesktopButtonClick}
+                  style={{ cursor: 'pointer' }}
+                >
                   <img
                     src="./assets/gui/taskbar/Desktop.png"
                     alt="Desktop"
                   />
                   Desktop
                 </li>
-                <li id="sidebar-mydocuments">
+                <li 
+                  id="sidebar-mydocuments"
+                  onClick={handleMyDocumentsClick}
+                  style={{ cursor: 'pointer' }}
+                >
                   <img
                     src="./assets/gui/desktop/My Documents.png"
                     alt="My Documents"
                   />
                   My Documents
                 </li>
-                <li id="sidebar-mycomputer">
+                <li 
+                  id="sidebar-mycomputer"
+                  onClick={handleMyComputerClick}
+                  style={{ cursor: 'pointer' }}
+                >
                   <img
                     src="./assets/gui/desktop/mycomputer.png"
                     alt="My Computer"
                   />
                   My Computer
                 </li>
-                {currentPath.length > 1 && (
-                  <li id="sidebar-parentfolder">
-                    <img
-                      src="./assets/gui/desktop/mycomputer.png"
-                      alt="Parent Folder"
-                    />
-                    <path>Parent Folder</path>
-                  </li>
-                )}
+                {currentPath.length > 1 && (() => {
+                  const parentInfo = getParentFolderInfo();
+                  return (
+                    <li 
+                      id="sidebar-parentfolder"
+                      onClick={handleUp}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <img
+                        src={parentInfo.icon}
+                        alt={parentInfo.name}
+                      />
+                      <path>{parentInfo.name}</path>
+                    </li>
+                  );
+                })()}
               </ul>
             )}
           </div>

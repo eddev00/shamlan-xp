@@ -147,6 +147,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  font-family: msSansSerif, Tahoma, Arial, sans-serif;
   font-size: var(--desktop-icon-font-size);
   font-weight: 400;
   letter-spacing: 0.3px;

@@ -8,3 +8,285 @@
 * {
   accent-color: #3ba7ff;
 }
+
+/* Windows XP Luna Blue Scrollbar Styles */
+html ::-webkit-scrollbar,
+body ::-webkit-scrollbar,
+* ::-webkit-scrollbar {
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+}
+
+html ::-webkit-scrollbar-button:horizontal:end:decrement,
+body ::-webkit-scrollbar-button:horizontal:end:decrement,
+* ::-webkit-scrollbar-button:horizontal:end:decrement,
+html ::-webkit-scrollbar-button:horizontal:start:increment,
+body ::-webkit-scrollbar-button:horizontal:start:increment,
+* ::-webkit-scrollbar-button:horizontal:start:increment,
+html ::-webkit-scrollbar-button:vertical:end:decrement,
+body ::-webkit-scrollbar-button:vertical:end:decrement,
+* ::-webkit-scrollbar-button:vertical:end:decrement,
+html ::-webkit-scrollbar-button:vertical:start:increment,
+body ::-webkit-scrollbar-button:vertical:start:increment,
+* ::-webkit-scrollbar-button:vertical:start:increment {
+  display: none;
+}
+
+html ::-webkit-scrollbar-track:vertical,
+body ::-webkit-scrollbar-track:vertical,
+* ::-webkit-scrollbar-track:vertical {
+  background: linear-gradient(to right, #f3f1ec, #fefefb);
+  box-shadow: inset 1px 0 #eeede5, inset -1px 0 #eeede5;
+}
+
+html ::-webkit-scrollbar-track:vertical:active,
+body ::-webkit-scrollbar-track:vertical:active,
+* ::-webkit-scrollbar-track:vertical:active {
+  background: linear-gradient(to right, #e3ded3, #fdfdf6);
+  box-shadow: inset 1px 0 #d7d5c2, inset -1px 0 #d7d5c2;
+}
+
+html ::-webkit-scrollbar-track:horizontal,
+body ::-webkit-scrollbar-track:horizontal,
+* ::-webkit-scrollbar-track:horizontal {
+  background: linear-gradient(to bottom, #f3f1ec, #fefefb);
+  box-shadow: inset 0 1px #eeede5, inset 0 -1px #eeede5;
+}
+
+html ::-webkit-scrollbar-track:horizontal:active,
+body ::-webkit-scrollbar-track:horizontal:active,
+* ::-webkit-scrollbar-track:horizontal:active {
+  background: linear-gradient(to bottom, #e3ded3, #fdfdf6);
+  box-shadow: inset 0 1px #d7d5c2, inset 0 -1px #d7d5c2;
+}
+
+html ::-webkit-scrollbar-thumb,
+body ::-webkit-scrollbar-thumb,
+* ::-webkit-scrollbar-thumb {
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 2px;
+  height: 16px;
+  width: 16px;
+}
+
+html ::-webkit-scrollbar-thumb:horizontal,
+body ::-webkit-scrollbar-thumb:horizontal,
+* ::-webkit-scrollbar-thumb:horizontal {
+  background: url("/assets/gui/scrollbar/scrollgrip_horizontal.png") no-repeat center,
+    linear-gradient(to bottom, #c9d8fc 0, #c2d3fc 69%, #bad1fc 70%, #b9cdfb 100%);
+  box-shadow: inset 1px 0 #b8cbf6, inset -1px 0 #b9c9f3, inset 0 1px #b4c8f6, inset 0 -1px #fff,
+    inset 0 -2px #bacbf4, inset 2px 0 #e1eafeaa, 1px 0 #7c9fd3;
+  border-bottom: 1px solid #9fb5d2;
+  border-radius: 3px 3px 3px 3px;
+}
+
+html ::-webkit-scrollbar-thumb:horizontal:hover,
+body ::-webkit-scrollbar-thumb:horizontal:hover,
+* ::-webkit-scrollbar-thumb:horizontal:hover {
+  background: url("/assets/gui/scrollbar/scrollgrip_horizontal.png") no-repeat center,
+    linear-gradient(to bottom, #d8e8ff 0, #d6e7ff 69%, #d0e3ff 70%, #cae0ff 100%);
+  box-shadow: inset 1px 0 #b2d1ff, inset -1px 0 #acceff, inset 0 1px #acceff, inset 0 -1px #fff,
+    inset 0 -2px #acceff, inset 2px 0 #eaf3ffaa, 1px 0 #7c9fd3;
+}
+
+html ::-webkit-scrollbar-thumb:horizontal:active,
+body ::-webkit-scrollbar-thumb:horizontal:active,
+* ::-webkit-scrollbar-thumb:horizontal:active {
+  background: url("/assets/gui/scrollbar/scrollgrip_horizontal.png") no-repeat center,
+    linear-gradient(to bottom, #a9bef6 0, #a1bdfa 69%, #99b9fa 70%, #92b2f6 100%);
+  box-shadow: inset 1px 0 1px #7f95ca, inset -1px 0 1px #96adec, inset 0 1px 1px #839bd4,
+    inset 0 -1px #fff, inset 0 -2px 1px #91adec, 1px 0 #7c9fd3;
+}
+
+html ::-webkit-scrollbar-thumb:vertical,
+body ::-webkit-scrollbar-thumb:vertical,
+* ::-webkit-scrollbar-thumb:vertical {
+  background: url("/assets/gui/scrollbar/scrollgrip_vertical_active.png") no-repeat center,
+    linear-gradient(to right, #c9d8fc 0, #c2d3fc 69%, #bad1fc 70%, #b9cdfb 100%);
+  box-shadow: inset 1px 0 #b8cbf6, inset 0 -1px #b9c9f3, inset 0 1px #b4c8f6, inset -1px 0 #fff,
+    inset -2px 0 #bacbf4, inset 0 2px #e1eafeaa, 0 1px #7c9fd3;
+  border-right: 1px solid #9fb5d2;
+  border-radius: 3px 3px 3px 3px;
+}
+
+html ::-webkit-scrollbar-thumb:vertical:hover,
+body ::-webkit-scrollbar-thumb:vertical:hover,
+* ::-webkit-scrollbar-thumb:vertical:hover {
+  background: url("/assets/gui/scrollbar/scrollgrip_vertical_hover.png") no-repeat center,
+    linear-gradient(to right, #d8e8ff 0, #d6e7ff 69%, #d0e3ff 70%, #cae0ff 100%);
+  box-shadow: inset 1px 0 #acceff, inset 0 -1px #acceff, inset 0 1px #acceff, inset -1px 0 #fff,
+    inset -2px 0 #acceff, inset 0 2px #eaf3ffaa, 0 1px #7c9fd3;
+}
+
+html ::-webkit-scrollbar-thumb:vertical:active,
+body ::-webkit-scrollbar-thumb:vertical:active,
+* ::-webkit-scrollbar-thumb:vertical:active {
+  background: url("/assets/gui/scrollbar/scrollgrip_vertical_active.png") no-repeat center,
+    linear-gradient(to right, #a9bef6 0, #a1bdfa 69%, #99b9fa 70%, #92b2f6 100%);
+  box-shadow: inset 1px 0 1px #839bd4, inset 0 -1px 1px #96adec, inset 0 1px 1px #7f95cb,
+    inset -1px 0 #fff, inset -2px 0 1px #96adec, 0 1px #7c9fd3;
+}
+
+html ::-webkit-scrollbar-button,
+body ::-webkit-scrollbar-button,
+* ::-webkit-scrollbar-button {
+  display: block;
+  height: 17px;
+  width: 17px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+}
+
+html ::-webkit-scrollbar-button:horizontal,
+body ::-webkit-scrollbar-button:horizontal,
+* ::-webkit-scrollbar-button:horizontal {
+  border-bottom: 1px solid #7e9fd2;
+  border-right: 1px solid #9fb5d2;
+  box-shadow: inset 0 -1px #fff, inset 0 -2px #b8c9f2, inset -1px 0 #fff, inset -2px 0 #b9cbf3,
+    inset 1px 0 #b7caf5, inset 0 1px #bbcdf5;
+}
+
+html ::-webkit-scrollbar-button:horizontal:hover,
+body ::-webkit-scrollbar-button:horizontal:hover,
+* ::-webkit-scrollbar-button:horizontal:hover {
+  box-shadow: inset 0 -1px #fff, inset 0 -2px #96abdf, inset -1px 0 #fff, inset -2px 0 #97aee3,
+    inset 1px 0 #97aee3, inset 0 1px #98b1e4;
+}
+
+html ::-webkit-scrollbar-button:horizontal:active,
+body ::-webkit-scrollbar-button:horizontal:active,
+* ::-webkit-scrollbar-button:horizontal:active {
+  box-shadow: inset 0 -1px #fff, inset 0 -2px #b8c9f2, inset -1px 0 #fff, inset -2px 0 #b5c9f3,
+    inset 1px 0 #7c89db, inset 0 1px #838fda;
+}
+
+html ::-webkit-scrollbar-button:vertical,
+body ::-webkit-scrollbar-button:vertical,
+* ::-webkit-scrollbar-button:vertical {
+  border-right: 1px solid #7e9fd2;
+  border-bottom: 1px solid #9fb5d2;
+  box-shadow: inset -1px 0 #fff, inset -2px 0 #b8c9f2, inset 1px 0 #b7caf5, inset 0 -1px #fff,
+    inset 0 -2px #b9cbf3, inset 0 1px #bbcdf5;
+}
+
+html ::-webkit-scrollbar-button:vertical:hover,
+body ::-webkit-scrollbar-button:vertical:hover,
+* ::-webkit-scrollbar-button:vertical:hover {
+  box-shadow: inset -1px 0 #fff, inset -2px 0 #97aee0, inset 1px 0 #95ade5, inset 0 -1px #fff,
+    inset 0 -2px #97aee3, inset 0 1px #91abe1;
+}
+
+html ::-webkit-scrollbar-button:vertical:active,
+body ::-webkit-scrollbar-button:vertical:active,
+* ::-webkit-scrollbar-button:vertical:active {
+  box-shadow: inset -1px 0 #fff, inset -2px 0 #bacbf4, inset 1px 0 #7c89db, inset 0 -1px #fff,
+    inset 0 -2px #b3c8f5, inset 0 1px #828dd9;
+}
+
+html ::-webkit-scrollbar-button:vertical:decrement,
+body ::-webkit-scrollbar-button:vertical:decrement,
+* ::-webkit-scrollbar-button:vertical:decrement {
+  background: url("/assets/gui/scrollbar/scroll_up.png") no-repeat center,
+    radial-gradient(circle at 0 0, #e1eafe 0, #e1eafe00 20%, #e1eafe00 100%),
+    linear-gradient(to right, #c9d8fc 0, #c1d3fb 69%, #b6cefb 70%, #b6cdfb 100%);
+}
+
+html ::-webkit-scrollbar-button:vertical:decrement:hover,
+body ::-webkit-scrollbar-button:vertical:decrement:hover,
+* ::-webkit-scrollbar-button:vertical:decrement:hover {
+  background: url("/assets/gui/scrollbar/scroll_up.png") no-repeat center,
+    radial-gradient(circle at 0 0, #fdffff 0, #fdffff00 20%, #fdffff00 100%),
+    linear-gradient(to right, #ddf0fe 0, #ceeafd 69%, #c5e3fc 70%, #c2e2fc 100%);
+}
+
+html ::-webkit-scrollbar-button:vertical:decrement:active,
+body ::-webkit-scrollbar-button:vertical:decrement:active,
+* ::-webkit-scrollbar-button:vertical:decrement:active {
+  background: url("/assets/gui/scrollbar/scroll_up.png") no-repeat center,
+    radial-gradient(circle at 0 0, #6e8ef1 0, #6e8ef100 20%, #6e8ef100 100%),
+    linear-gradient(to right, #7d9df1 0, #93acf2 69%, #9eaef2 70%, #a4b7ed 100%);
+}
+
+html ::-webkit-scrollbar-button:vertical:increment,
+body ::-webkit-scrollbar-button:vertical:increment,
+* ::-webkit-scrollbar-button:vertical:increment {
+  background: url("/assets/gui/scrollbar/scroll_down.png") no-repeat center,
+    radial-gradient(circle at 0 0, #e1eafe 0, #e1eafe00 20%, #e1eafe00 100%),
+    linear-gradient(to right, #c9d8fc 0, #c1d3fb 69%, #b6cefb 70%, #b6cdfb 100%);
+}
+
+html ::-webkit-scrollbar-button:vertical:increment:hover,
+body ::-webkit-scrollbar-button:vertical:increment:hover,
+* ::-webkit-scrollbar-button:vertical:increment:hover {
+  background: url("/assets/gui/scrollbar/scroll_down.png") no-repeat center,
+    radial-gradient(circle at 0 0, #fdffff 0, #fdffff00 20%, #fdffff00 100%),
+    linear-gradient(to right, #ddf0fe 0, #ceeafd 69%, #c5e3fc 70%, #c2e2fc 100%);
+}
+
+html ::-webkit-scrollbar-button:vertical:increment:active,
+body ::-webkit-scrollbar-button:vertical:increment:active,
+* ::-webkit-scrollbar-button:vertical:increment:active {
+  background: url("/assets/gui/scrollbar/scroll_down.png") no-repeat center,
+    radial-gradient(circle at 0 0, #6e8ef1 0, #6e8ef100 20%, #6e8ef100 100%),
+    linear-gradient(to right, #7d9df1 0, #93acf2 69%, #9eaef2 70%, #a4b7ed 100%);
+}
+
+html ::-webkit-scrollbar-button:horizontal:decrement,
+body ::-webkit-scrollbar-button:horizontal:decrement,
+* ::-webkit-scrollbar-button:horizontal:decrement {
+  background: url("/assets/gui/scrollbar/scroll_left.png") no-repeat center,
+    radial-gradient(circle at 0 0, #e1eafe 0, #e1eafe00 20%, #e1eafe00 100%),
+    linear-gradient(to right, #c9d8fc 0, #c1d3fb 69%, #b6cefb 70%, #b6cdfb 100%);
+}
+
+html ::-webkit-scrollbar-button:horizontal:decrement:hover,
+body ::-webkit-scrollbar-button:horizontal:decrement:hover,
+* ::-webkit-scrollbar-button:horizontal:decrement:hover {
+  background: url("/assets/gui/scrollbar/scroll_left.png") no-repeat center,
+    radial-gradient(circle at 0 0, #fdffff 0, #fdffff00 20%, #fdffff00 100%),
+    linear-gradient(to right, #ddf0fe 0, #ceeafd 69%, #c5e3fc 70%, #c2e2fc 100%);
+}
+
+html ::-webkit-scrollbar-button:horizontal:decrement:active,
+body ::-webkit-scrollbar-button:horizontal:decrement:active,
+* ::-webkit-scrollbar-button:horizontal:decrement:active {
+  background: url("/assets/gui/scrollbar/scroll_left.png") no-repeat center,
+    radial-gradient(circle at 0 0, #6e8ef1 0, #6e8ef100 20%, #6e8ef100 100%),
+    linear-gradient(to right, #7d9df1 0, #93acf2 69%, #9eaef2 70%, #a4b7ed 100%);
+}
+
+html ::-webkit-scrollbar-button:horizontal:increment,
+body ::-webkit-scrollbar-button:horizontal:increment,
+* ::-webkit-scrollbar-button:horizontal:increment {
+  background: url("/assets/gui/scrollbar/scroll_right.png") no-repeat center,
+    radial-gradient(circle at 0 0, #e1eafe 0, #e1eafe00 20%, #e1eafe00 100%),
+    linear-gradient(to right, #c9d8fc 0, #c1d3fb 69%, #b6cefb 70%, #b6cdfb 100%);
+}
+
+html ::-webkit-scrollbar-button:horizontal:increment:hover,
+body ::-webkit-scrollbar-button:horizontal:increment:hover,
+* ::-webkit-scrollbar-button:horizontal:increment:hover {
+  background: url("/assets/gui/scrollbar/scroll_right.png") no-repeat center,
+    radial-gradient(circle at 0 0, #fdffff 0, #fdffff00 20%, #fdffff00 100%),
+    linear-gradient(to right, #ddf0fe 0, #ceeafd 69%, #c5e3fc 70%, #c2e2fc 100%);
+}
+
+html ::-webkit-scrollbar-button:horizontal:increment:active,
+body ::-webkit-scrollbar-button:horizontal:increment:active,
+* ::-webkit-scrollbar-button:horizontal:increment:active {
+  background: url("/assets/gui/scrollbar/scroll_right.png") no-repeat center,
+    radial-gradient(circle at 0 0, #6e8ef1 0, #6e8ef100 20%, #6e8ef100 100%),
+    linear-gradient(to right, #7d9df1 0, #93acf2 69%, #9eaef2 70%, #a4b7ed 100%);
+}
+
+html ::-webkit-scrollbar-corner,
+body ::-webkit-scrollbar-corner,
+* ::-webkit-scrollbar-corner {
+  background: #efece0;
+}
+
+/* * {
+  scrollbar-color: #bcd2fe #fefcf8;
+} */

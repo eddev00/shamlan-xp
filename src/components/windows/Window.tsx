@@ -598,12 +598,14 @@ export function Window({ window }: WindowProps) {
               />
             ) : window.program === 'mycomputer' ? (
               <FileExplorer
+                key={`fileexplorer-${window.id}-mycomputer`}
                 rootPath="mycomputer"
                 rootName="Shamlan's Computer"
                 rootIcon={window.icon}
               />
             ) : window.program === 'mydocuments' ? (
               <FileExplorer
+                key={`fileexplorer-${window.id}-mydocuments`}
                 rootPath="mydocuments"
                 rootName="Shamlan's Documents"
                 rootIcon={window.icon}

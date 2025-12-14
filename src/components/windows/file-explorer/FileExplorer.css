@@ -537,13 +537,13 @@ fscontents {
 
 fscontents items {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   align-content: start;
 }
 
 /* Tile View (default) */
 fscontents.tileview items {
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
 }
 
 fscontents.tileview fsicon {
@@ -582,6 +582,7 @@ fscontents.tileview fsicon icon img {
 }
 
 fscontents.tileview fsicon icontitle {
+  font-family: msSansSerif, Tahoma, Arial, sans-serif;
   font-size: 11px;
   color: #222;
   word-break: break-word;
@@ -596,7 +597,7 @@ fscontents.tileview fsicon icontitle {
 
 /* Icon View */
 fscontents.iconview items {
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
 }
 
 fscontents.iconview fsicon {
@@ -611,8 +612,14 @@ fscontents.iconview fsicon {
 }
 
 fscontents.iconview fsicon icon img {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+fscontents.iconview fsicon icontitle {
+  font-family: msSansSerif, Tahoma, Arial, sans-serif;
 }
 
 /* List View */
@@ -643,18 +650,21 @@ fscontents.listview fsicon icon {
 }
 
 fscontents.listview fsicon icon img {
-  width: 16px;
-  height: 16px;
+  width: 48px;
+  height: 48px;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
 }
 
 fscontents.listview fsicon icontitle {
+  font-family: msSansSerif, Tahoma, Arial, sans-serif;
   text-align: left;
   max-width: none;
 }
 
 /* Thumbnail View */
 fscontents.thumbview items {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
 }
 
 fscontents.thumbview fsicon {
@@ -669,8 +679,14 @@ fscontents.thumbview fsicon {
 }
 
 fscontents.thumbview fsicon icon img {
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+fscontents.thumbview fsicon icontitle {
+  font-family: msSansSerif, Tahoma, Arial, sans-serif;
 }
 
 /* Status Bar */

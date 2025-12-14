@@ -105,6 +105,26 @@ const isPositionOccupied = (
   )
 }
 
+// Find the next available position starting from a given index
+const findNextAvailablePosition = (
+  startIndex: number,
+  iconName: string,
+  allPositions: Record<string, IconPosition>,
+  maxIcons: number = 1000
+): IconPosition => {
+  let slotIndex = startIndex
+  let candidate = getDefaultPosition(slotIndex)
+  let attempts = 0
+  
+  while (isPositionOccupied(candidate, iconName, allPositions) && attempts < maxIcons) {
+    slotIndex += 1
+    candidate = getDefaultPosition(slotIndex)
+    attempts += 1
+  }
+  
+  return candidate
+}
+
 type MainScreenProps = {
   onRestart?: () => void
   onLogoff?: () => void
@@ -207,7 +227,8 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       const saved = loadIconPositions()
       const newPositions: Record<string, IconPosition> = { ...prevPositions }
       
-      desktopIconsData.forEach((icon, index) => {
+      // First pass: assign saved positions
+      desktopIconsData.forEach((icon) => {
         // If icon already has a position, keep it
         if (newPositions[icon.name]) {
           return
@@ -217,16 +238,21 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         const savedPos = saved[icon.name]
         if (savedPos) {
           newPositions[icon.name] = savedPos
+        }
+      })
+      
+      // Second pass: find positions for icons without saved positions
+      // Process icons one at a time and assign immediately to avoid collisions
+      desktopIconsData.forEach((icon, index) => {
+        // If icon already has a position (from saved or previous pass), skip
+        if (newPositions[icon.name]) {
           return
         }
         
-        // Otherwise, find the first free grid cell
-        let slotIndex = index
-        let candidate = getDefaultPosition(slotIndex)
-        while (isPositionOccupied(candidate, icon.name, newPositions)) {
-          slotIndex += 1
-          candidate = getDefaultPosition(slotIndex)
-        }
+        // Find the next available position, checking against ALL currently assigned positions
+        const candidate = findNextAvailablePosition(index, icon.name, newPositions)
+        
+        // Assign the found position immediately so subsequent icons see it as occupied
         newPositions[icon.name] = candidate
       })
       
@@ -1307,8 +1333,18 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    // Use both mousedown (capture) and click events to catch all cases
+    // Capture phase ensures we catch events before other handlers stop propagation
+    const timeoutId = setTimeout(() => {
+      document.addEventListener('mousedown', handleClickOutside, true)
+      document.addEventListener('click', handleClickOutside, true)
+    }, 10)
+
+    return () => {
+      clearTimeout(timeoutId)
+      document.removeEventListener('mousedown', handleClickOutside, true)
+      document.removeEventListener('click', handleClickOutside, true)
+    }
   }, [isStartMenuOpen])
 
   // Close volume menu when clicking outside
@@ -1316,16 +1352,36 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     if (!isVolumeMenuOpen) return
 
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node
-      const clickedMenu = volumeMenuRef.current?.contains(target)
-      const clickedIcon = volumeIconRef.current?.contains(target)
+      const target = event.target as Node | null
+      if (!target) return
+
+      // Check if click is inside the volume menu or on the volume icon
+      const menuElement = volumeMenuRef.current
+      const iconElement = volumeIconRef.current
+      
+      if (!menuElement || !iconElement) return
+
+      const clickedMenu = menuElement.contains(target)
+      const clickedIcon = iconElement.contains(target)
+      
+      // Close menu if click is outside both the menu and icon
       if (!clickedMenu && !clickedIcon) {
         setIsVolumeMenuOpen(false)
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    // Use both mousedown (capture) and click events to catch all cases
+    // Capture phase ensures we catch events before other handlers stop propagation
+    const timeoutId = setTimeout(() => {
+      document.addEventListener('mousedown', handleClickOutside, true)
+      document.addEventListener('click', handleClickOutside, true)
+    }, 10)
+
+    return () => {
+      clearTimeout(timeoutId)
+      document.removeEventListener('mousedown', handleClickOutside, true)
+      document.removeEventListener('click', handleClickOutside, true)
+    }
   }, [isVolumeMenuOpen])
 
   // Close taskbar context menu when clicking outside
