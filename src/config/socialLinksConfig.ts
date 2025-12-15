@@ -57,3 +57,4 @@ export function updateSocialLinksConfig(config: SocialLinksConfig): void {
   runtimeConfig = config
 }
 
+

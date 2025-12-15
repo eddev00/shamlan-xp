@@ -77,7 +77,15 @@ export function Window({ window }: WindowProps) {
   const isMSNProgram = window.program === 'about' || window.program === 'messenger' || window.program === 'msn'
   const isMSNOnSmallScreen = isMSNProgram && isSmallScreen
   const isResizable = !isFixedSizeProgram && !isMSNOnSmallScreen
-  const effectiveMinHeight = (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? 640 : (window.program === 'pinball' ? 458 : MIN_HEIGHT)
+  const effectiveMinHeight =
+    window.program === 'about' ||
+    window.program === 'messenger' ||
+    window.program === 'msn' ||
+    window.program === 'mycomputer-properties'
+      ? 640 // 100px taller than default MIN_HEIGHT
+      : window.program === 'pinball'
+      ? 458
+      : MIN_HEIGHT
   const effectiveMinWidth = (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? 850 : MIN_WIDTH
   const [screenDimensions, setScreenDimensions] = useState(() => ({
     width: globalThis.window.innerWidth,

@@ -104,8 +104,19 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     // Define minimum dimensions based on program type
     const MIN_WIDTH = 480
     const MIN_HEIGHT = 540
-    const effectiveMinWidth = (config.program === 'about' || config.program === 'messenger' || config.program === 'msn') ? 850 : MIN_WIDTH
-    const effectiveMinHeight = (config.program === 'about' || config.program === 'messenger' || config.program === 'msn') ? 640 : (config.program === 'pinball' ? 458 : MIN_HEIGHT)
+    const effectiveMinWidth =
+      config.program === 'about' || config.program === 'messenger' || config.program === 'msn'
+        ? 850
+        : MIN_WIDTH
+    const effectiveMinHeight =
+      config.program === 'about' ||
+      config.program === 'messenger' ||
+      config.program === 'msn' ||
+      config.program === 'mycomputer-properties'
+        ? 640 // 100px taller than default MIN_HEIGHT
+        : config.program === 'pinball'
+        ? 458
+        : MIN_HEIGHT
     
     // Calculate responsive min dimensions
     const taskbarHeight = 30

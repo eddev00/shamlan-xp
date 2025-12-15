@@ -1005,7 +1005,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       title: 'System Properties',
       icon: icon.image,
       width: 500,
-      height: 450,
+      height: 550,
       x: 100 + windows.length * 30,
       y: 50 + windows.length * 30,
       minimized: false,
