@@ -413,6 +413,9 @@ body.screen-grayscale-active
 .mobile-device .mobile-bottom-detail {
   display: inline !important;
 }
+.welcome-message{
+  font-style: italic !important;
+}
 .mobile-device #login-screen,
 .mobile-device .login-screen,
 .mobile-device .welcome-message {
@@ -810,6 +813,8 @@ body.screen-grayscale-active
   display: block;
   font-size: 3rem;
   font-style: italic !important;
+  font-family: sans-serif !important;
+  padding-left: 100px !important;
   font-weight: 700;
   letter-spacing: 0.3px;
   margin: 0 auto;
