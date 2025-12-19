@@ -7,6 +7,7 @@
   font-family: Tahoma, Arial, sans-serif;
   font-size: 11px;
   overflow: hidden;
+  position: relative;
 }
 
 /* Navigation Bar */
@@ -117,9 +118,9 @@ appnavigation ul.appmenus .submenu li.submenuholder:after {
   display: inline-block;
   position: absolute;
   font-size: 9px;
-  transform: rotate(-90deg) scaleY(0.6);
   right: 6px;
-  line-height: 21px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg) scaleY(0.6);
 }
 
 appnavigation ul.appmenus .submenu li.submenuholder .submenu {

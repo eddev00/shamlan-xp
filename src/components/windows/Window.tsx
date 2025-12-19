@@ -15,6 +15,7 @@ import { WMP } from './media-player/WMP'
 import { MSN } from './msn/MSN'
 import CMD from './cmd/CMD'
 import { InternetExplorer } from './internet-explorer/InternetExplorer'
+import { XPErrorDialog, type XPErrorDialogPayload } from './XPErrorDialog'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -61,32 +62,34 @@ export function Window({ window }: WindowProps) {
   const getScreenWidth = () => {
     return globalThis.window.innerWidth || globalThis.window.screen?.width || 0
   }
-  // Check for small screen: < 450px for general, < 850px for MSN
+  // Check for small screen: < 450px for general, < 640px for MSN
   const [isSmallScreen, setIsSmallScreen] = useState(() => {
     const width = getScreenWidth()
-    // For MSN programs, check if < 850px
+    // For MSN programs, check if < 640px
     if (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') {
-      return width < 850
+      return width < 640
     }
     return width < 450
   })
   
-  // Only Minesweeper is fixed-size; Pinball window can be resized
-  // MSN on small screens (< 850px) should not be resizable
-  const isFixedSizeProgram = window.program === 'minesweeper'
+  // Only Minesweeper and error dialog are fixed-size; Pinball window can be resized
+  // MSN on small screens (< 640px) should not be resizable
+  const isFixedSizeProgram =
+    window.program === 'minesweeper' || window.program === 'error-dialog'
   const isMSNProgram = window.program === 'about' || window.program === 'messenger' || window.program === 'msn'
   const isMSNOnSmallScreen = isMSNProgram && isSmallScreen
   const isResizable = !isFixedSizeProgram && !isMSNOnSmallScreen
   const effectiveMinHeight =
     window.program === 'about' ||
     window.program === 'messenger' ||
-    window.program === 'msn' ||
-    window.program === 'mycomputer-properties'
+    window.program === 'msn'
+      ? 500 // Match Media Player height
+      : window.program === 'mycomputer-properties'
       ? 640 // 100px taller than default MIN_HEIGHT
       : window.program === 'pinball'
       ? 458
       : MIN_HEIGHT
-  const effectiveMinWidth = (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? 850 : MIN_WIDTH
+  const effectiveMinWidth = (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') ? 640 : MIN_WIDTH
   const [screenDimensions, setScreenDimensions] = useState(() => ({
     width: globalThis.window.innerWidth,
     height: globalThis.window.innerHeight,
@@ -95,9 +98,9 @@ export function Window({ window }: WindowProps) {
   useEffect(() => {
     const handleResize = () => {
       const width = getScreenWidth()
-      // For MSN programs, check if < 850px, otherwise < 450px
+      // For MSN programs, check if < 640px, otherwise < 450px
       if (window.program === 'about' || window.program === 'messenger' || window.program === 'msn') {
-        setIsSmallScreen(width < 850)
+        setIsSmallScreen(width < 640)
       } else {
         setIsSmallScreen(width < 450)
       }
@@ -143,7 +146,7 @@ export function Window({ window }: WindowProps) {
   const taskbarHeight = 30
   const maxAvailableWidth = screenDimensions.width
   const maxAvailableHeight = screenDimensions.height - taskbarHeight
-  // For MSN on small screens (< 850px), remove min width constraint and use full width
+  // For MSN on small screens (< 640px), remove min width constraint and use full width
   const responsiveMinWidth = isMSNOnSmallScreen ? 0 : Math.min(effectiveMinWidth, maxAvailableWidth)
   const responsiveMinHeight = Math.min(effectiveMinHeight, maxAvailableHeight)
 
@@ -467,29 +470,33 @@ export function Window({ window }: WindowProps) {
             </div>
           </div>
           <div className="title-bar-controls">
-            <button
-              className="xp-button"
-              aria-label="Minimize"
-              data-action="minimize"
-              onClick={handleMinimize}
-            />
-            {!isFixedSizeProgram && (
-              <button
-                className="xp-button"
-                aria-label={window.maximized ? 'Restore' : 'Maximize'}
-                data-action="maximize"
-                onClick={handleMaximize}
-                disabled={isSmallScreen && window.maximized}
-                style={{
-                  opacity: isSmallScreen && window.maximized ? 0.5 : 1,
-                  cursor: isSmallScreen && window.maximized ? 'not-allowed' : 'pointer',
-                }}
-              />
+            {window.program !== 'error-dialog' && (
+              <>
+                <button
+                  className="xp-button"
+                  aria-label="Minimize"
+                  data-action="minimize"
+                  onClick={handleMinimize}
+                />
+                {!isFixedSizeProgram && (
+                  <button
+                    className="xp-button"
+                    aria-label={window.maximized ? 'Restore' : 'Maximize'}
+                    data-action="maximize"
+                    onClick={handleMaximize}
+                    disabled={isSmallScreen && window.maximized}
+                    style={{
+                      opacity: isSmallScreen && window.maximized ? 0.5 : 1,
+                      cursor: isSmallScreen && window.maximized ? 'not-allowed' : 'pointer',
+                    }}
+                  />
+                )}
+              </>
             )}
             <button
               className="xp-button"
               aria-label="Close"
-              data-action="close"
+              data-action="Close"
               onClick={handleClose}
             />
           </div>
@@ -563,7 +570,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mediaplayer' ||
                 window.program === 'about' ||
                 window.program === 'messenger' ||
-                window.program === 'msn'
+                window.program === 'msn' ||
+                window.program === 'error-dialog'
                   ? '100%' // Fixed-size games and paint use full height
                   : `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
@@ -582,7 +590,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'mediaplayer' ||
                 window.program === 'about' ||
                 window.program === 'messenger' ||
-                window.program === 'msn'
+                window.program === 'msn' ||
+                window.program === 'error-dialog'
                   ? 'stretch'
                   : 'center',
               justifyContent:
@@ -691,6 +700,17 @@ export function Window({ window }: WindowProps) {
                   </div>
                 </div>
               </>
+            ) : window.program === 'error-dialog' ? (
+              <XPErrorDialog
+                title={
+                  (window.payload as XPErrorDialogPayload | undefined)?.title ?? window.title
+                }
+                message={
+                  (window.payload as XPErrorDialogPayload | undefined)?.message ??
+                  'This feature is not available in this demo.'
+                }
+                onClose={handleClose}
+              />
             ) : window.iframeSrc ? (
               <iframe
                 src={window.iframeSrc}

@@ -570,6 +570,30 @@ export function FileExplorer({
     setActiveSubmenu(null);
   };
 
+  const showDisabledFeatureError = (
+    e: React.MouseEvent,
+    featureLabel: string
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openWindow({
+      program: "error-dialog",
+      title: "Feature not available",
+      icon: "./assets/gui/icons/error-window.png",
+      width: 360,
+      height: 130,
+      x: 200 + windows.length * 20,
+      y: 140 + windows.length * 20,
+      minimized: false,
+      maximized: false,
+      hideFrame: true,
+      payload: {
+        title: "Feature not available",
+        message: `"${featureLabel}" is not available in this demo.`,
+      },
+    });
+  };
+
   const handleSubmenuHover = (submenuId: string) => {
     if (activeMenu) {
       setActiveSubmenu(submenuId);
@@ -1140,16 +1164,32 @@ export function FileExplorer({
                   </li>
                 </ul>
               </li>
-              <li data-action="create-shortcut" className="disabled">
+              <li
+                data-action="create-shortcut"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Create Shortcut")}
+              >
                 <span>Create Shortcut</span>
               </li>
-              <li data-action="delete-selected" className="disabled">
+              <li
+                data-action="delete-selected"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Delete")}
+              >
                 <span>Delete</span>
               </li>
-              <li data-action="rename-selected" className="disabled">
+              <li
+                data-action="rename-selected"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Rename")}
+              >
                 <span>Rename</span>
               </li>
-              <li data-action="properties-selected" className="disabled">
+              <li
+                data-action="properties-selected"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Properties")}
+              >
                 <span>Properties</span>
               </li>
               <li className="divider"></li>
@@ -1161,20 +1201,40 @@ export function FileExplorer({
           <li onClick={(e) => handleMenuClick("edit", e)}>
             Edit
             <ul className={`submenu ${activeMenu === "edit" ? "visible" : ""}`}>
-              <li data-action="undo" className="disabled">
+              <li
+                data-action="undo"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Undo")}
+              >
                 <span>Undo</span>
               </li>
               <li className="divider"></li>
-              <li data-action="cut-selected" className="disabled">
+              <li
+                data-action="cut-selected"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Cut")}
+              >
                 <span>Cut</span>
               </li>
-              <li data-action="copy-selected" className="disabled">
+              <li
+                data-action="copy-selected"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Copy")}
+              >
                 <span>Copy</span>
               </li>
-              <li data-action="paste-clipboard" className="disabled">
+              <li
+                data-action="paste-clipboard"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Paste")}
+              >
                 <span>Paste</span>
               </li>
-              <li data-action="paste-shortcut" className="disabled">
+              <li
+                data-action="paste-shortcut"
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Paste Shortcut")}
+              >
                 <span>Paste Shortcut</span>
               </li>
               <li className="divider"></li>
@@ -1186,7 +1246,10 @@ export function FileExplorer({
           <li onClick={(e) => handleMenuClick("view", e)}>
             View
             <ul className={`submenu ${activeMenu === "view" ? "visible" : ""}`}>
-              <li className="submenuholder disabled">
+              <li
+                className="submenuholder disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Toolbars")}
+              >
                 <span>Toolbars</span>
                 <ul className="submenu">
                   <li className="disabled">
@@ -1200,22 +1263,40 @@ export function FileExplorer({
                   </li>
                 </ul>
               </li>
-              <li className="disabled">
+              <li
+                className="disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Status Bar")}
+              >
                 <span>Status Bar</span>
               </li>
-              <li className="submenuholder disabled">
+              <li
+                className="submenuholder disabled"
+                onClick={(e) => showDisabledFeatureError(e, "Explorer Bar")}
+              >
                 <span>Explorer Bar</span>
                 <ul className="submenu">
-                  <li className="disabled">
+                  <li
+                    className="disabled"
+                    onClick={(e) => showDisabledFeatureError(e, "Search")}
+                  >
                     <span>Search</span>
                   </li>
-                  <li className="disabled">
+                  <li
+                    className="disabled"
+                    onClick={(e) => showDisabledFeatureError(e, "Favorites")}
+                  >
                     <span>Favorites</span>
                   </li>
-                  <li className="disabled">
+                  <li
+                    className="disabled"
+                    onClick={(e) => showDisabledFeatureError(e, "History")}
+                  >
                     <span>History</span>
                   </li>
-                  <li className="disabled">
+                  <li
+                    className="disabled"
+                    onClick={(e) => showDisabledFeatureError(e, "Folders")}
+                  >
                     <span>Folders</span>
                   </li>
                 </ul>
@@ -1250,7 +1331,12 @@ export function FileExplorer({
                 <span>List</span>
               </li>
               <li className="divider"></li>
-              <li className="submenuholder disabled">
+              <li
+                className="submenuholder disabled"
+                onClick={(e) =>
+                  showDisabledFeatureError(e, "Arrange Icons by")
+                }
+              >
                 <span>Arrange Icons by</span>
               </li>
               <li className="divider"></li>
@@ -1270,10 +1356,20 @@ export function FileExplorer({
                 activeMenu === "favorites" ? "visible" : ""
               }`}
             >
-              <li className="disabled">
+              <li
+                className="disabled"
+                onClick={(e) =>
+                  showDisabledFeatureError(e, "Add to Favorites")
+                }
+              >
                 <span>Add to Favorites...</span>
               </li>
-              <li className="disabled">
+              <li
+                className="disabled"
+                onClick={(e) =>
+                  showDisabledFeatureError(e, "Organize Favorites")
+                }
+              >
                 <span>Organize Favorites...</span>
               </li>
             </ul>
@@ -1283,10 +1379,20 @@ export function FileExplorer({
             <ul
               className={`submenu ${activeMenu === "tools" ? "visible" : ""}`}
             >
-              <li className="disabled">
+              <li
+                className="disabled"
+                onClick={(e) =>
+                  showDisabledFeatureError(e, "Map Network Drive")
+                }
+              >
                 <span>Map Network Drive...</span>
               </li>
-              <li className="disabled">
+              <li
+                className="disabled"
+                onClick={(e) =>
+                  showDisabledFeatureError(e, "Disconnect Network Drive")
+                }
+              >
                 <span>Disconnect Network Drive...</span>
               </li>
               <li className="divider"></li>
@@ -1302,7 +1408,12 @@ export function FileExplorer({
                 <span>Help and About Center</span>
               </li>
               <li className="divider"></li>
-              <li className="disabled">
+              <li
+                className="disabled"
+                onClick={(e) =>
+                  showDisabledFeatureError(e, "About Windows Explorer")
+                }
+              >
                 <span>About Windows Explorer</span>
               </li>
             </ul>
@@ -1345,14 +1456,22 @@ export function FileExplorer({
             
           </li>
           <li className="divider"></li>
-          <li className="disabled" title="Search">
+          <li
+            className="disabled"
+            title="Search"
+            onClick={(e) => showDisabledFeatureError(e, "Search")}
+          >
             <img
               src="./assets/gui/icons/Search.png"
               alt="Search"
             />
             Search
           </li>
-          <li className="disabled" title="Folders">
+          <li
+            className="disabled"
+            title="Folders"
+            onClick={(e) => showDisabledFeatureError(e, "Folders")}
+          >
             <img
               src="./assets/gui/icons/Folder View.png"
               alt="Folders"

@@ -1,0 +1,144 @@
+.msn-notification {
+  position: fixed;
+  bottom: 40px; /* Above taskbar (30px height + 10px margin) */
+  right: 20px;
+  z-index: 10000;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+
+.msn-notification-visible {
+  opacity: 1;
+}
+
+.msn-notification-content {
+  /* Add your styles here */
+  background: #d7e4f5;
+  border: 1px solid #8596ca;
+  min-width: 250px;
+  max-width: 300px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  
+}
+
+.msn-notification-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px;
+  margin-top: 4px;
+  background-color: #d7e4f5;
+ 
+}
+
+.msn-notification-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.msn-notification-header-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.msn-notification-header-title {
+  font-family: Verdana, sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  color: #3a3a66;
+}
+
+.msn-notification-close-button {
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  line-height: 0;
+}
+
+.msn-notification-close-button img {
+  height: 12px;
+  width: auto;
+  filter: invert(38%) sepia(12%) saturate(2411%) hue-rotate(182deg) brightness(87%) contrast(83%) drop-shadow(0 1px #446097) drop-shadow(1px 0 #446097);
+}
+
+.msn-notification-close-button:hover {
+  border-color: #aebadf #4f6ba0 #4f6ba0 #aebadf;
+  background: #f2f5fb;
+}
+
+.msn-notification-close-button:active {
+  border-color: #4f6ba0 #aebadf #aebadf #4f6ba0;
+  background: #e0e8f5;
+}
+
+.msn-notification-body {
+  padding: 12px;
+  position: relative;
+  border: 1px solid #8596ca;
+  background: #d7e4f5;
+  margin: 4px;
+  
+}
+
+.msn-notification-body-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.msn-notification-user-image {
+  width: 70px   ;
+  height: 70px;
+  flex-shrink: 0;
+  border: 1px solid #8596ca;
+  border-radius: 8px;
+}
+
+.msn-notification-message {
+  font-family: Verdana, sans-serif;
+  font-size: 12px;
+  
+  color: #3a3a66;
+  flex: 1;
+}
+
+.msn-notification-logo {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 45px;
+  height: auto;
+}
+
+.msn-notification-message-centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.msn-notification-announcer {
+  font-family: Verdana, sans-serif;
+  font-size: 12px;
+  color: #00000069;
+}
+
+.msn-notification-message-text {
+  font-family: Verdana, sans-serif;
+  font-size: 12px;
+  color: #3a3a66;
+  line-height: 1.4;
+}

@@ -101,18 +101,43 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       console.error('Failed to play navigation sound:', error)
     })
 
+    // Special-case the XP-style error dialog so the outer
+    // app window exactly matches the inner xp.css window size.
+    if (config.program === 'error-dialog') {
+      window.setTimeout(() => {
+        const finalZIndex = nextZIndex++
+        const newWindow: WindowState = {
+          ...config,
+          id,
+          zIndex: finalZIndex,
+          // Use the exact size requested by the caller
+          width: config.width,
+          height: config.height,
+          // Never auto-maximize small error dialogs on mobile
+          maximized: false,
+        }
+
+        setFocusedWindowId(id)
+        setWindows((prev) => [...prev, newWindow])
+        setOpeningCount((prev) => Math.max(0, prev - 1))
+      }, 700)
+
+      return id
+    }
+
     // Define minimum dimensions based on program type
     const MIN_WIDTH = 480
     const MIN_HEIGHT = 540
     const effectiveMinWidth =
       config.program === 'about' || config.program === 'messenger' || config.program === 'msn'
-        ? 850
+        ? 640
         : MIN_WIDTH
     const effectiveMinHeight =
       config.program === 'about' ||
       config.program === 'messenger' ||
-      config.program === 'msn' ||
-      config.program === 'mycomputer-properties'
+      config.program === 'msn'
+        ? 500 // Match Media Player height
+        : config.program === 'mycomputer-properties'
         ? 640 // 100px taller than default MIN_HEIGHT
         : config.program === 'pinball'
         ? 458

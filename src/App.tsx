@@ -14,6 +14,7 @@ const WELCOME_DURATION = 2000;
 function App() {
   const [stage, setStage] = useState<Stage>("loading");
   const [mainScreenSession, setMainScreenSession] = useState(0);
+  const [isCRTEffectsEnabled, setIsCRTEffectsEnabled] = useState(true);
 
   // Initialize Sanity config on app mount
   useEffect(() => {
@@ -49,6 +50,10 @@ function App() {
     setMainScreenSession((prev) => prev + 1);
   }, []);
 
+  const handleToggleCRT = useCallback(() => {
+    setIsCRTEffectsEnabled((prev) => !prev);
+  }, []);
+
   const handleRestart = useCallback(() => {
     resetMainScreen();
     setStage("loading");
@@ -78,11 +83,14 @@ function App() {
             key={mainScreenSession}
             onRestart={handleRestart}
             onLogoff={handleLogoff}
+            isVisible={stage === "main"}
+            onToggleCRT={handleToggleCRT}
+            isCRTEffectsEnabled={isCRTEffectsEnabled}
           />
         </div>
 
         {overlayScreen ? <div className="overlay-layer">{overlayScreen}</div> : null}
-        <CRTEffect />
+        <CRTEffect enabled={isCRTEffectsEnabled} />
       </div>
     </WindowProvider>
   );

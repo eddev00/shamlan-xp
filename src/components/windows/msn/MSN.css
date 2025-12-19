@@ -5,7 +5,7 @@
   flex-direction: column;
   border-radius: 16px;
   background: #d7e4f5;
-  border: 1px solid #8596CA;
+  /* border: 1px solid #8596CA; */
   position: relative;
   overflow: visible;
 }
@@ -22,11 +22,11 @@
 
 /* Your MSN Messenger styles will go here */
 .msn-header {
-    height: 82px;
+    height: 57px;
     width: 100%;
     flex-shrink: 0;
     display: grid;
-    grid-template-columns: minmax(0px, 430px) 1fr;
+    grid-template-columns: minmax(0px, 300px) 1fr;
     position: fixed;
   
 
@@ -36,8 +36,8 @@
   flex-direction: row;
   gap: 8px;
   position: absolute;
-  top: 8px;
-  right: 16px;
+  top: 4px;
+  right: 8px;
   align-items: center;
 }
 .header-buttons div {
@@ -62,14 +62,14 @@
 
 }
 .msn-logo img{
-  height: 18px;
+  height: 14px;
   width: auto;
 }
 
 
 .header-buttons img{
   cursor: pointer;
-  height: 12px;
+  height: 10px;
   filter: invert(38%) sepia(12%) saturate(2411%) hue-rotate(182deg) brightness(87%) contrast(83%) drop-shadow(0 1px #446097) drop-shadow(1px 0 #446097);
 }
 
@@ -79,9 +79,9 @@
 }
 .toolbar-main-buttons{
     padding-left: 40px;
-    display: grid;
-    grid-template-columns: 52px 76px 52px 63px 52px;
-    gap: 22px;
+    display: flex;
+
+    gap: 12px;
     align-items: center;
     background: url("/assets/gui/msn/toolbar-background.png") no-repeat;
     background-size: 100% 100%;
@@ -89,30 +89,33 @@
 }
 .static-image-button {
   display: inline-flex;
+  justify-content: space-between;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 100%;
-  opacity: 40%;
+  
+
+  height: 80%;
+ 
 
   
 }
 .static-image-button img{
-  height: 40px;
+  width: 30px;
   object-fit: contain;
 }
 .static-image-button .text {
-  margin-top: 8px;
+  margin-top: auto;
   font-family: Verdana, sans-serif;
-  font-size: 14px;
+  font-size: 9px;
   letter-spacing: -0.25px;
   color: #434C4B;
+
 
 }
 
 .toolbar-logo-area {
   display: grid;
-  grid-template-columns: 85px 81px 53px 1fr 38px;
+  grid-template-columns: 47px 50px 32px 1fr 7px;
   height: 100%;
 }
 
@@ -177,7 +180,7 @@
 
 .msn-body-top-left{
   flex: 1;
-  border: 2px solid #8596CA;
+  border: 1px solid #8596CA;
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
   display: flex;
@@ -185,11 +188,10 @@
 }
 
 .msn-body-top-right{
-  width: 160px;
-  height: 170px;
+  height: fit-content;
   border: 1px solid #8596CA;
   border-radius: 10px;
-  padding: 6px 14px 32px 12px;
+  padding: 3px 8px 20px 8px;
 }
 
 .msn-body-top-right.msn-small{
@@ -199,10 +201,10 @@
 }
 
 .msn-body-top-right img{
-  border: 2px solid #8596CA;
+  border: 1px solid #8596CA;
   border-radius:11px;
-  width: 100%;
-  height: 100%;
+  width: 96px;
+ 
   object-fit: cover;
   display: block;
 }
@@ -219,15 +221,15 @@
 
 .msn-body-top-left-header{
   font-family: Verdana, sans-serif;
-  font-size: 16px;
+  font-size: 10px;
   color: #3A3A66;
-  padding-top: 8px;
+  padding-top: 6px;
   padding-left: 12px;
-  padding-bottom: 10px;
+  padding-bottom: 6px;
   background-color: #EBEFF7;
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
-  border-bottom: 2px solid #8596CA;
+  border-bottom: 1px solid #8596CA;
 
 }
 
@@ -242,7 +244,7 @@
   min-height: 0;
   padding: 12px 20px 17px 12px;
   font-family: Verdana, sans-serif;
-  font-size: 20px;
+  font-size: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -263,12 +265,12 @@
 
 .announcer{
   color: #00000069;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .message{
   color: #3A3A66;
-  font-size: 16px;
+  font-size: 12px;
   padding-left: 12px;
 }
 
@@ -283,7 +285,7 @@
 
 .msn-body-bottom-left{
   flex: 1;
-  border: 2px solid #8596CA;
+  border: 1px solid #8596CA;
   border-bottom-right-radius: 10px;
   border-bottom-left-radius: 10px;
   display: flex;
@@ -296,17 +298,18 @@
 
 .msn-body-bottom-left-header{
   font-family: Verdana, sans-serif;
-  font-size: 14px;
+  font-size: 12px;
   color: white;
-  padding: 4px 8px 4px 8px;
+  height: 26px;
   background-color: #EBEFF7;
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
-  border-bottom: 2px solid #8596CA;
+  border-bottom: 1px solid #8596CA;
   display: flex;
   flex-direction: row;
-  gap: 8px;
+  gap: 2px;
   align-items: center;
+  padding-left: 6px;
 }
 
 .msn-toolbar-button{
@@ -314,10 +317,10 @@
   border: 1px solid transparent;
   cursor: pointer ;
   font-family: Verdana, sans-serif;
-  font-size: 14px;
+  font-size: 12px;
   color: #3A3A66;
   border-radius: 3px;
-  min-width: 16px;
+  min-width: 14px;
   line-height: 0;
   display: flex;
   align-items: center;
@@ -327,8 +330,8 @@
 
 /* first image  */
 .msn-toolbar-button img:first-child{
-  height: 20px;
-  width: auto;
+  height: 16px;
+ 
 }
 
 .msn-toolbar-button:hover,
@@ -362,7 +365,7 @@
   resize: none;
   padding: 12px;
   font-family: Verdana, sans-serif;
-  font-size: 14px;
+  font-size: 12px;
   color: #3A3A66;
   background-color: #FCFCFF;
   box-sizing: border-box;
@@ -375,7 +378,7 @@
   border-color: #8596CA;
   border-radius: 8px;
   font-family: Verdana, sans-serif;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: bold;
   color: #3a3a666e;
   cursor: pointer !important;
@@ -406,22 +409,22 @@
 
 .msn-send-button.msn-send-small{
   padding: 4px 12px;
-  font-size: 14px;
+  font-size: 12px;
   min-width: 60px;
   height: 40px;
 }
 
 /* Smaller text sizes for screens under 850px */
 .msn-small-screen .static-image-button .text {
-  font-size: 14px;
+        font-size: 12px;
 }
 
 .msn-small-screen .msn-body-top-left-header {
-  font-size: 16px;
+  font-size: 12px;
 }
 
 .msn-small-screen .msn-body-top-left-body {
-  font-size: 16px;
+      font-size: 12px;
 }
 
 .msn-small-screen .msn-body-bottom-left-header {
@@ -446,11 +449,11 @@
 }
 
 .msn-body-bottom-right{
-  width: 160px;
-  height: 170px;
+  margin-top: 4px;
+  height: fit-content;
   border: 1px solid #8596CA;
   border-radius: 10px;
-  padding: 6px 14px 32px 12px;
+    padding: 3px 8px 20px 8px;
 }
 
 .msn-body-bottom-right.msn-small{
@@ -460,10 +463,10 @@
 }
 
 .msn-body-bottom-right img{
-  border: 2px solid #8596CA;
+  border: 1px solid #8596CA;
   border-radius:11px;
-  width: 100%;
-  height: 100%;
+  width: 96px;
+  
   object-fit: cover;
   display: block;
 }
@@ -483,7 +486,7 @@
   color: #3A3A66;
   padding: 4px;
   background-color: #FCFCFF;
-  border-top: 2px solid #8596CA;
+  border-top: 1px solid #8596CA;
   border-bottom-right-radius: 10px;
   border-bottom-left-radius: 10px;
   text-align: center;
@@ -502,7 +505,7 @@
   left: 0;
   margin-top: 4px;
   background-color: #FFFFFF;
-  border: 2px solid #8596CA;
+  border: 1px solid #8596CA;
   border-radius: 6px;
   box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
   z-index: 10000;
@@ -544,8 +547,8 @@
   position: absolute;
   top: 4px;
   left: 4px;
-  height: 20px;
-  width: 20px;
+  height: 16px;
+  width: 16px;
   border: 1px solid #8596CA;
   background: radial-gradient(ellipse 100% 100% at 50% 67% -39deg, #F8F8F8 50%, #D5DEF2 67%);
   border-radius: 100px;
@@ -555,10 +558,13 @@
   justify-content: center;
   cursor: pointer;
 }
+.msn-hide img{
+  height: 10px;
+}
 
 .msn-body-bottom-left-bottom{
   background-color: #EBEFF7;
-  border-top: 2px solid #8596CA;
+  border-top: 1px solid #8596CA;
   border-bottom-right-radius: 10px;
   border-bottom-left-radius: 10px;
   height: 26px;

@@ -9,6 +9,11 @@
   max-width: 100vw;
   min-height: 200px;
   min-width: 300px;
+  position: relative;
+}
+.app-window[data-program="error-dialog"] {
+  min-width: 0;
+  min-height: 0;
 }
 .app-window.frame-hidden {
   background-color: transparent !important;
@@ -165,16 +170,22 @@
   background-color: hsla(0, 0%, 100%, 0.25);
   border-radius: 8px 8px 0 0;
   display: none;
-  height: 100%;
-  left: 0;
+  inset: 0;
   pointer-events: none;
   position: absolute;
-  top: 0;
-  width: 100%;
   z-index: 10;
 }
 .app-window:not(.active) .window-inactive-mask {
   display: block;
+}
+.app-window.frame-hidden .window-inactive-mask {
+  display: none;
+}
+.app-window.maximized .window-inactive-mask {
+  border-radius: 0;
+}
+.app-window.frame-hidden.maximized .window-inactive-mask {
+  border-radius: 0;
 }
 .iframe-overlay {
   background-color: transparent;

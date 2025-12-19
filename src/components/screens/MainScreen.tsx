@@ -13,6 +13,7 @@ import { getSocialLinksConfig, initializeSocialLinksConfig } from '../../config/
 import type { NotepadPayload } from '../windows/notepad/Notepad'
 import type { PDFReaderPayload } from '../windows/pdf-reader/PDFReader'
 import { ShutdownModal } from '../ShutdownModal'
+import { MSNNotification } from '../msn/MSNNotification'
 import '../../styles/gui/taskbar.css'
 import '../../styles/gui/startMenu.css'
 import '../../styles/gui/desktop.css'
@@ -129,9 +130,14 @@ const findNextAvailablePosition = (
 type MainScreenProps = {
   onRestart?: () => void
   onLogoff?: () => void
+  isVisible?: boolean
+  onToggleCRT?: () => void
+  isCRTEffectsEnabled?: boolean
 }
 
-function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
+function MainScreen(
+  { onRestart, onLogoff, isVisible = false, onToggleCRT, isCRTEffectsEnabled = true }: MainScreenProps = {}
+) {
   const { windows, openWindow, focusWindow, restoreWindow, minimizeWindow, maximizeWindow, closeWindow, blurAllWindows, getActiveWindow } = useWindows()
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false)
   const [isRecentlyUsedOpen, setIsRecentlyUsedOpen] = useState(false)
@@ -174,6 +180,19 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
     left: 0,
     top: 0,
   })
+
+  const handleCRTIconClick = () => {
+    if (!onToggleCRT) return
+    onToggleCRT()
+  }
+
+  const handleCRTIconKeyDown = (e: KeyboardEvent<HTMLImageElement>) => {
+    if (!onToggleCRT) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onToggleCRT()
+    }
+  }
   
   // Program info mapping for recently used menu
   const programInfo: Record<string, { name: string; icon: string }> = {
@@ -356,6 +375,7 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
   const taskbarProgramsRef = useRef<HTMLDivElement | null>(null)
   const [taskbarIconOnly, setTaskbarIconOnly] = useState(false)
   const [currentTime, setCurrentTime] = useState<string>('')
+  const [showMSNNotification, setShowMSNNotification] = useState(false)
   const desktopIconStyle: CSSProperties = { '--icon-scale': 1 } as CSSProperties
   
   // Track double-tap state for touch devices
@@ -853,13 +873,13 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       })
     } else if (programName === 'about' || programName === 'messenger') {
       // MSN Messenger (Shamlan's Messenger)
-      // Ensure minimum dimensions: width 850px, height 640px
-      const MSN_MIN_WIDTH = 850
-      const MSN_MIN_HEIGHT = 640
+      // Match default window size to Windows Media Player (640x500)
+      const MSN_MIN_WIDTH = 640
+      const MSN_MIN_HEIGHT = 500
       windowConfig = {
         ...windowConfig,
         width: MSN_MIN_WIDTH,
-        height: Math.max(MSN_MIN_HEIGHT, 640), // Ensure at least MSN_MIN_HEIGHT
+        height: Math.max(MSN_MIN_HEIGHT, 500), // Ensure at least MSN_MIN_HEIGHT
         title: "Shamlan's Messenger",
         icon: icon?.image || './assets/gui/msn/messenger.png',
       }
@@ -1585,6 +1605,26 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
       clearInterval(intervalId)
     }
   }, [])
+
+  // Show MSN notification 5 seconds after desktop becomes visible
+  // Only start timer when main screen is actually visible (not during login/welcome screens)
+  useEffect(() => {
+    if (!isVisible) {
+      // Reset notification state when not visible
+      const resetTimer = setTimeout(() => {
+        setShowMSNNotification(false)
+      }, 0)
+      return () => clearTimeout(resetTimer)
+    }
+
+    // Desktop is now visible, wait 5 seconds then show notification
+    const NOTIFICATION_DELAY = 5000
+    const timer = setTimeout(() => {
+      setShowMSNNotification(true)
+    }, NOTIFICATION_DELAY)
+
+    return () => clearTimeout(timer)
+  }, [isVisible])
 
   // Deselect desktop icon and blur windows when clicking outside
   useEffect(() => {
@@ -2806,10 +2846,12 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
                 alt="CRT Toggle"
                 src="./assets/gui/taskbar/crt.webp"
                 className="interactive tray-crt-toggle"
-                aria-label="Toggle CRT effects"
-                data-tooltip="CRT Effects: ON"
+                aria-label={isCRTEffectsEnabled ? 'Turn off CRT effects' : 'Turn on CRT effects'}
+                data-tooltip={isCRTEffectsEnabled ? 'CRT Effects: ON' : 'CRT Effects: OFF'}
                 role="button"
                 tabIndex={0}
+                onClick={handleCRTIconClick}
+                onKeyDown={handleCRTIconKeyDown}
               />
               <img
                 ref={fullscreenIconRef}
@@ -2934,6 +2976,12 @@ function MainScreen({ onRestart, onLogoff }: MainScreenProps = {}) {
         />,
         document.body
       )}
+
+      {/* MSN Notification */}
+      <MSNNotification 
+        show={showMSNNotification} 
+        onClose={() => setShowMSNNotification(false)} 
+      />
     </section>
   )
 }

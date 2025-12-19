@@ -84,9 +84,9 @@ export function MSN({ windowId }: MSNProps) {
 
   const currentWindow = windows.find(w => w.id === windowId);
   const isHidingFrame = currentWindow?.hideFrame || false;
-  const isSmall = screenWidth < 850;
+  const isSmall = screenWidth < 640;
   const isVerySmall = screenWidth < 550;
-  const isExtraSmall = screenWidth < 450;
+  const isExtraSmall = screenWidth < 370;
 
   // Update screen width on resize and adjust window size if small screen
   useEffect(() => {
@@ -94,7 +94,7 @@ export function MSN({ windowId }: MSNProps) {
       const width = window.innerWidth;
       setScreenWidth(width);
       
-      if (width < 850 && currentWindow && !currentWindow.maximized) {
+      if (width < 640 && currentWindow && !currentWindow.maximized) {
         // Force full width on small screens
         updateWindowSize(windowId, width, currentWindow.height);
       }
@@ -102,7 +102,7 @@ export function MSN({ windowId }: MSNProps) {
 
     window.addEventListener('resize', handleResize);
     // Initial check
-    if (screenWidth < 850 && currentWindow && !currentWindow.maximized) {
+    if (screenWidth < 640 && currentWindow && !currentWindow.maximized) {
       updateWindowSize(windowId, screenWidth, currentWindow.height);
     }
     
@@ -151,8 +151,8 @@ export function MSN({ windowId }: MSNProps) {
       const deltaX = e.clientX - resizeStartRef.current.x;
       const deltaY = e.clientY - resizeStartRef.current.y;
       
-      const newWidth = Math.max(850, resizeStartRef.current.width + deltaX);
-      const newHeight = Math.max(640, resizeStartRef.current.height + deltaY);
+      const newWidth = Math.max(640, resizeStartRef.current.width + deltaX);
+      const newHeight = Math.max(500, resizeStartRef.current.height + deltaY);
       
       updateWindowSize(windowId, newWidth, newHeight);
     };
@@ -362,14 +362,25 @@ export function MSN({ windowId }: MSNProps) {
             <div className="text">
               <span>I</span>nvite
             </div>
+            
           </div>
+         
           {!isExtraSmall && (
+            <>
             <div className="static-image-button">
               <img src="/assets/gui/msn/send.png" alt="" />
               <div className="text">
                 Send fi<span>l</span>es
               </div>
+              
             </div>
+             <div className="static-image-button">
+             <img src="/assets/gui/msn/games.png" alt="" />
+             <div className="text">
+               <span>G</span>ames
+             </div>
+           </div>
+           </>
           )}
 
           {!isSmall && (
@@ -386,12 +397,7 @@ export function MSN({ windowId }: MSNProps) {
                   Acti<span>v</span>ities
                 </div>
               </div>
-              <div className="static-image-button">
-                <img src="/assets/gui/msn/games.png" alt="" />
-                <div className="text">
-                  <span>G</span>ames
-                </div>
-              </div>
+            
             </>
           )}
         </div>

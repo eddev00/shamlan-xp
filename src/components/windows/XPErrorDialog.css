@@ -1,0 +1,20 @@
+.xp-error-window {
+  max-width: 360px;
+  min-width: 280px;
+}
+.xp-error-window .window-body{
+  padding: 12px !important;
+  color: #000 !important;
+  font-size: 13px !important;
+  font-family: msPixelTahoma !important;
+}
+.xp-error-window .window-body .field-row{
+  display: flex;
+  align-items: center !important;
+ 
+}
+.xp-error-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}

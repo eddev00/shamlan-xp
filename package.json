@@ -23,7 +23,8 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-draggable": "^4.5.0",
-    "styled-components": "^6.1.15"
+    "styled-components": "^6.1.15",
+    "xp.css": "^0.2.6"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
