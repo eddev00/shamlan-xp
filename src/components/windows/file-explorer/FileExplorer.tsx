@@ -45,7 +45,7 @@ export function FileExplorer({
   const CD_ICON = "./assets/gui/icons/CD-RW.png";
   const NOTEPAD_ICON = "./assets/gui/icons/Notepad.png";
   const WMP_ICON = "./assets/gui/start-menu/mediaPlayer.webp";
-  const { openWindow, windows, minimizeWindow, blurAllWindows, focusWindow, updateWindowProperty } = useWindows();
+  const { openWindow, windows, minimizeWindow, blurAllWindows, focusWindow, updateWindowProperty, closeWindow } = useWindows();
   // Check if screen width is less than 450px - force maximized on small screens
   const [isSmallScreen, setIsSmallScreen] = useState(() => globalThis.window.innerWidth < 450);
   const [currentPath, setCurrentPath] = useState<string[]>(
@@ -76,7 +76,8 @@ export function FileExplorer({
   // State for Sanity files in each folder
   const [sanityFolderItems, setSanityFolderItems] = useState<Record<string, FileSystemItem[]>>({});
 
-  const menuRefs = useRef<Record<string, HTMLUListElement | null>>({});
+  // Navbar / submenu refs
+  const menuBarRef = useRef<HTMLUListElement | null>(null);
   const viewPickerRef = useRef<HTMLDivElement | null>(null);
   
   // Track double-tap state for touch devices
@@ -570,44 +571,25 @@ export function FileExplorer({
     setActiveSubmenu(null);
   };
 
-  const showDisabledFeatureError = (
-    e: React.MouseEvent,
-    featureLabel: string
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    openWindow({
-      program: "error-dialog",
-      title: "Feature not available",
-      icon: "./assets/gui/icons/error-window.png",
-      width: 360,
-      height: 130,
-      x: 200 + windows.length * 20,
-      y: 140 + windows.length * 20,
-      minimized: false,
-      maximized: false,
-      hideFrame: true,
-      payload: {
-        title: "Feature not available",
-        message: `"${featureLabel}" is not available in this demo.`,
-      },
-    });
+  // Find the current window ID for this FileExplorer instance
+  const getCurrentWindowId = (): string | null => {
+    const programType = rootPath === "mycomputer" ? "mycomputer" : "mydocuments";
+    const currentWindow = windows.find(w => w.program === programType);
+    return currentWindow?.id || null;
+  };
+
+  const handleClose = () => {
+    const windowId = getCurrentWindowId();
+    if (windowId) {
+      closeWindow(windowId);
+    }
+    setActiveMenu(null);
+    setActiveSubmenu(null);
   };
 
   const handleSubmenuHover = (submenuId: string) => {
     if (activeMenu) {
       setActiveSubmenu(submenuId);
-    }
-  };
-
-  const handleMenuOptionClick = (action?: string) => {
-    setActiveMenu(null);
-    setActiveSubmenu(null);
-    if (action === "refresh-view") {
-      // Refresh view
-    } else if (action?.startsWith("view:")) {
-      const view = action.split(":")[1] as typeof viewMode;
-      setViewMode(view);
     }
   };
 
@@ -624,6 +606,28 @@ export function FileExplorer({
     // On mobile, if we recently handled this via touch, ignore the click event
     const touchHandledTime = touchHandledRef.current[item.id];
     if (touchHandledTime && Date.now() - touchHandledTime < TOUCH_HANDLED_TIMEOUT) {
+      return;
+    }
+    
+    // Check if trying to open CD drive - show error
+    if (item.id === "cd" && item.type === "drive") {
+      openWindow({
+        program: "error-dialog",
+        title: "E:\\",
+        icon: "./assets/gui/icons/CD-RW.png",
+        width: 320,
+        height: 140,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: false,
+        payload: {
+          title: "E:\\",
+          message: "E:\\ is not accessible.\n\nThe device is not ready.",
+        },
+        alwaysOnTop: true,
+        hideFrame: true,
+      });
       return;
     }
     
@@ -665,6 +669,33 @@ export function FileExplorer({
         // Mark this item as handled via touch to prevent duplicate click events
         // We set this BEFORE calling handleItemDoubleClick so subsequent click events are blocked
         touchHandledRef.current[item.id] = Date.now();
+        // Check if trying to open CD drive - show error
+        if (item.id === "cd" && item.type === "drive") {
+          openWindow({
+            program: "error-dialog",
+            title: "E:\\",
+            icon: "./assets/gui/icons/CD-RW.png",
+            width: 320,
+            height: 140,
+            x: 140 + windows.length * 24,
+            y: 80 + windows.length * 24,
+            minimized: false,
+            maximized: false,
+            payload: {
+              title: "E:\\",
+              message: "E:\\ is not accessible.\n\nThe device is not ready.",
+            },
+            alwaysOnTop: true,
+            hideFrame: true,
+          });
+          // Reset to prevent triple-tap
+          delete lastTapRef.current[item.id];
+          // Clean up the touch handled flag after timeout
+          setTimeout(() => {
+            delete touchHandledRef.current[item.id];
+          }, TOUCH_HANDLED_TIMEOUT);
+          return;
+        }
         // Execute the action (bypass the flag check by calling the logic directly)
         if (item.type === "folder" || item.type === "drive") {
           const newPath = [...currentPath, item.id];
@@ -1111,14 +1142,16 @@ export function FileExplorer({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      // Close any open navbar menu/submenu when clicking outside the menu bar
       if (
         activeMenu &&
-        menuRefs.current[activeMenu] &&
-        !menuRefs.current[activeMenu]?.contains(event.target as Node)
+        menuBarRef.current &&
+        !menuBarRef.current.contains(event.target as Node)
       ) {
         setActiveMenu(null);
         setActiveSubmenu(null);
       }
+      // Close the view picker when clicking outside it
       if (
         showViewPicker &&
         viewPickerRef.current &&
@@ -1135,12 +1168,12 @@ export function FileExplorer({
   return (
     <div className="file-explorer">
       <appnavigation className="rich">
-        <ul className="appmenus">
+        <ul className="appmenus" ref={menuBarRef}>
           <li onClick={(e) => handleMenuClick("file", e)}>
             File
             <ul className={`submenu ${activeMenu === "file" ? "visible" : ""}`}>
               <li
-                className="submenuholder"
+                className="submenuholder disabled"
                 onMouseEnter={() => handleSubmenuHover("new")}
               >
                 <span>New</span>
@@ -1149,17 +1182,17 @@ export function FileExplorer({
                     activeSubmenu === "new" ? "visible" : ""
                   }`}
                 >
-                  <li data-action="new-folder">
+                  <li data-action="new-folder" className="disabled">
                     <span>Folder</span>
                   </li>
-                  <li data-action="new-txt">
+                  <li data-action="new-txt" className="disabled">
                     <span>Text Document</span>
                   </li>
-                  <li data-action="new-bmp">
+                  <li data-action="new-bmp" className="disabled">
                     <span>Bitmap Image</span>
                   </li>
                   <li className="divider"></li>
-                  <li data-action="upload-computer">
+                  <li data-action="upload-computer" className="disabled">
                     <span>Upload from Computer...</span>
                   </li>
                 </ul>
@@ -1167,33 +1200,29 @@ export function FileExplorer({
               <li
                 data-action="create-shortcut"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Create Shortcut")}
               >
                 <span>Create Shortcut</span>
               </li>
               <li
                 data-action="delete-selected"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Delete")}
               >
                 <span>Delete</span>
               </li>
               <li
                 data-action="rename-selected"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Rename")}
               >
                 <span>Rename</span>
               </li>
               <li
                 data-action="properties-selected"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Properties")}
               >
                 <span>Properties</span>
               </li>
               <li className="divider"></li>
-              <li>
+              <li onClick={handleClose}>
                 <span>Close</span>
               </li>
             </ul>
@@ -1204,7 +1233,6 @@ export function FileExplorer({
               <li
                 data-action="undo"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Undo")}
               >
                 <span>Undo</span>
               </li>
@@ -1212,33 +1240,29 @@ export function FileExplorer({
               <li
                 data-action="cut-selected"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Cut")}
               >
                 <span>Cut</span>
               </li>
               <li
                 data-action="copy-selected"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Copy")}
               >
                 <span>Copy</span>
               </li>
               <li
                 data-action="paste-clipboard"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Paste")}
               >
                 <span>Paste</span>
               </li>
               <li
                 data-action="paste-shortcut"
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Paste Shortcut")}
               >
                 <span>Paste Shortcut</span>
               </li>
               <li className="divider"></li>
-              <li data-action="select-all">
+              <li data-action="select-all" className="disabled">
                 <span>Select All</span>
               </li>
             </ul>
@@ -1248,7 +1272,6 @@ export function FileExplorer({
             <ul className={`submenu ${activeMenu === "view" ? "visible" : ""}`}>
               <li
                 className="submenuholder disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Toolbars")}
               >
                 <span>Toolbars</span>
                 <ul className="submenu">
@@ -1265,37 +1288,31 @@ export function FileExplorer({
               </li>
               <li
                 className="disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Status Bar")}
               >
                 <span>Status Bar</span>
               </li>
               <li
                 className="submenuholder disabled"
-                onClick={(e) => showDisabledFeatureError(e, "Explorer Bar")}
               >
                 <span>Explorer Bar</span>
                 <ul className="submenu">
                   <li
                     className="disabled"
-                    onClick={(e) => showDisabledFeatureError(e, "Search")}
                   >
                     <span>Search</span>
                   </li>
                   <li
                     className="disabled"
-                    onClick={(e) => showDisabledFeatureError(e, "Favorites")}
                   >
                     <span>Favorites</span>
                   </li>
                   <li
                     className="disabled"
-                    onClick={(e) => showDisabledFeatureError(e, "History")}
                   >
                     <span>History</span>
                   </li>
                   <li
                     className="disabled"
-                    onClick={(e) => showDisabledFeatureError(e, "Folders")}
                   >
                     <span>Folders</span>
                   </li>
@@ -1304,46 +1321,38 @@ export function FileExplorer({
               <li className="divider"></li>
               <li
                 data-action="view:thumbview"
-                className={rootPath === "mycomputer" ? "disabled" : ""}
-                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:thumbview")}
+                className="disabled"
               >
                 <span>Thumbnails</span>
               </li>
               <li
                 data-action="view:tileview"
-                className={rootPath === "mycomputer" ? "disabled" : ""}
-                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:tileview")}
+                className="disabled"
               >
                 <span>Tiles</span>
               </li>
               <li
                 data-action="view:iconview"
-                className={rootPath === "mycomputer" ? "disabled" : ""}
-                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:iconview")}
+                className="disabled"
               >
                 <span>Icons</span>
               </li>
               <li
                 data-action="view:listview"
-                className={rootPath === "mycomputer" ? "disabled" : ""}
-                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("view:listview")}
+                className="disabled"
               >
                 <span>List</span>
               </li>
               <li className="divider"></li>
               <li
                 className="submenuholder disabled"
-                onClick={(e) =>
-                  showDisabledFeatureError(e, "Arrange Icons by")
-                }
               >
                 <span>Arrange Icons by</span>
               </li>
               <li className="divider"></li>
               <li
                 data-action="refresh-view"
-                className={rootPath === "mycomputer" ? "disabled" : ""}
-                onClick={rootPath === "mycomputer" ? undefined : () => handleMenuOptionClick("refresh-view")}
+                className="disabled"
               >
                 <span>Refresh</span>
               </li>
@@ -1358,17 +1367,11 @@ export function FileExplorer({
             >
               <li
                 className="disabled"
-                onClick={(e) =>
-                  showDisabledFeatureError(e, "Add to Favorites")
-                }
               >
                 <span>Add to Favorites...</span>
               </li>
               <li
                 className="disabled"
-                onClick={(e) =>
-                  showDisabledFeatureError(e, "Organize Favorites")
-                }
               >
                 <span>Organize Favorites...</span>
               </li>
@@ -1381,22 +1384,16 @@ export function FileExplorer({
             >
               <li
                 className="disabled"
-                onClick={(e) =>
-                  showDisabledFeatureError(e, "Map Network Drive")
-                }
               >
                 <span>Map Network Drive...</span>
               </li>
               <li
                 className="disabled"
-                onClick={(e) =>
-                  showDisabledFeatureError(e, "Disconnect Network Drive")
-                }
               >
                 <span>Disconnect Network Drive...</span>
               </li>
               <li className="divider"></li>
-              <li>
+              <li className="disabled">
                 <span>Folder Options...</span>
               </li>
             </ul>
@@ -1404,15 +1401,12 @@ export function FileExplorer({
           <li onClick={(e) => handleMenuClick("help", e)}>
             Help
             <ul className={`submenu ${activeMenu === "help" ? "visible" : ""}`}>
-              <li>
+              <li className="disabled">
                 <span>Help and About Center</span>
               </li>
               <li className="divider"></li>
               <li
                 className="disabled"
-                onClick={(e) =>
-                  showDisabledFeatureError(e, "About Windows Explorer")
-                }
               >
                 <span>About Windows Explorer</span>
               </li>
@@ -1459,7 +1453,6 @@ export function FileExplorer({
           <li
             className="disabled"
             title="Search"
-            onClick={(e) => showDisabledFeatureError(e, "Search")}
           >
             <img
               src="./assets/gui/icons/Search.png"
@@ -1470,7 +1463,6 @@ export function FileExplorer({
           <li
             className="disabled"
             title="Folders"
-            onClick={(e) => showDisabledFeatureError(e, "Folders")}
           >
             <img
               src="./assets/gui/icons/Folder View.png"

@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useWindows } from "../../../contexts/WindowContext";
 import { aiConfig } from "../../../config/aiConfig";
 import { getAiReply, type ChatHistoryItem } from "../../../services/chatAi";
@@ -14,6 +15,8 @@ type Message = {
   sender: 'user' | 'ai';
   content: string;
   timestamp: Date;
+  isNudge?: boolean;
+  isWink?: boolean;
 };
 
 const EMOJI_LIST = [
@@ -44,6 +47,17 @@ const EMOJI_LIST = [
   { name: 'what_face', file: 'what_face.png' },
 ];
 
+// Winks list - each wink has a folder name, display name, preview image, and animation file
+const WINKS_LIST = [
+  { 
+    folder: 'knock', 
+    name: 'Knock knock', 
+    preview: 'knock.jpg',
+    animation: 'Knock knock wink.mov',
+    message: 'You have just sent a Knock knock wink.'
+  },
+];
+
 export function MSN({ windowId }: MSNProps) {
   const { 
     closeWindow, 
@@ -63,30 +77,60 @@ export function MSN({ windowId }: MSNProps) {
   } | null>(null);
   
   const [isEmojiMenuOpen, setIsEmojiMenuOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      sender: 'ai',
-      content: "Hi, I am Shamlan's Ai friend, ask me anything about Shamlan!",
-      timestamp: new Date(),
+  const [isWinksMenuOpen, setIsWinksMenuOpen] = useState(false);
+  const [isPlayingWink, setIsPlayingWink] = useState(false);
+  
+  // Load messages from cache on mount
+  const loadCachedMessages = (): Message[] => {
+    try {
+      const cached = localStorage.getItem('msn-message-history');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        // Convert timestamp strings back to Date objects
+        return parsed.map((msg: Omit<Message, 'timestamp'> & { timestamp: string }) => ({
+          ...msg,
+          timestamp: new Date(msg.timestamp),
+        }));
+      }
+    } catch (error) {
+      console.error('Failed to load cached messages:', error);
     }
-  ]);
+    // Return default message if no cache
+    return [
+      {
+        id: '1',
+        sender: 'ai',
+        content: "Hi, I am Shamlan's Ai friend, ask me anything about Shamlan!",
+        timestamp: new Date(),
+      }
+    ];
+  };
+
+  const [messages, setMessages] = useState<Message[]>(loadCachedMessages);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [remoteAiConfig, setRemoteAiConfig] = useState<RemoteAiConfig | null>(null);
   const [screenWidth, setScreenWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+  const [frameHidden, setFrameHidden] = useState(false);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
+  const winksButtonRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const emojiMenuRef = useRef<HTMLDivElement>(null);
+  const winksMenuRef = useRef<HTMLDivElement>(null);
+  const winkAnimationRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const requestTimestampsRef = useRef<number[]>([]);
 
   const currentWindow = windows.find(w => w.id === windowId);
   const isHidingFrame = currentWindow?.hideFrame || false;
-  const isSmall = screenWidth < 640;
-  const isVerySmall = screenWidth < 550;
-  const isExtraSmall = screenWidth < 370;
+  
+  // Sync frameHidden state with window property
+  useEffect(() => {
+    setFrameHidden(isHidingFrame);
+  }, [isHidingFrame]);
+  const isSmall = screenWidth < 500;
+  const isVerySmall = screenWidth < 460;
+  const isExtraSmall = screenWidth < 390;
 
   // Update screen width on resize and adjust window size if small screen
   useEffect(() => {
@@ -109,6 +153,19 @@ export function MSN({ windowId }: MSNProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, [currentWindow, windowId, updateWindowSize, screenWidth]);
 
+  // Play online.mp3 sound when window appears (after opening animation)
+  useEffect(() => {
+    // Window opening animation is 0.2s, so play sound after animation completes
+    const soundTimer = setTimeout(() => {
+      const audio = new Audio("/assets/sounds/online.mp3");
+      audio.play().catch((error) => {
+        console.error("Failed to play MSN online sound:", error);
+      });
+    }, 250); // 250ms delay to account for 200ms animation + small buffer
+
+    return () => clearTimeout(soundTimer);
+  }, []); // Only play once when component mounts
+
   const handleMinimize = () => {
     minimizeWindow(windowId);
   };
@@ -125,10 +182,6 @@ export function MSN({ windowId }: MSNProps) {
     closeWindow(windowId);
   };
 
-  const handleHideFrame = () => {
-    const newHideState = !isHidingFrame;
-    updateWindowProperty(windowId, 'hideFrame', newHideState);
-  };
 
   const handleResizeStart = (e: React.MouseEvent) => {
     if (!currentWindow || currentWindow.maximized || isSmall) return;
@@ -188,8 +241,101 @@ export function MSN({ windowId }: MSNProps) {
     setIsEmojiMenuOpen(false);
   };
 
-  // Render emoji from text like :regular_smile:
+  const handleWinksButtonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsWinksMenuOpen(!isWinksMenuOpen);
+  };
+
+  const handleWinkClick = (wink: typeof WINKS_LIST[0]) => {
+    setIsWinksMenuOpen(false);
+    
+    // Use setTimeout to ensure menu closes before animation starts
+    setTimeout(() => {
+      // Get the window element and MSN container to calculate center
+      const windowElement = document.getElementById(windowId);
+      if (!windowElement) {
+        return;
+      }
+
+      const msnContainer = windowElement.querySelector('.msn-messenger') as HTMLElement;
+      if (!msnContainer) {
+        return;
+      }
+
+      // Get the bounding rectangle of the MSN container relative to viewport
+      const rect = msnContainer.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      // Get the animation container
+      const animationContainer = winkAnimationRef.current;
+      if (!animationContainer) {
+        return;
+      }
+
+      // Position the animation container at the center of MSN window (using fixed positioning)
+      animationContainer.style.left = `${centerX}px`;
+      animationContainer.style.top = `${centerY}px`;
+      
+      // Now show the animation
+      setIsPlayingWink(true);
+      
+      // Use requestAnimationFrame to ensure DOM is updated
+      requestAnimationFrame(() => {
+        // Load and play the animation
+        const video = animationContainer.querySelector('video') as HTMLVideoElement;
+        if (!video) {
+          setIsPlayingWink(false);
+          return;
+        }
+
+        video.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
+        video.currentTime = 0;
+        video.volume = 1.0; // Ensure volume is set
+        video.load();
+        
+        const handleVideoCanPlay = () => {
+          video.play().catch(err => {
+            console.error('Failed to play wink animation:', err);
+            // If video fails, still send the wink
+            sendWinkMessage(wink);
+            setIsPlayingWink(false);
+          });
+        };
+
+        // When animation ends, send the wink
+        const handleVideoEnd = () => {
+          sendWinkMessage(wink);
+          setIsPlayingWink(false);
+          video.removeEventListener('ended', handleVideoEnd);
+          video.removeEventListener('canplay', handleVideoCanPlay);
+        };
+
+        video.addEventListener('canplay', handleVideoCanPlay);
+        video.addEventListener('ended', handleVideoEnd);
+      });
+    }, 100);
+  };
+
+  const sendWinkMessage = (wink: typeof WINKS_LIST[0]) => {
+    // Send wink image and message together in one message
+    const winkMessage: Message = {
+      id: Date.now().toString(),
+      sender: 'user',
+      content: `<img src="/assets/gui/msn/winks/${wink.folder}/${wink.preview}" alt="${wink.name}" style="max-width: 200px; max-height: 200px; display: block; margin-bottom: 8px;" /><div>${wink.message}</div>`,
+      timestamp: new Date(),
+      isWink: true,
+    };
+    setMessages(prev => [...prev, winkMessage]);
+  };
+
+  // Render emoji from text like :regular_smile: and HTML content
   const renderMessageContent = (content: string) => {
+    // Check if content contains HTML (like img tags)
+    if (content.includes('<img')) {
+      return <div dangerouslySetInnerHTML={{ __html: content }} />;
+    }
+    
     const parts = content.split(/(:[a-zA-Z0-9_]+:)/g);
     return parts.map((part, index) => {
       if (part.startsWith(':') && part.endsWith(':')) {
@@ -223,7 +369,13 @@ export function MSN({ windowId }: MSNProps) {
     if (!messageText || isLoading) return;
 
     if (aiConfig.maxMessageLength && messageText.length > aiConfig.maxMessageLength) {
-      setError(`Message too long. Max ${aiConfig.maxMessageLength} characters.`);
+      const errorMessage: Message = {
+        id: Date.now().toString(),
+        sender: 'ai',
+        content: `Message too long. Max ${aiConfig.maxMessageLength} characters.`,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, errorMessage]);
       return;
     }
 
@@ -234,13 +386,18 @@ export function MSN({ windowId }: MSNProps) {
         (ts) => now - ts < 60_000
       );
       if (requestTimestampsRef.current.length >= aiConfig.maxRequestsPerMinute) {
-        setError(`Rate limited. Try again in a moment.`);
+        const errorMessage: Message = {
+          id: Date.now().toString(),
+          sender: 'ai',
+          content: `Rate limited. Try again in a moment.`,
+          timestamp: new Date(),
+        };
+        setMessages(prev => [...prev, errorMessage]);
         return;
       }
       requestTimestampsRef.current.push(now);
     }
 
-    setError(null);
 
     // Clear input
     textareaRef.current.value = '';
@@ -273,8 +430,14 @@ export function MSN({ windowId }: MSNProps) {
       setMessages(prev => [...prev, aiMessage]);
     } catch (error) {
       console.error('Error sending message:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to reach the AI service.';
-      setError(errorMessage);
+      const errorMessageText = error instanceof Error ? error.message : 'Failed to reach the AI service.';
+      const errorMessage: Message = {
+        id: Date.now().toString(),
+        sender: 'ai',
+        content: errorMessageText,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
@@ -286,6 +449,20 @@ export function MSN({ windowId }: MSNProps) {
       handleSendMessage();
     }
   };
+
+  // Cache messages to localStorage whenever messages change
+  useEffect(() => {
+    try {
+      // Convert Date objects to ISO strings for storage
+      const messagesToCache = messages.map(msg => ({
+        ...msg,
+        timestamp: msg.timestamp.toISOString(),
+      }));
+      localStorage.setItem('msn-message-history', JSON.stringify(messagesToCache));
+    } catch (error) {
+      console.error('Failed to cache messages:', error);
+    }
+  }, [messages]);
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
@@ -316,6 +493,27 @@ export function MSN({ windowId }: MSNProps) {
     };
   }, [isEmojiMenuOpen]);
 
+  // Close winks menu when clicking outside
+  useEffect(() => {
+    if (!isWinksMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        winksMenuRef.current &&
+        !winksMenuRef.current.contains(event.target as Node) &&
+        winksButtonRef.current &&
+        !winksButtonRef.current.contains(event.target as Node)
+      ) {
+        setIsWinksMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isWinksMenuOpen]);
+
   // Fetch AI config from Sanity (singleton) and fall back to local config if missing
   useEffect(() => {
     let mounted = true;
@@ -332,22 +530,66 @@ export function MSN({ windowId }: MSNProps) {
   }, []);
 
   return (
-    <div className={`msn-messenger ${isSmall ? 'msn-small-screen' : ''}`}>
-      {/* Your MSN Messenger content will go here */}
-      {/* Header */}
+    <>
+      {/* Wink animation overlay - rendered via portal to avoid clipping */}
+      {typeof document !== 'undefined' && createPortal(
+        <div 
+          className={`msn-wink-animation-container ${isPlayingWink ? 'msn-wink-playing' : ''}`} 
+          ref={winkAnimationRef}
+        >
+          <video 
+            className="msn-wink-animation"
+            autoPlay
+            playsInline
+          />
+        </div>,
+        document.body
+      )}
+      <div className={`msn-messenger ${isSmall ? 'msn-small-screen' : ''}`}>
+        {/* Your MSN Messenger content will go here */}
+        {/* Header */}
       <div className="msn-header">
-        <div className="msn-hide" onClick={handleHideFrame}>
-          <img src="/assets/gui/msn/arrows.png" alt="" />
-        </div>
+        <fnbutton 
+          id="toggleUIFrame" 
+          className={frameHidden ? 'active' : ''} 
+          title="Show/Hide Menu Bar and Frame"
+          onClick={() => {
+            const newFrameHidden = !frameHidden;
+            setFrameHidden(newFrameHidden);
+            // Update window property to hide/show title bar and resizers
+            updateWindowProperty(windowId, 'hideFrame', newFrameHidden);
+          }}
+        ></fnbutton>
         {isHidingFrame && (
           <div className="header-buttons">
-            <div className="minimize-button" onClick={handleMinimize}>
+            <div 
+              className="minimize-button" 
+              onClick={handleMinimize}
+              onTouchStart={(e) => {
+                e.preventDefault();
+                handleMinimize();
+              }}
+            >
               <img src="/assets/gui/msn/minimize.png" alt="" />
             </div>
-            <div className="maximize-button" onClick={handleMaximize}>
+            <div 
+              className="maximize-button" 
+              onClick={handleMaximize}
+              onTouchStart={(e) => {
+                e.preventDefault();
+                handleMaximize();
+              }}
+            >
               <img src="/assets/gui/msn/maximize.png" alt="" />
             </div>
-            <div className="close-button" onClick={handleClose}>
+            <div 
+              className="close-button" 
+              onClick={handleClose}
+              onTouchStart={(e) => {
+                e.preventDefault();
+                handleClose();
+              }}
+            >
               <img src="/assets/gui/msn/close.png" alt="" />
             </div>
             {/* msn logo */}
@@ -364,8 +606,14 @@ export function MSN({ windowId }: MSNProps) {
             </div>
             
           </div>
-         
-          {!isExtraSmall && (
+          <div className="static-image-button">
+                <img src="/assets/gui/msn/activities.png" alt="" />
+                <div className="text">
+                  Acti<span>v</span>ities
+                </div>
+              </div>
+              
+          {!isVerySmall && (
             <>
             <div className="static-image-button">
               <img src="/assets/gui/msn/send.png" alt="" />
@@ -374,13 +622,19 @@ export function MSN({ windowId }: MSNProps) {
               </div>
               
             </div>
-             <div className="static-image-button">
+            
+           
+           </>
+          )}
+          {!isExtraSmall && (
+            <>
+            <div className="static-image-button">
              <img src="/assets/gui/msn/games.png" alt="" />
              <div className="text">
                <span>G</span>ames
              </div>
            </div>
-           </>
+            </>
           )}
 
           {!isSmall && (
@@ -391,12 +645,7 @@ export function MSN({ windowId }: MSNProps) {
                   Voi<span>c</span>e
                 </div>
               </div>
-              <div className="static-image-button">
-                <img src="/assets/gui/msn/activities.png" alt="" />
-                <div className="text">
-                  Acti<span>v</span>ities
-                </div>
-              </div>
+              
             
             </>
           )}
@@ -419,12 +668,24 @@ export function MSN({ windowId }: MSNProps) {
             <div className="msn-body-top-left-body" ref={messagesContainerRef}>
               {messages.map((message) => (
                 <div key={message.id} className={message.sender === 'user' ? 'user' : 'sender'}>
-                  <div className="announcer">
-                    {message.sender === 'user' ? 'You Say:' : 'Shamlan Ai Friend Says:'}
-                  </div>
-                  <div className="message">
-                    {renderMessageContent(message.content)}
-                  </div>
+                  {message.isNudge ? (
+                    <div className="announcer msn-nudge-message">
+                      {message.content}
+                    </div>
+                  ) : message.isWink ? (
+                    <div className="message">
+                      {renderMessageContent(message.content)}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="announcer">
+                        {message.sender === 'user' ? 'You Say:' : 'Shamlan Ai Friend Says:'}
+                      </div>
+                      <div className="message">
+                        {renderMessageContent(message.content)}
+                      </div>
+                    </>
+                  )}
                 </div>
               ))}
               {isLoading && (
@@ -462,9 +723,10 @@ export function MSN({ windowId }: MSNProps) {
               </button>
               {isEmojiMenuOpen && (
                 <div className="msn-emoji-menu" ref={emojiMenuRef}>
+                  <div className="msn-emoji-menu-title">My Emoticons</div>
                   <div className="msn-emoji-grid">
                     {EMOJI_LIST.map((emoji) => (
-                      <button
+                      <div
                         key={emoji.name}
                         className="msn-emoji-item"
                         onClick={() => handleEmojiClick(emoji.file)}
@@ -474,23 +736,97 @@ export function MSN({ windowId }: MSNProps) {
                           src={`/assets/gui/msn/imojis/${emoji.file}`} 
                           alt={emoji.name}
                         />
-                      </button>
+                      </div>
                     ))}
                   </div>
                 </div>
               )}
-              <button className="msn-toolbar-button">
-              <img src="/assets/gui/msn/message-menu/wink_smile.png" alt="" />
-              {!isSmall && "Winks"}
-              <img src="/assets/gui/msn/message-menu/arrow_down.png" alt="" />
+              <button 
+                className={`msn-toolbar-button ${isWinksMenuOpen ? 'active' : ''}`}
+                ref={winksButtonRef}
+                onClick={handleWinksButtonClick}
+              >
+                <img src="/assets/gui/msn/message-menu/wink_smile.png" alt="" />
+                {!isSmall && "Winks"}
+                <img src="/assets/gui/msn/message-menu/arrow_down.png" alt="" />
               </button>
+              {isWinksMenuOpen && (
+                <div className="msn-winks-menu" ref={winksMenuRef}>
+                  <div className="msn-emoji-menu-title">Winks</div>
+                  <div className="msn-winks-grid">
+                    {WINKS_LIST.map((wink) => (
+                      <div
+                        key={wink.folder}
+                        className="msn-wink-item"
+                        onClick={() => handleWinkClick(wink)}
+                        title={wink.name}
+                      >
+                        <img 
+                          src={`/assets/gui/msn/winks/${wink.folder}/${wink.preview}`} 
+                          alt={wink.name}
+                        />
+                        <div className="msn-wink-name">{wink.name}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             
               <button className="msn-toolbar-button" style={{opacity: 0.3}}>
               <img src="/assets/gui/msn/message-menu/image 19.png" alt="" />
               {!isSmall && "Backgrounds"}
               <img src="/assets/gui/msn/message-menu/arrow_down.png" alt="" />
               </button>
-              <button className="msn-toolbar-button" title="Underline">
+              <button 
+                className="msn-toolbar-button" 
+                title="Underline"
+                onClick={() => {
+                  // Play nudge sound
+                  const audio = new Audio("/assets/sounds/nudge.mp3");
+                  audio.play().catch((error) => {
+                    console.error("Failed to play nudge sound:", error);
+                  });
+                  
+                  // Send nudge message to chat
+                  const nudgeMessage: Message = {
+                    id: Date.now().toString(),
+                    sender: 'user',
+                    content: 'You have just sent a nudge.',
+                    timestamp: new Date(),
+                    isNudge: true,
+                  };
+                  setMessages(prev => [...prev, nudgeMessage]);
+                  
+                  const windowElement = document.getElementById(windowId);
+                  if (windowElement) {
+                    // Get current position from react-draggable's transform
+                    const style = window.getComputedStyle(windowElement);
+                    const matrix = style.transform;
+                    
+                    // Parse the transform matrix to get x, y
+                    let x = 0, y = 0;
+                    if (matrix && matrix !== 'none') {
+                      const matrixValues = matrix.match(/matrix.*\((.+)\)/);
+                      if (matrixValues) {
+                        const values = matrixValues[1].split(', ');
+                        x = parseFloat(values[4]) || 0;
+                        y = parseFloat(values[5]) || 0;
+                      }
+                    }
+                    
+                    // Apply shake animation using left/top instead of transform
+                    windowElement.classList.add('msn-window-nudge');
+                    windowElement.style.setProperty('--nudge-start-x', `${x}px`);
+                    windowElement.style.setProperty('--nudge-start-y', `${y}px`);
+                    
+                    setTimeout(() => {
+                      windowElement.classList.remove('msn-window-nudge');
+                      windowElement.style.removeProperty('--nudge-start-x');
+                      windowElement.style.removeProperty('--nudge-start-y');
+                    }, 1500);
+                  }
+                }}
+              >
                 <img src="/assets/gui/msn/message-menu/dizzy.png" alt="" />
               </button>
             </div>
@@ -510,11 +846,6 @@ export function MSN({ windowId }: MSNProps) {
                 {isLoading ? 'Sending...' : 'Send'}
               </button>
             </div>
-            {error && (
-              <div className="msn-error-banner">
-                {error}
-              </div>
-            )}
             <div className="msn-body-bottom-left-bottom" />
 
 
@@ -537,6 +868,7 @@ export function MSN({ windowId }: MSNProps) {
           onMouseDown={handleResizeStart}
         />
       )}
-    </div>
+      </div>
+    </>
   );
 }

@@ -197,9 +197,7 @@ export function PropertiesWindowContent({ iconLabel, onClose }: PropertiesWindow
           <button className="winbutton properties-button" onClick={onClose}>
             <span className="btnopt">Cancel</span>
           </button>
-          <button className="winbutton properties-button disabled">
-            <span className="btnopt">Apply</span>
-          </button>
+       
         </div>
       </div>
     </div>

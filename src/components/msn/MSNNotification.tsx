@@ -1,23 +1,55 @@
 import { useEffect, useState, useRef } from 'react'
 import './MSNNotification.css'
+import type { WindowState } from '../../contexts/WindowContext'
 
 type MSNNotificationProps = {
   show: boolean
   onClose?: () => void
+  windows?: WindowState[]
+  onOpenMSN?: () => void
 }
 
 type NotificationStage = 'first' | 'second' | 'none'
 
-export function MSNNotification({ show, onClose }: MSNNotificationProps) {
+export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNNotificationProps) {
   const [stage, setStage] = useState<NotificationStage>('none')
   const [visible, setVisible] = useState(false)
   const timersRef = useRef<number[]>([])
   const onCloseRef = useRef(onClose)
+  const onOpenMSNRef = useRef(onOpenMSN)
   
-  // Keep onClose ref up to date
+  // Keep refs up to date
   useEffect(() => {
     onCloseRef.current = onClose
-  }, [onClose])
+    onOpenMSNRef.current = onOpenMSN
+  }, [onClose, onOpenMSN])
+
+  // Check if MSN window is open
+  const isMSNOpen = useRef(() => {
+    return windows.some(w => (w.program === 'msn' || w.program === 'messenger' || w.program === 'about') && !w.minimized)
+  })
+  
+  // Update the function reference when windows change
+  useEffect(() => {
+    isMSNOpen.current = () => {
+      return windows.some(w => (w.program === 'msn' || w.program === 'messenger' || w.program === 'about') && !w.minimized)
+    }
+  }, [windows])
+
+  // Cancel notifications if MSN window opens while notifications are showing
+  useEffect(() => {
+    if (show && isMSNOpen.current()) {
+      // Clear all timers
+      timersRef.current.forEach(timer => clearTimeout(timer))
+      timersRef.current = []
+      // Use setTimeout to avoid calling setState synchronously in effect
+      setTimeout(() => {
+        setVisible(false)
+        setStage('none')
+        onCloseRef.current?.()
+      }, 0)
+    }
+  }, [windows, show])
 
   useEffect(() => {
     // Clear all previous timers
@@ -37,6 +69,12 @@ export function MSNNotification({ show, onClose }: MSNNotificationProps) {
       }
     }
 
+    // Check if MSN is already open - if so, don't show notifications
+    if (isMSNOpen.current()) {
+      onCloseRef.current?.()
+      return
+    }
+
     // When show becomes true, always start from the beginning
     // First, ensure we're in the initial state
     const initTimer = setTimeout(() => {
@@ -47,9 +85,15 @@ export function MSNNotification({ show, onClose }: MSNNotificationProps) {
     
     // Small delay before showing to trigger animation
     const showTimer = setTimeout(() => {
+      // Check again if MSN was opened during the delay
+      if (isMSNOpen.current()) {
+        onCloseRef.current?.()
+        return
+      }
+
       setVisible(true)
-      // Play balloon sound when first notification appears
-      const audio = new Audio("/assets/sounds/Windows XP Balloon Sound.mp3")
+      // Play new-alert sound when first notification appears
+      const audio = new Audio("/assets/sounds/new-alert.mp3")
       audio.play().catch((error) => {
         console.error("Failed to play notification sound:", error)
       })
@@ -57,16 +101,38 @@ export function MSNNotification({ show, onClose }: MSNNotificationProps) {
       // After first notification becomes visible, wait 5 seconds, then fade out
         const FIRST_NOTIFICATION_DURATION = 5000 // 5 seconds
         const timer2 = setTimeout(() => {
+          // Check if MSN was opened during first notification
+          if (isMSNOpen.current()) {
+            setVisible(false)
+            const closeTimer = setTimeout(() => {
+              onCloseRef.current?.()
+            }, 300)
+            timersRef.current.push(closeTimer)
+            return
+          }
+
           setVisible(false)
           // Wait for fade out animation (300ms) + 5 seconds gap, then show second
           const FADE_OUT_DURATION = 300 // Match CSS transition duration
           const GAP_BETWEEN_NOTIFICATIONS = 5000 // 5 seconds after first disappears
           const timer2a = setTimeout(() => {
+            // Check if MSN was opened during gap
+            if (isMSNOpen.current()) {
+              onCloseRef.current?.()
+              return
+            }
+
             setStage('second')
             const timer2b = setTimeout(() => {
+              // Check again before showing second notification
+              if (isMSNOpen.current()) {
+                onCloseRef.current?.()
+                return
+              }
+
               setVisible(true)
-              // Play balloon sound when second notification appears
-              const audio = new Audio("/assets/sounds/Windows XP Balloon Sound.mp3")
+              // Play type sound when second notification appears
+              const audio = new Audio("/assets/sounds/type.mp3")
               audio.play().catch((error) => {
                 console.error("Failed to play notification sound:", error)
               })
@@ -93,7 +159,7 @@ export function MSNNotification({ show, onClose }: MSNNotificationProps) {
       timersRef.current.forEach(timer => clearTimeout(timer))
       timersRef.current = []
     }
-  }, [show])
+  }, [show, windows])
 
   if (!show || stage === 'none') return null
 
@@ -102,10 +168,37 @@ export function MSNNotification({ show, onClose }: MSNNotificationProps) {
     onClose?.()
   }
 
+  const handleNotificationClick = (e: React.MouseEvent) => {
+    // Don't handle click if clicking on the close button
+    const target = e.target as HTMLElement
+    if (target.closest('.msn-notification-close-button')) {
+      return
+    }
+    
+    e.preventDefault()
+    e.stopPropagation()
+    // Clear all timers to stop notifications
+    timersRef.current.forEach(timer => clearTimeout(timer))
+    timersRef.current = []
+    setVisible(false)
+    setStage('none')
+    onClose?.()
+    // Open MSN window
+    if (onOpenMSNRef.current) {
+      onOpenMSNRef.current()
+    } else {
+      console.warn('onOpenMSN is not defined')
+    }
+  }
+
   const isSecondStage = stage === 'second'
 
   return (
-    <div className={`msn-notification ${visible ? 'msn-notification-visible' : ''}`}>
+    <div 
+      className={`msn-notification ${visible ? 'msn-notification-visible' : ''}`}
+      onClick={handleNotificationClick}
+      style={{ cursor: 'pointer' }}
+    >
       <div className="msn-notification-content">
         <div className="msn-notification-header">
           <div className="msn-notification-header-left">
@@ -116,13 +209,13 @@ export function MSNNotification({ show, onClose }: MSNNotificationProps) {
             />
             <span className="msn-notification-header-title">MSN messenger</span>
           </div>
-          <button 
+          <div 
             className="msn-notification-close-button"
             onClick={handleClose}
             aria-label="Close notification"
           >
-            <img src="/assets/gui/msn/close.png" alt="Close" />
-          </button>
+            <img src="/assets/gui/msn/notif_close.svg" alt="Close" />
+          </div>
         </div>
         <div className="msn-notification-body">
           {!isSecondStage ? (

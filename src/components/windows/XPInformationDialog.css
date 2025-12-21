@@ -1,0 +1,22 @@
+.xp-information-window {
+  max-width: 360px;
+  min-width: 280px;
+}
+.xp-information-window .window-body{
+  padding: 12px !important;
+  color: #000 !important;
+  font-size: 13px !important;
+  font-family: msPixelTahoma !important;
+}
+.xp-information-window .window-body .field-row{
+  display: flex;
+  align-items: center !important;
+ 
+}
+.xp-information-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+

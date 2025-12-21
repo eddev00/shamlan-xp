@@ -10,6 +10,7 @@
   overflow: visible;
 }
 
+
 .msn-right-bottom-corner {
   position: absolute;
   bottom: 0;
@@ -22,21 +23,24 @@
 
 /* Your MSN Messenger styles will go here */
 .msn-header {
-    height: 57px;
+    height: 66px;
     width: 100%;
     flex-shrink: 0;
     display: grid;
     grid-template-columns: minmax(0px, 300px) 1fr;
     position: fixed;
+    
+    overflow: hidden;
+    border-top-right-radius: 16px;
   
 
 }
 .header-buttons{
   display: flex;
   flex-direction: row;
-  gap: 8px;
+  gap: 1px;
   position: absolute;
-  top: 4px;
+  top: 5px;
   right: 8px;
   align-items: center;
 }
@@ -50,10 +54,15 @@
   border-radius: 4px;
 }
 
+.header-buttons .minimize-button{
+  margin-bottom: 2px;
+}
+
+
 .msn-logo{
   position: absolute;
   top: 5px;
-  right: 120px;
+  right: 70px;
   line-height: 0;
   
 }
@@ -62,7 +71,7 @@
 
 }
 .msn-logo img{
-  height: 14px;
+  height: 16px;
   width: auto;
 }
 
@@ -78,7 +87,7 @@
   background: #f2f5fb;
 }
 .toolbar-main-buttons{
-    padding-left: 40px;
+    padding-left: 30px;
     display: flex;
 
     gap: 12px;
@@ -94,19 +103,22 @@
   align-items: center;
   
 
-  height: 80%;
+  height: 75%;
+  margin-bottom: 5px;
+  margin-top: 5px;
+
  
 
   
 }
 .static-image-button img{
-  width: 30px;
+  width: 34px;
   object-fit: contain;
 }
 .static-image-button .text {
   margin-top: auto;
   font-family: Verdana, sans-serif;
-  font-size: 9px;
+  font-size: 11px ;
   letter-spacing: -0.25px;
   color: #434C4B;
 
@@ -115,7 +127,7 @@
 
 .toolbar-logo-area {
   display: grid;
-  grid-template-columns: 47px 50px 32px 1fr 7px;
+  grid-template-columns: 47px 61px 33px minmax(50px, 1fr) 14px;
   height: 100%;
 }
 
@@ -143,13 +155,15 @@
 .toolbar-logo-area .corner {
   background: url("/assets/gui/msn/small-toolbar-end-corner-background.png") no-repeat;
   background-size: auto 100%;
-  border-top-right-radius: 10px;
+  
+  
   
 }
 
 .toolbar-logo-area .end {
   background: url("/assets/gui/msn/small-toolbar-end-background.png") repeat-x;
   background-size: auto 100%;
+  min-width: 50px;
 }
 
 .msn-body{
@@ -163,7 +177,7 @@
   border-bottom-right-radius: 10px;
   border-bottom-left-radius: 10px;
   margin: 4px;
-  padding-top: 90px;
+  padding-top: 75px;
   overflow: visible;
 }
 
@@ -172,19 +186,21 @@
   flex: 1;
   display: flex;
   flex-direction: row;
-  gap:16px;
+  gap:10px;
   min-height: 0;
-  padding-left: 15px;
-  padding-right: 29px;
-}
+  padding-left: 10px;
+  padding-right: 20px;
+} 
 
 .msn-body-top-left{
   flex: 1;
+  min-width: 0;
   border: 1px solid #8596CA;
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .msn-body-top-right{
@@ -203,7 +219,7 @@
 .msn-body-top-right img{
   border: 1px solid #8596CA;
   border-radius:11px;
-  width: 96px;
+  height: 115px;
  
   object-fit: cover;
   display: block;
@@ -223,9 +239,12 @@
   font-family: Verdana, sans-serif;
   font-size: 10px;
   color: #3A3A66;
-  padding-top: 6px;
+  height: 28px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
   padding-left: 12px;
-  padding-bottom: 6px;
+  
   background-color: #EBEFF7;
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
@@ -242,45 +261,106 @@
   background-color: #FCFCFF;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   padding: 12px 20px 17px 12px;
   font-family: Verdana, sans-serif;
   font-size: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap:4px;
+  
   overflow-y: auto;
+  overflow-x: hidden;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
 }
 
 .sender{
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  position: relative;
 }
 
-.user{
+.sender::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 50px;
+  height: 1px;
+  border-top: 1px dashed #aaaaaa;
+  background: none;
+}
+
+.sender:last-child::after,
+.user:last-child::after {
+  display: none;
+}
+
+.msn-body-top-left-body .user{
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  position: relative;
+}
+
+.msn-body-top-left-body .user::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 50px;
+  height: 1px;
+  border-top: 1px dashed #aaaaaa;
+  background: none;
 }
 
 .announcer{
   color: #00000069;
   font-size: 12px;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.announcer.msn-nudge-message {
+  color: #3A3A66;
 }
 
 .message{
   color: #3A3A66;
   font-size: 12px;
   padding-left: 12px;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .msn-body-bottom{
   width: 100%;
   display: flex;
   flex-direction: row;
-  gap:16px;
-  padding-left: 15px;
-  padding-right: 29px;
+  gap:10px;
+  padding-left: 10px;
+  padding-right: 20px;
+  margin-top: 8px;
 }
 
 .msn-body-bottom-left{
@@ -290,10 +370,10 @@
   border-bottom-left-radius: 10px;
   display: flex;
   flex-direction: column;
-  margin-top: 14px;
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
   overflow: visible;
+  height: 140px;
 }
 
 .msn-body-bottom-left-header{
@@ -301,15 +381,19 @@
   font-size: 12px;
   color: white;
   height: 26px;
-  background-color: #EBEFF7;
+  background: linear-gradient(to bottom, #D8E2F7 0%, #F8F8F8 46%, #D8E2F7 100%);
   border-top-right-radius: 10px;
   border-top-left-radius: 10px;
   border-bottom: 1px solid #8596CA;
   display: flex;
   flex-direction: row;
-  gap: 2px;
+  gap: 4px;
   align-items: center;
   padding-left: 6px;
+}
+
+.msn-body-bottom-left-header button:last-child img {
+  height: 20px;
 }
 
 .msn-toolbar-button{
@@ -334,15 +418,29 @@
  
 }
 
+.msn-body-bottom button{
+  padding: 2px 4px 2px 4px;
+
+}
+
+.msn-emoji-item {
+  padding: 2px 4px 2px 4px !important;
+}
+
 .msn-toolbar-button:hover,
 .msn-toolbar-button.active{
-  border-color: #aebadf #4f6ba0 #4f6ba0 #aebadf;
-  background: #f2f5fb;
+  border-color: #aebadf #4f6ba0 #4f6ba0 #aebadf !important;
+  background: #f2f5fb !important;
+}
+
+.msn-toolbar-button:hover,
+.msn-toolbar-button.active{
+  box-shadow:none !important;
 }
 
 .msn-toolbar-button:active{
-  border-color: #4f6ba0 #aebadf #aebadf #4f6ba0;
-  background: #e0e8f5;
+  border-color: #4f6ba0 #aebadf #aebadf #4f6ba0 !important;
+  background: #e0e8f5 !important;
 }
 
 .msn-body-bottom-left-input-area{
@@ -351,7 +449,7 @@
   flex: 1;
   min-height: 0;
   gap: 8px;
-  padding: 12px;
+  padding: 12px 8px 12px 12px;
   align-items: center;
   background-color: #FCFCFF;
 
@@ -363,7 +461,7 @@
   border: none;
   outline: none;
   resize: none;
-  padding: 12px;
+  
   font-family: Verdana, sans-serif;
   font-size: 12px;
   color: #3A3A66;
@@ -382,14 +480,20 @@
   font-weight: bold;
   color: #3a3a666e;
   cursor: pointer !important;
-  min-width: 72px;
+  min-width: 60px;
   white-space: nowrap;
   height: 46px;
   box-shadow: 
     inset -3px 0px 4px 0px rgba(133, 150, 202, 0.65),
     inset 0px -4px 4px 0px rgba(133, 150, 202, 0.65);
 }
+.msn-body-bottom-left-input-area button:hover{
+  background-color: #f2f5fb !important;
+  box-shadow: 
+    inset -3px 0px 4px 0px rgba(168, 186, 238, 0.65),
+    inset 0px -4px 4px 0px rgba(162, 179, 230, 0.65) !important;
 
+}
 .msn-send-button:hover{
   cursor: pointer !important;
 }
@@ -441,6 +545,7 @@
 
 .msn-small-screen .msn-body-help-message {
   font-size: 12px;
+  font-weight: bold !important;
 }
 
 .msn-text-input:disabled{
@@ -449,7 +554,7 @@
 }
 
 .msn-body-bottom-right{
-  margin-top: 4px;
+  
   height: fit-content;
   border: 1px solid #8596CA;
   border-radius: 10px;
@@ -465,7 +570,7 @@
 .msn-body-bottom-right img{
   border: 1px solid #8596CA;
   border-radius:11px;
-  width: 96px;
+  height: 115px;
   
   object-fit: cover;
   display: block;
@@ -489,8 +594,10 @@
   border-top: 1px solid #8596CA;
   border-bottom-right-radius: 10px;
   border-bottom-left-radius: 10px;
-  text-align: center;
+  text-align: left;
+  padding-left: 18px;
   margin-top: 10px;
+  font-weight: bold !important;
 }
 
 .msn-body-bottom-left-header {
@@ -501,21 +608,115 @@
 
 .msn-emoji-menu {
   position: absolute;
-  top: 100%;
+  bottom: 100%;
   left: 0;
-  margin-top: 4px;
-  background-color: #FFFFFF;
+  margin-bottom: 4px;
+  background-color: #EBEFF7;
   border: 1px solid #8596CA;
-  border-radius: 6px;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
   z-index: 10000;
   padding: 6px;
+}
+
+.msn-winks-menu {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 4px;
+  background-color: #EBEFF7;
+  border: 1px solid #8596CA;
+  z-index: 10000;
+  padding: 4px;
+  min-width: 150px;
+}
+
+.msn-winks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  max-width: 180px;
+}
+
+.msn-wink-item {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 2px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.msn-wink-item:hover {
+  background-color: #F2F5FB;
+  border-color: #aebadf #4f6ba0 #4f6ba0 #aebadf;
+}
+
+.msn-wink-item img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border: 1px solid #8596CA;
+  border-radius: 4px;
+  background-color: white;
+}
+
+.msn-wink-name {
+  font-family: Verdana, sans-serif;
+  font-size: 9px;
+  color: #3A3A66;
+  text-align: center;
+}
+
+.msn-wink-animation-container {
+  position: fixed;
+  z-index: 100000;
+  pointer-events: none;
+  display: none;
+  transform: translate(-50%, -50%);
+}
+
+.msn-wink-animation-container.msn-wink-playing {
+  display: block;
+  animation: msn-wink-scale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.msn-wink-animation {
+  width: 300px;
+  height: 300px;
+  object-fit: contain;
+  display: block;
+}
+
+@keyframes msn-wink-scale {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.msn-emoji-menu-title {
+  font-family: Verdana, sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  color: #3A3A66;
+  padding: 2px 0 2px 0;
+  margin-bottom: 6px;
 }
 
 .msn-emoji-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 2px;
+  gap: 6px;
   max-width: 240px;
 }
 
@@ -543,27 +744,50 @@
   object-fit: contain;
 }
 
-.msn-hide{
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  height: 16px;
-  width: 16px;
-  border: 1px solid #8596CA;
-  background: radial-gradient(ellipse 100% 100% at 50% 67% -39deg, #F8F8F8 50%, #D5DEF2 67%);
-  border-radius: 100px;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+fnbutton#toggleUIFrame {
+    left: 5px;
+    top: 3px;
+    width: 15px;
+    height: 15px;
+    border: 1px solid;
+    border-radius: 100%;
+    background: radial-gradient(circle at 0 0,#fff 35%,#bfdeee 100%);
+    box-shadow: inset -1px -1px #9bb7c488,0 1px #939da3,1px 2px 0 #f7f8fc,0 -1px 1px 1px #93afe9,-2px -2px #d8feff;
+    border-color: #6d748e #566880 #48596f #59597d;
+    display: inline-block;
+    position: absolute;
+    z-index: 100;
+    cursor: pointer;
 }
-.msn-hide img{
-  height: 10px;
+
+fnbutton#toggleUIFrame:hover {
+    background: radial-gradient(circle at 10% 10%,#fff 35%,#d0e6d4 50%,#c0eeb0 100%);
+    box-shadow: inset -1px -1px #98c187,0 1px #939da3,1px 2px 0 #f7f8fc,0 -1px 1px 1px #93afe9,-2px -2px #d8feff;
+}
+
+fnbutton#toggleUIFrame.active,
+fnbutton#toggleUIFrame:active {
+    background: radial-gradient(circle at 10% 10%,#fff 0,#f1fdf4 35%,#daffcb 50%,#c8ffb0 100%);
+    box-shadow: inset 1px 1px 1px #555595dd,inset -1px -1px 1px #80ac7e88,0 1px #939da3,1px 2px 0 #f7f8fc,0 -1px 1px 1px #93afe9,-2px -2px #d8feff;
+}
+
+fnbutton#toggleUIFrame.active:after,
+fnbutton#toggleUIFrame:active:after {
+    transform: translate(1px,1px);
+}
+
+fnbutton#toggleUIFrame:after {
+    width: 14px;
+    height: 14px;
+    display: block;
+    content: " ";
+    background: url("/assets/gui/media-player/wmp9/wmp9_buttons.png");
+    background-position-x: -28px;
 }
 
 .msn-body-bottom-left-bottom{
-  background-color: #EBEFF7;
+  background: linear-gradient(to bottom, #D8E2F7 0%, #F8F8F8 46%, #D8E2F7 100%);
+
   border-top: 1px solid #8596CA;
   border-bottom-right-radius: 10px;
   border-bottom-left-radius: 10px;
@@ -580,4 +804,11 @@
   color: #8A1F1F;
   font-size: 12px;
   font-family: Verdana, sans-serif;
+}
+
+@media (max-width: 460px) {
+  .msn-body-top,
+  .msn-body-bottom {
+    padding-right: 10px;
+  }
 }

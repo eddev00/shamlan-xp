@@ -113,7 +113,7 @@ function MinesweeperView({
   openingCeil,
   openingCeils,
 }: MinesweeperViewProps) {
-  const face = useRef<HTMLButtonElement>(null);
+  const face = useRef<HTMLDivElement>(null);
   const dropDown = useRef<HTMLDivElement>(null);
   const topBar = useRef<HTMLDivElement>(null);
   const [mouseDownContent, setMouseDownContent] = useState(false);
@@ -391,10 +391,10 @@ function MinesweeperView({
             {renderDigits(remainMines())}
           </div>
           <div className="mine__face__outer">
-            <button ref={face} className="mine__face" onClick={() => onReset()}>
+            <div ref={face} className="mine__face" onClick={() => onReset()}>
               {statusFace()}
               <img alt="smile" src={smile} style={{ display: 'none' }} />
-            </button>
+            </div>
           </div>
           <div className="mine__digits__outer">{renderDigits(seconds)}</div>
         </div>

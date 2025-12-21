@@ -1233,7 +1233,15 @@ export function WMP({ windowId, payload }: WMPProps) {
                         <option id="wmp-currentplaylist-option"><img src="/assets/gui/media-player/wmskin.png" />Current Playlist</option>
                     </select>
                     <div id="windowcontrols">
-                        <div id="minimize" title="Minimize" onClick={() => minimizeWindow(windowId)}>_</div>
+                        <div 
+                          id="minimize" 
+                          title="Minimize" 
+                          onClick={() => minimizeWindow(windowId)}
+                          onTouchStart={(e) => {
+                            e.preventDefault();
+                            minimizeWindow(windowId);
+                          }}
+                        >_</div>
                         <div
                           id="maximize"
                           title={(getActiveWindow()?.id === windowId && getActiveWindow()?.maximized) ? "Restore" : "Maximize"}
@@ -1245,8 +1253,25 @@ export function WMP({ windowId, payload }: WMPProps) {
                               maximizeWindow(windowId)
                             }
                           }}
+                          onTouchStart={(e) => {
+                            e.preventDefault();
+                            const win = getActiveWindow()
+                            if (win?.id === windowId && win.maximized) {
+                              restoreWindow(windowId)
+                            } else {
+                              maximizeWindow(windowId)
+                            }
+                          }}
                         >🗖</div>
-                        <div id="close" title="Close" onClick={() => closeWindow(windowId)}>✕</div>
+                        <div 
+                          id="close" 
+                          title="Close" 
+                          onClick={() => closeWindow(windowId)}
+                          onTouchStart={(e) => {
+                            e.preventDefault();
+                            closeWindow(windowId);
+                          }}
+                        >✕</div>
                     </div>
                 </div>
                 <div className="shapeshader hideable" id="bottomleft">

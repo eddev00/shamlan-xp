@@ -1,0 +1,92 @@
+import { useEffect, useRef } from 'react'
+import 'xp.css/dist/XP.css'
+import './XPInformationDialog.css'
+
+export type XPInformationDialogPayload = {
+  title?: string
+  message: string
+  gameWindowId?: string // ID of the game window to close when OK is clicked
+}
+
+type XPInformationDialogProps = {
+  title?: string
+  message: string
+  gameWindowId?: string
+  onClose: () => void
+}
+
+export function XPInformationDialog({ title = 'Information', message, onClose }: XPInformationDialogProps) {
+  const okButtonRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    okButtonRef.current?.focus()
+  }, [])
+
+  const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      handleClose()
+    }
+  }
+
+  const handleClose = () => {
+    onClose()
+  }
+
+  return (
+    <div
+      className="window xp-information-window"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="xp-information-dialog-title"
+      aria-describedby="xp-information-dialog-message"
+      onKeyDown={handleKeyDown}
+    >
+      <div className="title-bar">
+        <div className="title-bar-text" id="xp-information-dialog-title">
+          {title}
+        </div>
+        <div className="title-bar-controls">
+          {/* Only show the close button (no minimize / maximize) */}
+          <button 
+            aria-label="Close" 
+            onClick={handleClose}
+            onTouchEnd={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              handleClose()
+            }}
+          />
+        </div>
+      </div>
+      <div className="window-body">
+        <div className="field-row" style={{ alignItems: 'flex-start', gap: 12 }}>
+          <img
+            src="./assets/gui/taskbar/welcome.webp"
+            alt=""
+            aria-hidden="true"
+            className="xp-information-icon"
+          />
+          <p id="xp-information-dialog-message" style={{ margin: 0 }}>
+            {message}
+          </p>
+        </div>
+        <section className="field-row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+          {/* OK button uses xp.css button styles */}
+          <button 
+            ref={okButtonRef} 
+            onClick={handleClose}
+            onTouchEnd={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              handleClose()
+            }}
+          >
+            OK
+          </button>
+        </section>
+      </div>
+    </div>
+  )
+}
+

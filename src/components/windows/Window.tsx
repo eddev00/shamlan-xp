@@ -16,6 +16,7 @@ import { MSN } from './msn/MSN'
 import CMD from './cmd/CMD'
 import { InternetExplorer } from './internet-explorer/InternetExplorer'
 import { XPErrorDialog, type XPErrorDialogPayload } from './XPErrorDialog'
+import { XPInformationDialog, type XPInformationDialogPayload } from './XPInformationDialog'
 import '../../styles/gui/window.css'
 import '../../styles/gui/windowBars.css'
 
@@ -25,6 +26,7 @@ type WindowProps = {
 
 export function Window({ window }: WindowProps) {
   const {
+    windows,
     closeWindow,
     minimizeWindow,
     maximizeWindow,
@@ -72,10 +74,10 @@ export function Window({ window }: WindowProps) {
     return width < 450
   })
   
-  // Only Minesweeper and error dialog are fixed-size; Pinball window can be resized
+  // Only Minesweeper, error/information dialogs, and properties window are fixed-size; Pinball window can be resized
   // MSN on small screens (< 640px) should not be resizable
   const isFixedSizeProgram =
-    window.program === 'minesweeper' || window.program === 'error-dialog'
+    window.program === 'minesweeper' || window.program === 'error-dialog' || window.program === 'information-dialog' || window.program === 'mycomputer-properties'
   const isMSNProgram = window.program === 'about' || window.program === 'messenger' || window.program === 'msn'
   const isMSNOnSmallScreen = isMSNProgram && isSmallScreen
   const isResizable = !isFixedSizeProgram && !isMSNOnSmallScreen
@@ -152,6 +154,15 @@ export function Window({ window }: WindowProps) {
 
   const activeWindow = getActiveWindow()
   const isActive = activeWindow?.id === window.id && !window.minimized
+  
+  // Find the always-on-top information dialog and check if this window is the blocked game window
+  const alwaysOnTopWindow = windows.find((w) => w.alwaysOnTop && !w.minimized)
+  const informationDialogPayload = alwaysOnTopWindow?.payload as XPInformationDialogPayload | undefined
+  const blockedGameWindowId = informationDialogPayload?.gameWindowId
+  // Only block pointer events on the specific game window that's blocked by the information dialog
+  const shouldBlockPointerEvents = blockedGameWindowId === window.id && !window.alwaysOnTop
+  // Only prevent focusing the blocked game window, allow all other windows to be focused
+  const canFocus = !shouldBlockPointerEvents
 
   const handleClose = () => {
     closeWindow(window.id)
@@ -172,7 +183,7 @@ export function Window({ window }: WindowProps) {
   }
 
   const handleTitleBarClick = () => {
-    if (!window.maximized) {
+    if (!window.maximized && canFocus) {
       focusWindow(window.id)
     }
   }
@@ -211,7 +222,7 @@ export function Window({ window }: WindowProps) {
   // }
 
   const handleDragStart = () => {
-    if (!window.maximized) {
+    if (!window.maximized && canFocus) {
       setIsDragging(true)
       focusWindow(window.id)
     }
@@ -234,14 +245,14 @@ export function Window({ window }: WindowProps) {
   const handleWindowClick = (e: React.MouseEvent) => {
     // Only focus on left-click, not right-click
     // onClick events in React only fire on left-clicks, but we check button to be safe
-    if (e.button === undefined || e.button === 0) {
+    if ((e.button === undefined || e.button === 0) && canFocus) {
       focusWindow(window.id)
     }
   }
 
   const handleWindowMouseDown = (e: React.MouseEvent) => {
     // Only focus on left-click, prevent right-clicks from affecting focus
-    if (e.button === 0) {
+    if (e.button === 0 && canFocus) {
       focusWindow(window.id)
     }
   }
@@ -249,7 +260,7 @@ export function Window({ window }: WindowProps) {
   const handleResizeStart = (direction: string, e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (window.maximized || !isResizable) return
+    if (window.maximized || !isResizable || !canFocus) return
 
     focusWindow(window.id)
     setIsResizing(true)
@@ -437,6 +448,10 @@ export function Window({ window }: WindowProps) {
             border: 'none',
             boxShadow: 'none',
           }),
+          // Block pointer events on windows that are not the always-on-top window when one is open
+          ...(shouldBlockPointerEvents && {
+            pointerEvents: 'none',
+          }),
         }}
         onClick={handleWindowClick}
         onMouseDown={handleWindowMouseDown}
@@ -470,7 +485,7 @@ export function Window({ window }: WindowProps) {
             </div>
           </div>
           <div className="title-bar-controls">
-            {window.program !== 'error-dialog' && (
+            {window.program !== 'error-dialog' && window.program !== 'information-dialog' && (
               <>
                 <button
                   className="xp-button"
@@ -484,10 +499,10 @@ export function Window({ window }: WindowProps) {
                     aria-label={window.maximized ? 'Restore' : 'Maximize'}
                     data-action="maximize"
                     onClick={handleMaximize}
-                    disabled={isSmallScreen && window.maximized}
+                    disabled={isSmallScreen && window.maximized || isFixedSizeProgram}
                     style={{
-                      opacity: isSmallScreen && window.maximized ? 0.5 : 1,
-                      cursor: isSmallScreen && window.maximized ? 'not-allowed' : 'pointer',
+                      opacity: (isSmallScreen && window.maximized) || isFixedSizeProgram ? 0.5 : 1,
+                      cursor: (isSmallScreen && window.maximized) || isFixedSizeProgram ? 'not-allowed' : 'pointer',
                     }}
                   />
                 )}
@@ -547,6 +562,10 @@ export function Window({ window }: WindowProps) {
             ...(window.hideFrame && {
               backgroundColor: 'transparent',
             }),
+            // Block pointer events on window body when an always-on-top window is open
+            ...(shouldBlockPointerEvents && {
+              pointerEvents: 'none',
+            }),
           }}
         >
           {/* menu, toolbar, address bar currently disabled */}
@@ -571,7 +590,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'about' ||
                 window.program === 'messenger' ||
                 window.program === 'msn' ||
-                window.program === 'error-dialog'
+                window.program === 'error-dialog' ||
+                window.program === 'information-dialog'
                   ? '100%' // Fixed-size games and paint use full height
                   : `calc(100% - ${104 + (window.addressBarConfig ? 34 : 0)}px)`,
               display: 'flex',
@@ -591,7 +611,8 @@ export function Window({ window }: WindowProps) {
                 window.program === 'about' ||
                 window.program === 'messenger' ||
                 window.program === 'msn' ||
-                window.program === 'error-dialog'
+                window.program === 'error-dialog' ||
+                window.program === 'information-dialog'
                   ? 'stretch'
                   : 'center',
               justifyContent:
@@ -612,6 +633,10 @@ export function Window({ window }: WindowProps) {
                 window.program === 'msn'
                   ? 'stretch'
                   : 'center',
+              // Block pointer events on iframe container when an always-on-top window is open
+              ...(shouldBlockPointerEvents && {
+                pointerEvents: 'none',
+              }),
             }}
           >
             {window.program === 'mycomputer-properties' ? (
@@ -710,6 +735,31 @@ export function Window({ window }: WindowProps) {
                   'This feature is not available in this demo.'
                 }
                 onClose={handleClose}
+              />
+            ) : window.program === 'information-dialog' ? (
+              <XPInformationDialog
+                title={
+                  (window.payload as XPInformationDialogPayload | undefined)?.title ?? window.title
+                }
+                message={
+                  (window.payload as XPInformationDialogPayload | undefined)?.message ??
+                  'Information'
+                }
+                gameWindowId={
+                  (window.payload as XPInformationDialogPayload | undefined)?.gameWindowId
+                }
+                onClose={() => {
+                  // Close the information dialog
+                  handleClose()
+                  // Also close the game window if specified
+                  const payload = window.payload as XPInformationDialogPayload | undefined
+                  if (payload?.gameWindowId) {
+                    const gameWindow = windows.find((w) => w.id === payload.gameWindowId)
+                    if (gameWindow) {
+                      closeWindow(payload.gameWindowId)
+                    }
+                  }
+                }}
               />
             ) : window.iframeSrc ? (
               <iframe

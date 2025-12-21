@@ -21,6 +21,7 @@ export type WindowState = {
   statusBarText?: string
   payload?: Record<string, unknown>
   hideFrame?: boolean
+  alwaysOnTop?: boolean // If true, window stays on top and can't be brought out of focus
 }
 
 export type MenuConfig = {
@@ -101,11 +102,25 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       console.error('Failed to play navigation sound:', error)
     })
 
-    // Special-case the XP-style error dialog so the outer
+    // Special-case the XP-style error dialog and information dialog so the outer
     // app window exactly matches the inner xp.css window size.
-    if (config.program === 'error-dialog') {
+    if (config.program === 'error-dialog' || config.program === 'information-dialog') {
       window.setTimeout(() => {
-        const finalZIndex = nextZIndex++
+        // For always-on-top windows, use a very high z-index to ensure they stay on top
+        const finalZIndex = config.alwaysOnTop ? 999999 : nextZIndex++
+        
+        // Center error dialogs on small screens
+        let finalX = config.x
+        let finalY = config.y
+        if (isSmallScreen) {
+          const screenHeight = globalThis.window.innerHeight || globalThis.window.screen?.height || 1080
+          const taskbarHeight = 30
+          const availableHeight = screenHeight - taskbarHeight
+          // Center the dialog horizontally and vertically
+          finalX = Math.max(0, (screenWidth - config.width) / 2)
+          finalY = Math.max(0, (availableHeight - config.height) / 2)
+        }
+        
         const newWindow: WindowState = {
           ...config,
           id,
@@ -113,7 +128,10 @@ export function WindowProvider({ children }: { children: ReactNode }) {
           // Use the exact size requested by the caller
           width: config.width,
           height: config.height,
-          // Never auto-maximize small error dialogs on mobile
+          // Center on small screens, use original position on larger screens
+          x: finalX,
+          y: finalY,
+          // Never auto-maximize small dialogs on mobile
           maximized: false,
         }
 
@@ -136,7 +154,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       config.program === 'about' ||
       config.program === 'messenger' ||
       config.program === 'msn'
-        ? 500 // Match Media Player height
+        ? 600 // Default MSN height
         : config.program === 'mycomputer-properties'
         ? 640 // 100px taller than default MIN_HEIGHT
         : config.program === 'pinball'
@@ -159,7 +177,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => {
       // Calculate zIndex at the time of adding to ensure it's the highest
       // This ensures new windows always appear on top of existing windows
-      const finalZIndex = nextZIndex++
+      // For always-on-top windows, use a very high z-index
+      const finalZIndex = config.alwaysOnTop ? 999999 : nextZIndex++
       const newWindow: WindowState = {
         ...config,
         width: validatedWidth,
@@ -184,9 +203,14 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const minimizeWindow = useCallback((id: string) => {
-    setWindows((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, minimized: true } : w))
-    )
+    setWindows((prev) => {
+      const window = prev.find((w) => w.id === id);
+      // Prevent minimizing always-on-top windows
+      if (window?.alwaysOnTop) {
+        return prev;
+      }
+      return prev.map((w) => (w.id === id ? { ...w, minimized: true } : w));
+    });
   }, [])
 
   const maximizeWindow = useCallback((id: string) => {
@@ -202,10 +226,21 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const focusWindow = useCallback((id: string) => {
-    setFocusedWindowId(id)
-    setWindows((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, zIndex: nextZIndex++ } : w))
-    )
+    setWindows((prev) => {
+      // Check if this is the blocked game window
+      const alwaysOnTopWindow = prev.find((w) => w.alwaysOnTop && !w.minimized)
+      const informationDialogPayload = alwaysOnTopWindow?.payload as { gameWindowId?: string } | undefined
+      const blockedGameWindowId = informationDialogPayload?.gameWindowId
+      
+      // Prevent focusing the blocked game window
+      if (blockedGameWindowId === id) {
+        // Don't allow focusing the blocked game window
+        return prev
+      }
+      
+      setFocusedWindowId(id)
+      return prev.map((w) => (w.id === id ? { ...w, zIndex: nextZIndex++ } : w))
+    })
   }, [])
 
   const blurAllWindows = useCallback(() => {

@@ -42,7 +42,15 @@ export function XPErrorDialog({ title = 'Error', message, onClose }: XPErrorDial
         </div>
         <div className="title-bar-controls">
           {/* Only show the close button (no minimize / maximize) */}
-          <button aria-label="Close" onClick={onClose} />
+          <button 
+            aria-label="Close" 
+            onClick={onClose}
+            onTouchEnd={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onClose()
+            }}
+          />
         </div>
       </div>
       <div className="window-body">
@@ -59,7 +67,15 @@ export function XPErrorDialog({ title = 'Error', message, onClose }: XPErrorDial
         </div>
         <section className="field-row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
           {/* OK button uses xp.css button styles */}
-          <button ref={okButtonRef} onClick={onClose}>
+          <button 
+            ref={okButtonRef} 
+            onClick={onClose}
+            onTouchEnd={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onClose()
+            }}
+          >
             OK
           </button>
         </section>
