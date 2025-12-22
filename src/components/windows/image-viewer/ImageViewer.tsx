@@ -17,9 +17,16 @@ type ImageViewerProps = {
   payload?: ImageViewerPayload
 }
 
-const MIN_ZOOM = 0.1
 const MAX_ZOOM = 5
 const ZOOM_STEP = 0.1
+const INITIAL_CANVAS_SIZE = 460 // Initial canvas size for normal screens
+const INITIAL_CANVAS_SIZE_SMALL = 300 // Initial canvas size for small screens
+const MIN_CANVAS_SIZE = 300 // Minimum canvas size when zoomed out
+
+// Check if screen is small (mobile/tablet)
+const isSmallScreen = (): boolean => {
+  return window.innerWidth <= 768 || window.innerHeight <= 600
+}
 
 export function ImageViewer({ payload }: ImageViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(payload?.currentIndex ?? 0)
@@ -29,6 +36,7 @@ export function ImageViewer({ payload }: ImageViewerProps) {
   const [isPanning, setIsPanning] = useState(false)
   const [imageDimensions, setImageDimensions] = useState<{ width: number; height: number } | null>(null)
   const [initialZoomCalculated, setInitialZoomCalculated] = useState(false)
+  const [minZoom, setMinZoom] = useState(0.1) // Will be calculated based on image dimensions
   const panStartRef = useRef<{ x: number; y: number } | null>(null)
   const containerRef = useRef<HTMLElement | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
@@ -36,7 +44,15 @@ export function ImageViewer({ payload }: ImageViewerProps) {
   const images = payload?.images ?? []
   const currentImage = images[currentIndex]
   
-  // Calculate zoom to fit image in viewport
+  // Calculate zoom to fit image to a specific canvas size (respecting aspect ratio)
+  const calculateZoomForCanvasSize = (imgWidth: number, imgHeight: number, canvasSize: number): number => {
+    // Calculate the maximum dimension of the image
+    const maxDimension = Math.max(imgWidth, imgHeight)
+    // Calculate zoom so that maxDimension * zoom = canvasSize
+    return canvasSize / maxDimension
+  }
+  
+  // Calculate zoom to fit image in viewport (for fit-to-window functionality)
   const calculateFitZoom = (imgWidth: number, imgHeight: number, containerWidth: number, containerHeight: number): number => {
     const padding = 40 // Padding around the image
     const availableWidth = containerWidth - padding
@@ -58,19 +74,23 @@ export function ImageViewer({ payload }: ImageViewerProps) {
     }
     
     const img = imageRef.current
-    const container = containerRef.current
     
     const handleImageLoad = () => {
-      const containerWidth = container.clientWidth
-      const containerHeight = container.clientHeight
       const imgWidth = img.naturalWidth
       const imgHeight = img.naturalHeight
       
       setImageDimensions({ width: imgWidth, height: imgHeight })
       
       if (!initialZoomCalculated) {
-        const fitZoom = calculateFitZoom(imgWidth, imgHeight, containerWidth, containerHeight)
-        setZoom(fitZoom)
+        // Calculate initial zoom based on canvas size (460x460 for normal, 300x300 for small screens)
+        const initialCanvasSize = isSmallScreen() ? INITIAL_CANVAS_SIZE_SMALL : INITIAL_CANVAS_SIZE
+        const initialZoom = calculateZoomForCanvasSize(imgWidth, imgHeight, initialCanvasSize)
+        setZoom(initialZoom)
+        
+        // Calculate minimum zoom (300x300 canvas)
+        const minZoomValue = calculateZoomForCanvasSize(imgWidth, imgHeight, MIN_CANVAS_SIZE)
+        setMinZoom(minZoomValue)
+        
         setInitialZoomCalculated(true)
       }
     }
@@ -92,6 +112,7 @@ export function ImageViewer({ payload }: ImageViewerProps) {
     setInitialZoomCalculated(false)
     setImageDimensions(null)
     setZoom(1) // Reset to 1 temporarily, will be recalculated when image loads
+    setMinZoom(0.1) // Reset temporarily, will be recalculated when image loads
     setRotation(0)
     setOffset({ x: 0, y: 0 })
   }, [currentIndex])
@@ -110,18 +131,15 @@ export function ImageViewer({ payload }: ImageViewerProps) {
   }, [images.length])
 
   const resetView = () => {
-    // Calculate fit zoom instead of defaulting to 1
-    if (imageDimensions && containerRef.current) {
-      const container = containerRef.current
-      const containerWidth = container.clientWidth
-      const containerHeight = container.clientHeight
-      const fitZoom = calculateFitZoom(
+    // Reset to initial canvas size (460x460 for normal, 300x300 for small screens)
+    if (imageDimensions) {
+      const initialCanvasSize = isSmallScreen() ? INITIAL_CANVAS_SIZE_SMALL : INITIAL_CANVAS_SIZE
+      const initialZoom = calculateZoomForCanvasSize(
         imageDimensions.width,
         imageDimensions.height,
-        containerWidth,
-        containerHeight
+        initialCanvasSize
       )
-      setZoom(fitZoom)
+      setZoom(initialZoom)
     } else {
       setZoom(1)
     }
@@ -133,7 +151,7 @@ export function ImageViewer({ payload }: ImageViewerProps) {
     event.preventDefault()
     const delta = -Math.sign(event.deltaY) * ZOOM_STEP
     setZoom((prev) => {
-      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prev + delta))
+      const next = Math.min(MAX_ZOOM, Math.max(minZoom, prev + delta))
       return Number(next.toFixed(2))
     })
   }
@@ -179,7 +197,7 @@ export function ImageViewer({ payload }: ImageViewerProps) {
 
   const zoomOut = () => {
     setZoom((prev) =>
-      Number(Math.max(MIN_ZOOM, prev - ZOOM_STEP).toFixed(2))
+      Number(Math.max(minZoom, prev - ZOOM_STEP).toFixed(2))
     )
   }
 
@@ -243,7 +261,10 @@ export function ImageViewer({ payload }: ImageViewerProps) {
               top: "50%",
               left: "50%",
               transform: `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) scale(${zoom}) rotate(${rotation}deg)`,
-              transition: initialZoomCalculated ? "transform 0.05s linear" : "transform 0.2s ease-out",
+              transition: initialZoomCalculated 
+                ? "transform 0.05s linear, opacity 0.15s ease-in" 
+                : "none",
+              opacity: initialZoomCalculated ? 1 : 0,
               maxWidth: "none",
               maxHeight: "none",
               width: "auto",

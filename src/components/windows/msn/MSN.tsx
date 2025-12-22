@@ -47,13 +47,14 @@ const EMOJI_LIST = [
   { name: 'what_face', file: 'what_face.png' },
 ];
 
-// Winks list - each wink has a folder name, display name, preview image, and animation file
+// Winks list - each wink has a folder name, display name, thumbnail image, GIF animation, and optional sound file
 const WINKS_LIST = [
   { 
     folder: 'knock', 
     name: 'Knock knock', 
-    preview: 'knock.jpg',
-    animation: 'Knock knock wink.mov',
+    preview: 'thumbnail.jpg',
+    animation: 'animation.gif',
+    sound: 'sound.mp3',
     message: 'You have just sent a Knock knock wink.'
   },
 ];
@@ -92,8 +93,8 @@ export function MSN({ windowId }: MSNProps) {
           timestamp: new Date(msg.timestamp),
         }));
       }
-    } catch (error) {
-      console.error('Failed to load cached messages:', error);
+    } catch {
+      // console.error('Failed to load cached messages:', error);
     }
     // Return default message if no cache
     return [
@@ -158,8 +159,8 @@ export function MSN({ windowId }: MSNProps) {
     // Window opening animation is 0.2s, so play sound after animation completes
     const soundTimer = setTimeout(() => {
       const audio = new Audio("/assets/sounds/online.mp3");
-      audio.play().catch((error) => {
-        console.error("Failed to play MSN online sound:", error);
+      audio.play().catch(() => {
+        // console.error("Failed to play MSN online sound:", error);
       });
     }, 250); // 250ms delay to account for 200ms animation + small buffer
 
@@ -243,10 +244,16 @@ export function MSN({ windowId }: MSNProps) {
 
   const handleWinksButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isPlayingWink) return; // Don't open menu while a wink is playing
     setIsWinksMenuOpen(!isWinksMenuOpen);
   };
 
   const handleWinkClick = (wink: typeof WINKS_LIST[0]) => {
+    // Prevent sending another wink while one is already playing
+    if (isPlayingWink) {
+      return;
+    }
+
     setIsWinksMenuOpen(false);
     
     // Use setTimeout to ensure menu closes before animation starts
@@ -282,37 +289,32 @@ export function MSN({ windowId }: MSNProps) {
       
       // Use requestAnimationFrame to ensure DOM is updated
       requestAnimationFrame(() => {
-        // Load and play the animation
-        const video = animationContainer.querySelector('video') as HTMLVideoElement;
-        if (!video) {
+        // Load and show the GIF animation
+        const img = animationContainer.querySelector('img') as HTMLImageElement;
+        if (!img) {
           setIsPlayingWink(false);
           return;
         }
 
-        video.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
-        video.currentTime = 0;
-        video.volume = 1.0; // Ensure volume is set
-        video.load();
-        
-        const handleVideoCanPlay = () => {
-          video.play().catch(err => {
-            console.error('Failed to play wink animation:', err);
-            // If video fails, still send the wink
-            sendWinkMessage(wink);
-            setIsPlayingWink(false);
-          });
-        };
+        img.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
 
-        // When animation ends, send the wink
-        const handleVideoEnd = () => {
+        const finishWink = () => {
           sendWinkMessage(wink);
           setIsPlayingWink(false);
-          video.removeEventListener('ended', handleVideoEnd);
-          video.removeEventListener('canplay', handleVideoCanPlay);
         };
 
-        video.addEventListener('canplay', handleVideoCanPlay);
-        video.addEventListener('ended', handleVideoEnd);
+        // Play wink sound separately (if defined) and close when audio ends
+        if ((wink as any).sound) {
+          const audio = new Audio(`/assets/gui/msn/winks/${wink.folder}/${(wink as any).sound}`);
+          audio.addEventListener('ended', finishWink, { once: true });
+          audio.play().catch(() => {
+            // If audio fails, fall back to timed finish
+            setTimeout(finishWink, 3000);
+          });
+        } else {
+          // Since GIFs don't have an end event, hide after a fixed duration
+          setTimeout(finishWink, 3000);
+        }
       });
     }, 100);
   };
@@ -429,7 +431,7 @@ export function MSN({ windowId }: MSNProps) {
       };
       setMessages(prev => [...prev, aiMessage]);
     } catch (error) {
-      console.error('Error sending message:', error);
+      // console.error('Error sending message:', error);
       const errorMessageText = error instanceof Error ? error.message : 'Failed to reach the AI service.';
       const errorMessage: Message = {
         id: Date.now().toString(),
@@ -459,8 +461,8 @@ export function MSN({ windowId }: MSNProps) {
         timestamp: msg.timestamp.toISOString(),
       }));
       localStorage.setItem('msn-message-history', JSON.stringify(messagesToCache));
-    } catch (error) {
-      console.error('Failed to cache messages:', error);
+    } catch {
+      // console.error('Failed to cache messages:', error);
     }
   }, [messages]);
 
@@ -521,8 +523,8 @@ export function MSN({ windowId }: MSNProps) {
       if (mounted && config) {
         setRemoteAiConfig(config);
       }
-    }).catch((err) => {
-      console.error('Failed to fetch remote AI config:', err);
+    }).catch(() => {
+      // console.error('Failed to fetch remote AI config:', err);
     });
     return () => {
       mounted = false;
@@ -537,10 +539,8 @@ export function MSN({ windowId }: MSNProps) {
           className={`msn-wink-animation-container ${isPlayingWink ? 'msn-wink-playing' : ''}`} 
           ref={winkAnimationRef}
         >
-          <video 
+          <img 
             className="msn-wink-animation"
-            autoPlay
-            playsInline
           />
         </div>,
         document.body
@@ -745,6 +745,7 @@ export function MSN({ windowId }: MSNProps) {
                 className={`msn-toolbar-button ${isWinksMenuOpen ? 'active' : ''}`}
                 ref={winksButtonRef}
                 onClick={handleWinksButtonClick}
+                disabled={isPlayingWink}
               >
                 <img src="/assets/gui/msn/message-menu/wink_smile.png" alt="" />
                 {!isSmall && "Winks"}
@@ -783,8 +784,8 @@ export function MSN({ windowId }: MSNProps) {
                 onClick={() => {
                   // Play nudge sound
                   const audio = new Audio("/assets/sounds/nudge.mp3");
-                  audio.play().catch((error) => {
-                    console.error("Failed to play nudge sound:", error);
+                  audio.play().catch(() => {
+                    // console.error("Failed to play nudge sound:", error);
                   });
                   
                   // Send nudge message to chat

@@ -42,14 +42,14 @@ function transformSanityFileToDesktopFile(sanityFile: any): DesktopFile {
  */
 export async function fetchDesktopFiles(): Promise<DesktopFile[]> {
   try {
-    console.log('Fetching all visible desktop files from Sanity...')
+    // console.log('Fetching all visible desktop files from Sanity...')
     const files = await sanityClient.fetch(desktopFilesQuery)
-    console.log('Raw files from Sanity:', files)
+    // console.log('Raw files from Sanity:', files)
     const transformed = files.map(transformSanityFileToDesktopFile)
-    console.log('Transformed files:', transformed)
+    // console.log('Transformed files:', transformed)
     return transformed
   } catch (error) {
-    console.error('Error fetching desktop files from Sanity:', error)
+    // console.error('Error fetching desktop files from Sanity:', error)
     return []
   }
 }
@@ -60,38 +60,29 @@ export async function fetchDesktopFiles(): Promise<DesktopFile[]> {
 export async function fetchDesktopConfig(): Promise<DesktopConfig> {
   try {
     const config = await sanityClient.fetch(desktopConfigQuery)
-    console.log('Desktop Config from Sanity:', config)
+    // console.log('Desktop Config from Sanity:', config)
     
-    // Get files from Desktop Configuration if it exists and has files
-    let files: DesktopFile[] = []
-    if (config && config.files && config.files.length > 0) {
-      // Use files from Desktop Configuration
-      console.log('Using files from Desktop Configuration:', config.files.length)
-      files = config.files.map(transformSanityFileToDesktopFile)
-    } else {
-      // If no Desktop Configuration or no files linked, fetch all visible files directly
-      console.log('No Desktop Configuration or no files linked, fetching all visible files...')
-      files = await fetchDesktopFiles()
-      console.log('Fetched visible files:', files.length)
-    }
+    // Always fetch all visible files directly (files are managed separately in Files Management)
+    const files = await fetchDesktopFiles()
+    // console.log('Fetched visible files:', files.length)
 
     return {
       additionalApps: config?.additionalApps || [],
       files: files,
     }
   } catch (error) {
-    console.error('Error fetching desktop config from Sanity:', error)
+    // console.error('Error fetching desktop config from Sanity:', error)
     // Fallback: try to fetch all visible files directly
     try {
-      console.log('Trying fallback: fetching all visible files...')
+      // console.log('Trying fallback: fetching all visible files...')
       const files = await fetchDesktopFiles()
-      console.log('Fallback fetched files:', files.length)
+      // console.log('Fallback fetched files:', files.length)
       return {
         additionalApps: [],
         files: files,
       }
     } catch (fallbackError) {
-      console.error('Error fetching files as fallback:', fallbackError)
+      // console.error('Error fetching files as fallback:', fallbackError)
       // Return default config on error
       return {
         additionalApps: [],
@@ -121,7 +112,7 @@ export async function fetchAiConfig(): Promise<RemoteAiConfig | null> {
       knowledgeBase: config.knowledgeBase || '',
     }
   } catch (error) {
-    console.error('Error fetching AI config from Sanity:', error)
+    // console.error('Error fetching AI config from Sanity:', error)
     return null
   }
 }
@@ -146,7 +137,7 @@ export async function fetchCmdCommands(): Promise<CustomCmdCommand[]> {
       description: cmd.description,
     }))
   } catch (error) {
-    console.error('Error fetching CMD commands from Sanity:', error)
+    // console.error('Error fetching CMD commands from Sanity:', error)
     return []
   }
 }
@@ -166,7 +157,7 @@ export async function fetchSocialLinksConfig(): Promise<SocialLinksConfig | null
       linkedin: config.linkedin || 'https://www.linkedin.com',
     }
   } catch (error) {
-    console.error('Error fetching social links config from Sanity:', error)
+    // console.error('Error fetching social links config from Sanity:', error)
     return null
   }
 }

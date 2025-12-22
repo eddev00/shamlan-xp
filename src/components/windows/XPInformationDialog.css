@@ -1,6 +1,7 @@
 .xp-information-window {
-  max-width: 360px;
+  max-width: 500px;
   min-width: 280px;
+  height: auto !important;
 }
 .xp-information-window .window-body{
   padding: 12px !important;
@@ -10,13 +11,23 @@
 }
 .xp-information-window .window-body .field-row{
   display: flex;
-  align-items: center !important;
- 
+  align-items: flex-start !important;
+  flex-wrap: nowrap;
 }
 .xp-information-icon {
   width: 32px;
   height: 32px;
   image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.xp-information-gif {
+  max-width: 250px;
+  max-height: 200px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 

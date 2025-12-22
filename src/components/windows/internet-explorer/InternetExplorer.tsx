@@ -47,10 +47,10 @@ export function InternetExplorer({ initialUrl = 'about:home' }: InternetExplorer
       handleNewTab()
     } else if (action === 'exit') {
       // TODO: Close window
-      console.log('Exit')
+      // console.log('Exit')
     } else if (action === 'about') {
       // TODO: Show about dialog
-      console.log('About Internet Explorer')
+      // console.log('About Internet Explorer')
     }
   }
 
@@ -149,7 +149,7 @@ export function InternetExplorer({ initialUrl = 'about:home' }: InternetExplorer
   const handleBack = () => {
     if (canGoBack) {
       // TODO: Implement history
-      console.log('Go back')
+      // console.log('Go back')
     }
   }
 

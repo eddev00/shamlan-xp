@@ -200,7 +200,7 @@ export function Contact({ windowId }: ContactProps) {
             <div
               className="toolbar-button social linkedin"
               data-action="openExternalLink"
-              data-url-to-open="https://www.linkedin.com/in/mitchivin/"
+              data-url-to-open="https://ae.linkedin.com/in/shamlan-alameri"
               title="View on LinkedIn"
               aria-label="View on LinkedIn"
               data-social-key="linkedin"

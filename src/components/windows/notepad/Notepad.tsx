@@ -138,7 +138,7 @@ export function Notepad({ windowId, payload }: NotepadProps) {
       case "font":
       case "help-view":
       case "help-about":
-        console.info(`Notepad action "${action}" not implemented.`)
+        // console.info(`Notepad action "${action}" not implemented.`)
         break
       case "exit":
         closeWindow(windowId)

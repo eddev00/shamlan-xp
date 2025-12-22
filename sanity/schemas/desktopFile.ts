@@ -2,7 +2,7 @@ import { defineField, defineType } from 'sanity'
 
 export default defineType({
   name: 'desktopFile',
-  title: 'Desktop File',
+  title: 'Files Management',
   type: 'document',
   fields: [
     defineField({
@@ -85,6 +85,16 @@ export default defineType({
       hidden: ({ document }) => document?.type !== 'image',
     }),
     defineField({
+      name: 'coverArt',
+      title: 'Cover Art Image',
+      type: 'image',
+      description: 'For audio files (MP3): Upload the cover art image for the song',
+      options: {
+        accept: '.jpg,.jpeg,.png,.webp',
+      },
+      hidden: ({ document }) => document?.type !== 'audio',
+    }),
+    defineField({
       name: 'order',
       title: 'Display Order',
       type: 'number',
@@ -97,6 +107,7 @@ export default defineType({
       type: 'boolean',
       description: 'Whether this file should be displayed on the desktop',
       initialValue: true,
+      hidden: ({ document }) => document?.folder === 'desktop',
     }),
   ],
   preview: {
@@ -108,7 +119,7 @@ export default defineType({
     prepare({ title, subtitle, media }) {
       return {
         title: title || 'Untitled File',
-        subtitle: subtitle ? `${subtitle.charAt(0).toUpperCase() + subtitle.slice(1)} File` : 'No Type',
+        subtitle: 'File',
         media: media,
       }
     },

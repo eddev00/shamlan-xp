@@ -68,11 +68,11 @@ export default defineConfig({
               ),
             // Desktop Files as regular list
             S.listItem()
-              .title('Desktop Files')
+              .title('Files Management')
               .schemaType('desktopFile')
               .child(
                 S.documentTypeList('desktopFile')
-                  .title('Desktop Files')
+                  .title('Files Management')
               ),
             // CMD Custom Commands as regular list
             S.listItem()

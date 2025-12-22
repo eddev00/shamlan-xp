@@ -7,9 +7,17 @@ type ShutdownModalProps = {
   onClose: () => void
   onRestart?: () => void
   onLogoff?: () => void
+  onShutdown?: () => void
 }
 
-export function ShutdownModal({ type, isOpen, onClose, onRestart, onLogoff }: ShutdownModalProps) {
+export function ShutdownModal({ type, isOpen, onClose, onRestart, onLogoff, onShutdown }: ShutdownModalProps) {
+  const playShutdownSound = () => {
+    const audio = new Audio('/assets/sounds/shutdown.mp3')
+    audio.play().catch(() => {
+      // console.error('Failed to play shutdown sound:', error)
+    })
+  }
+
   useEffect(() => {
     if (isOpen) {
       // Prevent body scroll when modal is open
@@ -64,18 +72,26 @@ export function ShutdownModal({ type, isOpen, onClose, onRestart, onLogoff }: Sh
             {isShutdown ? (
               <div className="shutdown-modal-content">
                 <div className="shutdown-options">
-                  <label 
-                    className="shutdown-option" 
+                  <label
+                    className="shutdown-option"
                     onClick={() => {
+                      playShutdownSound()
                       onClose()
                       onRestart?.()
                     }}
                   >
-                    <img src="/assets/gui/shutdown/restart.webp" alt="Restart" className='restart' />
+                    <img src="/assets/gui/shutdown/restart.webp" alt="Restart" className="restart" />
                     <span>Restart</span>
                   </label>
-                  <label className="shutdown-option shutdown-option-disabled">
-                    <img src="/assets/gui/shutdown/shutdown.webp" alt="Shutdown" className='shutdown' /> 
+                  <label
+                    className="shutdown-option"
+                    onClick={() => {
+                      playShutdownSound()
+                      onClose()
+                      onShutdown?.()
+                    }}
+                  >
+                    <img src="/assets/gui/shutdown/shutdown.webp" alt="Shutdown" className="shutdown" />
                     <span>Shut down</span>
                   </label>
                 </div>
@@ -83,24 +99,26 @@ export function ShutdownModal({ type, isOpen, onClose, onRestart, onLogoff }: Sh
             ) : (
               <div className="shutdown-modal-content">
                 <div className="shutdown-options">
-                  <label 
-                    className="shutdown-option" 
+                  <label
+                    className="shutdown-option"
                     onClick={() => {
+                      playShutdownSound()
                       onClose()
                       onRestart?.()
                     }}
                   >
-                    <img src="/assets/gui/shutdown/restart.webp" alt="Restart" className='restart' />
+                    <img src="/assets/gui/shutdown/restart.webp" alt="Restart" className="restart" />
                     <span>Restart</span>
                   </label>
-                  <label 
-                    className="shutdown-option" 
+                  <label
+                    className="shutdown-option"
                     onClick={() => {
+                      playShutdownSound()
                       onClose()
                       onLogoff?.()
                     }}
                   >
-                    <img src="/assets/gui/shutdown/logoff.webp" alt="Log Off" className='logoff' /> 
+                    <img src="/assets/gui/shutdown/logoff.webp" alt="Log Off" className="logoff" />
                     <span>Log Off</span>
                   </label>
                 </div>

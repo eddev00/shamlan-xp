@@ -6,10 +6,11 @@ import { initializeDesktopConfig } from "./config/desktopConfig";
 import "./App.css";
 import "./styles/utils/crtEffect.css";
 
-type Stage = "loading" | "login" | "welcome" | "main";
+type Stage = "loading" | "login" | "welcome" | "main" | "shutdown";
 
 const LOADING_DURATION = 3500;
 const WELCOME_DURATION = 2000;
+const SHUTDOWN_BLACK_DURATION = 5000;
 
 function App() {
   const [stage, setStage] = useState<Stage>("loading");
@@ -18,8 +19,8 @@ function App() {
 
   // Initialize Sanity config on app mount
   useEffect(() => {
-    initializeDesktopConfig().catch((error) => {
-      console.error("Failed to initialize desktop config:", error);
+    initializeDesktopConfig().catch(() => {
+      // console.error("Failed to initialize desktop config:", error);
     });
   }, []);
 
@@ -39,8 +40,8 @@ function App() {
     if (stage !== "welcome") return;
     const soundTimer = window.setTimeout(() => {
       const audio = new Audio("/assets/sounds/windows-xp-startup.mp3");
-      audio.play().catch((error) => {
-        console.error("Failed to play startup sound:", error);
+      audio.play().catch(() => {
+        // console.error("Failed to play startup sound:", error);
       });
     }, 1000); // Play after 1 second
     return () => window.clearTimeout(soundTimer);
@@ -64,9 +65,20 @@ function App() {
     setStage("login");
   }, [resetMainScreen]);
 
+  const handleShutdown = useCallback(() => {
+    resetMainScreen();
+    setStage("shutdown");
+    window.setTimeout(() => {
+      setStage("loading");
+    }, SHUTDOWN_BLACK_DURATION);
+  }, [resetMainScreen]);
+
   const overlayScreen = useMemo(() => {
     if (stage === "main") return null;
     if (stage === "loading") return <LoadingScreen />;
+    if (stage === "shutdown") {
+      return <div className="shutdown-black-screen" />;
+    }
     if (stage === "login")
       return <LoginScreen onLogin={() => setStage("welcome")} onRestart={handleRestart} />;
     return <LoginScreen mode="welcome" />;
@@ -83,6 +95,7 @@ function App() {
             key={mainScreenSession}
             onRestart={handleRestart}
             onLogoff={handleLogoff}
+            onShutdown={handleShutdown}
             isVisible={stage === "main"}
             onToggleCRT={handleToggleCRT}
             isCRTEffectsEnabled={isCRTEffectsEnabled}

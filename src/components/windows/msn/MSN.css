@@ -679,29 +679,13 @@
 
 .msn-wink-animation-container.msn-wink-playing {
   display: block;
-  animation: msn-wink-scale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .msn-wink-animation {
-  width: 300px;
-  height: 300px;
+  width: 420px;
+  height: 420px;
   object-fit: contain;
   display: block;
-}
-
-@keyframes msn-wink-scale {
-  0% {
-    transform: translate(-50%, -50%) scale(0);
-    opacity: 0;
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
 }
 
 .msn-emoji-menu-title {

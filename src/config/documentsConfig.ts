@@ -1,5 +1,5 @@
 import type { FileSystemItem } from "../components/windows/file-explorer/FileExplorer";
-import { sanityClient, folderFilesQuery } from "../lib/sanity";
+import { sanityClient, folderFilesQuery, urlFor } from "../lib/sanity";
 
 // Icon paths
 const MY_MUSIC_ICON = "./assets/gui/desktop/My Music.png";
@@ -157,16 +157,7 @@ export const documentsConfig: {
 
     // My Pictures folder - add your images here
     pictures: [
-      {
-        id: "sample-bliss",
-        name: "Bliss.jpg",
-        type: "file",
-        icon: IMAGE_FILE_ICON,
-        extension: "jpg",
-        size: "256 KB",
-        modified: "08/23/2001 5:00 AM",
-        imageSrc: "/assets/bgs/bliss.jpg",
-      },
+     
       // Add more images here:
       // {
       //   id: "image-1",
@@ -237,6 +228,14 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
       content?: string;
       imageSrc?: string;
       fileUrl?: string;
+      coverArtUrl?: string;
+      coverArt?: {
+        _type: string;
+        asset: {
+          _ref: string;
+          _type: string;
+        };
+      } | null;
     }>>(folderFilesQuery);
     const fileSystemItems: FileSystemItem[] = allSanityFiles.map((file) => {
       // Determine file extension from name
@@ -265,7 +264,11 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
         imageSrc: file.imageSrc,
         // Store folder for filtering
         folder: file.folder,
-      } as FileSystemItem & { folder?: string };
+        // Store cover art URL for audio files - prefer coverArtUrl from query (if it's a valid URL), otherwise build from coverArt object using urlFor
+        coverArt: (file.coverArtUrl && file.coverArtUrl.trim() !== '') 
+          ? file.coverArtUrl 
+          : (file.coverArt ? urlFor(file.coverArt).url() : undefined),
+      } as FileSystemItem & { folder?: string; coverArt?: string };
     });
 
     // Update cache
@@ -273,8 +276,8 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
     sanityFilesCacheTime = now;
     
     return fileSystemItems;
-  } catch (error) {
-    console.error('Error fetching files from Sanity:', error);
+  } catch {
+    // console.error('Error fetching files from Sanity');
     return [];
   }
 }
@@ -434,9 +437,13 @@ export async function getAllMediaFilesAsync(): Promise<Array<{
       if (item.type === 'file' && (isAudioFile(item) || isVideoFile(item))) {
         const filePath = item.content || (isAudioFile(item) ? `/assets/audio/${item.name}` : `/assets/videos/${item.name}`)
         
-        // Try to find cover art for audio files from Sanity
-        let coverArt: string | undefined = undefined
-        if (isAudioFile(item) && item.id.startsWith('sanity-')) {
+        // Get cover art from Sanity data if available
+        // Type assertion to access the coverArt property we added
+        const itemWithCoverArt = item as FileSystemItem & { folder?: string; coverArt?: string }
+        let coverArt: string | undefined = itemWithCoverArt.coverArt
+        
+        // Only use fallback if coverArt is not set AND it's an audio file from Sanity
+        if (!coverArt && isAudioFile(item) && item.id.startsWith('sanity-')) {
           const baseName = item.name.replace(/\.(mp3|wav|ogg|m4a)$/i, '')
           coverArt = `/songs/cover-art/${baseName}.jpg`
         }
@@ -449,8 +456,8 @@ export async function getAllMediaFilesAsync(): Promise<Array<{
         })
       }
     })
-  } catch (error) {
-    console.error('Error fetching Sanity files for media player:', error)
+  } catch {
+    // console.error('Error fetching Sanity files for media player')
   }
 
   return playlist

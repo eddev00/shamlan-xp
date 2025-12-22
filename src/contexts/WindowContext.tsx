@@ -98,8 +98,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
 
     // Play navigation sound immediately
     const audio = new Audio('/assets/sounds/navigation-start.mp3')
-    audio.play().catch((error) => {
-      console.error('Failed to play navigation sound:', error)
+    audio.play().catch(() => {
+      // console.error('Failed to play navigation sound:', error)
     })
 
     // Special-case the XP-style error dialog and information dialog so the outer

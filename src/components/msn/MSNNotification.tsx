@@ -17,6 +17,7 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
   const timersRef = useRef<number[]>([])
   const onCloseRef = useRef(onClose)
   const onOpenMSNRef = useRef(onOpenMSN)
+  const hasStartedRef = useRef(false)
   
   // Keep refs up to date
   useEffect(() => {
@@ -42,6 +43,8 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
       // Clear all timers
       timersRef.current.forEach(timer => clearTimeout(timer))
       timersRef.current = []
+      // Mark as completed so notifications don't restart
+      hasStartedRef.current = true
       // Use setTimeout to avoid calling setState synchronously in effect
       setTimeout(() => {
         setVisible(false)
@@ -57,7 +60,7 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
     timersRef.current = []
 
     if (!show) {
-      // When show becomes false, reset state
+      // When show becomes false, reset state but keep hasStartedRef
       const resetTimer = setTimeout(() => {
         setVisible(false)
         setStage('none')
@@ -74,6 +77,14 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
       onCloseRef.current?.()
       return
     }
+
+    // If notifications have already started, don't restart them
+    if (hasStartedRef.current) {
+      return
+    }
+
+    // Mark as started to prevent restarting
+    hasStartedRef.current = true
 
     // When show becomes true, always start from the beginning
     // First, ensure we're in the initial state
@@ -94,8 +105,8 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
       setVisible(true)
       // Play new-alert sound when first notification appears
       const audio = new Audio("/assets/sounds/new-alert.mp3")
-      audio.play().catch((error) => {
-        console.error("Failed to play notification sound:", error)
+      audio.play().catch(() => {
+        // console.error("Failed to play notification sound")
       })
       
       // After first notification becomes visible, wait 5 seconds, then fade out
@@ -105,6 +116,7 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
           if (isMSNOpen.current()) {
             setVisible(false)
             const closeTimer = setTimeout(() => {
+              hasStartedRef.current = true
               onCloseRef.current?.()
             }, 300)
             timersRef.current.push(closeTimer)
@@ -133,14 +145,15 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
               setVisible(true)
               // Play type sound when second notification appears
               const audio = new Audio("/assets/sounds/type.mp3")
-              audio.play().catch((error) => {
-                console.error("Failed to play notification sound:", error)
+              audio.play().catch(() => {
+                // console.error("Failed to play notification sound")
               })
               // After second notification becomes visible, wait 5 seconds, then fade out
               const timer3 = setTimeout(() => {
                 setVisible(false)
                 // Wait for fade out animation, then close
                 const timer3a = setTimeout(() => {
+                  hasStartedRef.current = true
                   onCloseRef.current?.()
                 }, 300) // Match CSS transition duration
                 timersRef.current.push(timer3a)
@@ -182,12 +195,14 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
     timersRef.current = []
     setVisible(false)
     setStage('none')
+    // Mark as completed so notifications don't restart
+    hasStartedRef.current = true
     onClose?.()
     // Open MSN window
     if (onOpenMSNRef.current) {
       onOpenMSNRef.current()
     } else {
-      console.warn('onOpenMSN is not defined')
+      // console.warn('onOpenMSN is not defined')
     }
   }
 

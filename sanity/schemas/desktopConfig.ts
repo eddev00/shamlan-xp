@@ -35,18 +35,6 @@ export default defineType({
         },
       ],
     }),
-    defineField({
-      name: 'files',
-      title: 'Desktop Files',
-      type: 'array',
-      description: 'Files to display on the desktop',
-      of: [
-        {
-          type: 'reference',
-          to: [{ type: 'desktopFile' }],
-        },
-      ],
-    }),
   ],
   preview: {
     select: {},

@@ -268,7 +268,7 @@ export function Minesweeper({ windowId, defaultDifficulty = 'Beginner' }: Minesw
         break;
       }
       default:
-        console.log(state.status);
+        // console.log(state.status);
     }
   }
 

@@ -245,18 +245,18 @@ export function WMP({ windowId, payload }: WMPProps) {
         if (audioContextRef.current.state === 'suspended') {
           try {
             await audioContextRef.current.resume()
-            console.log('Audio context resumed, state:', audioContextRef.current.state)
+            // console.log('Audio context resumed, state:', audioContextRef.current.state)
           } catch (error) {
-            console.error('Error resuming audio context:', error)
+            // console.error('Error resuming audio context:', error)
           }
         } else {
-          console.log('Audio context state:', audioContextRef.current.state)
+          // console.log('Audio context state:', audioContextRef.current.state)
         }
       }
       
       // Ensure media is loaded
       if (media.readyState === 0 || media.readyState === 1) {
-        console.log('Media not ready, loading... readyState:', media.readyState)
+        // console.log('Media not ready, loading... readyState:', media.readyState)
         media.load()
         
         // Wait for media to be ready
@@ -264,7 +264,7 @@ export function WMP({ windowId, payload }: WMPProps) {
           const timeout = setTimeout(() => {
             media.removeEventListener('canplay', onCanPlay)
             media.removeEventListener('loadeddata', onLoadedData)
-            console.warn('Media loading timeout')
+            // console.warn('Media loading timeout')
             resolve()
           }, 10000)
           
@@ -272,7 +272,7 @@ export function WMP({ windowId, payload }: WMPProps) {
             clearTimeout(timeout)
             media.removeEventListener('canplay', onCanPlay)
             media.removeEventListener('loadeddata', onLoadedData)
-            console.log('Media can play, readyState:', media.readyState)
+            // console.log('Media can play, readyState:', media.readyState)
             resolve()
           }
           
@@ -280,7 +280,7 @@ export function WMP({ windowId, payload }: WMPProps) {
             clearTimeout(timeout)
             media.removeEventListener('canplay', onCanPlay)
             media.removeEventListener('loadeddata', onLoadedData)
-            console.log('Media loaded, readyState:', media.readyState)
+            // console.log('Media loaded, readyState:', media.readyState)
             resolve()
           }
           
@@ -296,20 +296,20 @@ export function WMP({ windowId, payload }: WMPProps) {
       
       // Now try to play
       try {
-        console.log('Attempting to play media, readyState:', media.readyState)
+        // console.log('Attempting to play media, readyState:', media.readyState)
         await media.play()
-        console.log('Media playing successfully')
+        // console.log('Media playing successfully')
       } catch (error) {
-        console.error('Error playing media:', error)
-        console.log('Media state:', {
-          paused: media.paused,
-          readyState: media.readyState,
-          src: media.src,
-          error: (media as HTMLAudioElement).error,
-          volume: media.volume,
-          muted: media.muted,
-          contextState: audioContextRef.current?.state
-        })
+        // console.error('Error playing media:', error)
+        // console.log('Media state:', {
+        //   paused: media.paused,
+        //   readyState: media.readyState,
+        //   src: media.src,
+        //   error: (media as HTMLAudioElement).error,
+        //   volume: media.volume,
+        //   muted: media.muted,
+        //   contextState: audioContextRef.current?.state
+        // })
       }
     }
 
@@ -372,7 +372,7 @@ export function WMP({ windowId, payload }: WMPProps) {
         coverArtImageRef.current = img
       }
       img.onerror = () => {
-        console.error('Failed to load cover art:', coverArtUrl)
+        // console.error('Failed to load cover art:', coverArtUrl)
         coverArtImageRef.current = null
       }
       img.crossOrigin = 'anonymous'
@@ -414,7 +414,7 @@ export function WMP({ windowId, payload }: WMPProps) {
       } catch (sourceError) {
         // If media element is already connected, we can't create a new source
         if (sourceError instanceof Error && sourceError.name === 'InvalidStateError') {
-          console.warn('Media element already connected, skipping visualization setup')
+          // console.warn('Media element already connected, skipping visualization setup')
           try {
             analyser.disconnect()
             if (audioContext.state !== 'closed') {
@@ -441,12 +441,12 @@ export function WMP({ windowId, payload }: WMPProps) {
       // CRITICAL: Resume audio context - browsers start it suspended
       if (audioContext.state === 'suspended') {
         await audioContext.resume()
-        console.log('Audio context resumed on setup, state:', audioContext.state)
+        // console.log('Audio context resumed on setup, state:', audioContext.state)
       } else {
-        console.log('Audio context already running, state:', audioContext.state)
+        // console.log('Audio context already running, state:', audioContext.state)
       }
     } catch (error) {
-      console.error('Error setting up audio context:', error)
+      // console.error('Error setting up audio context:', error)
       audioSetupCompleteRef.current = false
     }
   }
@@ -726,7 +726,7 @@ export function WMP({ windowId, payload }: WMPProps) {
           mediaAfterRender.src = currentTrackData.src
           mediaAfterRender.load()
           if (isPlaying) {
-            mediaAfterRender.play().catch(console.error)
+            mediaAfterRender.play().catch(() => {})
           }
         }
       }, 100)
@@ -736,9 +736,9 @@ export function WMP({ windowId, payload }: WMPProps) {
     const loadAndPlay = async () => {
       // Set the src explicitly to ensure it's updated
       const fullSrc = currentTrackData.src
-      console.log('Loading track:', currentTrackData.name, 'isVideo:', isVideo, 'src:', fullSrc)
+      // console.log('Loading track:', currentTrackData.name, 'isVideo:', isVideo, 'src:', fullSrc)
       if (media.src !== fullSrc) {
-        console.log('Updating media src from', media.src, 'to', fullSrc)
+        // console.log('Updating media src from', media.src, 'to', fullSrc)
         media.src = fullSrc
       }
       
@@ -748,7 +748,7 @@ export function WMP({ windowId, payload }: WMPProps) {
         const shouldShowVideo = currentTrackDataForDisplay?.type === 'video' || (currentTrackDataForDisplay?.src && isVideoFile(currentTrackDataForDisplay.src))
         if (shouldShowVideo && visualizationMode === 'cover-art') {
           videoRef.current.style.display = 'block'
-          console.log('Video element made visible')
+          // console.log('Video element made visible')
         }
       }
       
@@ -757,9 +757,9 @@ export function WMP({ windowId, payload }: WMPProps) {
         if (audioContextRef.current.state === 'suspended') {
           try {
             await audioContextRef.current.resume()
-            console.log('Audio context resumed on track change, state:', audioContextRef.current.state)
+            // console.log('Audio context resumed on track change, state:', audioContextRef.current.state)
           } catch (error) {
-            console.error('Error resuming audio context on track change:', error)
+            // console.error('Error resuming audio context on track change:', error)
           }
         }
       }
@@ -774,7 +774,7 @@ export function WMP({ windowId, payload }: WMPProps) {
           const timeout = setTimeout(() => {
             media.removeEventListener('loadeddata', onLoadedData)
             media.removeEventListener('canplay', onCanPlay)
-            console.warn('Media loading timeout on track change')
+            // console.warn('Media loading timeout on track change')
             resolve()
           }, 10000)
           
@@ -800,11 +800,11 @@ export function WMP({ windowId, payload }: WMPProps) {
       // Auto-play when track changes
       if (isPlaying) {
         try {
-          console.log('Auto-playing after track change, readyState:', media.readyState, 'src:', media.src)
+          // console.log('Auto-playing after track change, readyState:', media.readyState, 'src:', media.src)
           await media.play()
-          console.log('Auto-play successful')
+          // console.log('Auto-play successful')
         } catch (error) {
-          console.error('Error playing media after track change:', error)
+          // console.error('Error playing media after track change:', error)
         }
       }
     }
@@ -823,9 +823,9 @@ export function WMP({ windowId, payload }: WMPProps) {
     if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
       try {
         await audioContextRef.current.resume()
-        console.log('Audio context resumed on play button')
+        // console.log('Audio context resumed on play button')
       } catch (error) {
-        console.error('Error resuming audio context:', error)
+        // console.error('Error resuming audio context:', error)
       }
     }
     
@@ -944,7 +944,7 @@ export function WMP({ windowId, payload }: WMPProps) {
         await document.exitFullscreen()
       }
     } catch (error) {
-      console.error('Fullscreen toggle failed:', error)
+      // console.error('Fullscreen toggle failed:', error)
     }
   }
 
@@ -1015,10 +1015,10 @@ export function WMP({ windowId, payload }: WMPProps) {
     setActiveMenu(null)
     switch (action) {
       case "open-media-files":
-        console.info("Open Media File(s)... not implemented")
+        // console.info("Open Media File(s)... not implemented")
         break
       case "clear-playlist":
-        console.info("Clear Current Playlist not implemented")
+        // console.info("Clear Current Playlist not implemented")
         break
       case "exit-wmp":
         closeWindow(windowId)
@@ -1364,6 +1364,7 @@ export function WMP({ windowId, payload }: WMPProps) {
                       ref={audioRef}
                       src={playlist[currentTrack]?.src}
                       preload="metadata"
+                      crossOrigin="anonymous"
                       style={{ display: 'none' }}
                     />
                     <div id="playbackcontainer" ref={playbackContainerRef}>

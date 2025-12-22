@@ -126,6 +126,7 @@ export function FileExplorer({
       { id: "c-windows", name: "Windows", type: "folder", icon: FOLDER_ICON },
       { id: "c-programfiles", name: "Program Files", type: "folder", icon: FOLDER_ICON },
       { id: "c-documents", name: "Documents and Settings", type: "folder", icon: FOLDER_ICON },
+      { id: "c-donotopen", name: "Do not open", type: "folder", icon: FOLDER_ICON },
     ],
     "c-windows": [
       { id: "windows-system32", name: "System32", type: "folder", icon: FOLDER_ICON },
@@ -449,6 +450,49 @@ export function FileExplorer({
         icon: FOLDER_ICON,
       },
     ],
+    // Do not open nested structure (10 levels deep) - gradually changing from ordering to begging
+    "c-donotopen": [
+      { id: "donotopen-level1", name: "Do not open", type: "folder", icon: FOLDER_ICON },
+    ],
+    "donotopen-level1": [
+      { id: "level1-level2", name: "Stop", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level1-level2": [
+      { id: "level2-level3", name: "Dont open this", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level2-level3": [
+      { id: "level3-level4", name: "Please stop", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level3-level4": [
+      { id: "level4-level5", name: "I beg you", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level4-level5": [
+      { id: "level5-level6", name: "please dont", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level5-level6": [
+      { id: "level6-level7", name: "im begging", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level6-level7": [
+      { id: "level7-level8", name: "please", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level7-level8": [
+      { id: "level8-level9", name: "dont", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level8-level9": [
+      { id: "level9-giphy", name: "your greed sickens me", type: "folder", icon: FOLDER_ICON },
+    ],
+    "level9-giphy": [
+      {
+        id: "giphy-file",
+        name: "is this you.gif",
+        type: "file",
+        icon: IMAGE_FILE_ICON,
+        extension: "gif",
+        imageSrc: "/assets/gifs/giphy (1).gif",
+        size: "168 KB",
+        modified: "08/23/2001 5:00 AM",
+      },
+    ],
     d: [
       { id: "d-folder1", name: "Folder 1", type: "folder", icon: FOLDER_ICON },
       { id: "d-folder2", name: "Folder 2", type: "folder", icon: FOLDER_ICON },
@@ -467,13 +511,13 @@ export function FileExplorer({
     if (documentsFolders.includes(currentLocation)) {
       // Always reload when entering a folder (clear cache to force refresh)
       getDocumentsFolderItemsAsync(currentLocation).then((items) => {
-        console.log(`Loaded ${items.length} items for folder: ${currentLocation}`, items);
+        // console.log(`Loaded ${items.length} items for folder: ${currentLocation}`, items);
         setSanityFolderItems((prev) => ({
           ...prev,
           [currentLocation]: items,
         }));
-      }).catch((error) => {
-        console.error(`Error loading Sanity files for ${currentLocation}:`, error);
+      }).catch(() => {
+        // console.error(`Error loading Sanity files for ${currentLocation}:`, error);
       });
     }
   }, [currentPath.join('/')]); // Use path string as dependency to reload when path changes
@@ -869,6 +913,113 @@ export function FileExplorer({
     ? currentItems.find((item) => item.id === selectedItem)
     : null;
 
+  // Check if an item is a system folder or drive that should trigger the easter egg
+  const isSystemFolderOrDrive = (item: FileSystemItem | null): boolean => {
+    if (!item) return false;
+    
+    // Check if it's a drive
+    if (item.type === "drive") {
+      return true; // All drives (C:, D:, E:) are protected
+    }
+    
+    // Check if it's a system folder by ID
+    const systemFolderIds = [
+      "c-windows",
+      "c-programfiles",
+      "windows-system32",
+      "windows-system",
+    ];
+    
+    if (systemFolderIds.includes(item.id)) {
+      return true;
+    }
+    
+    // Check if it's a system folder by name (case-insensitive)
+    const systemFolderNames = [
+      "windows",
+      "program files",
+      "system32",
+      "system",
+    ];
+    
+    const lowerName = item.name.toLowerCase();
+    return systemFolderNames.some(name => lowerName === name);
+  };
+
+  const handleDelete = () => {
+    if (!selectedItemData) return;
+    
+    // Check if trying to delete a system folder or drive
+    if (isSystemFolderOrDrive(selectedItemData)) {
+      // Show the easter egg!
+      openWindow({
+        program: "information-dialog",
+        title: "Windows",
+        icon: "./assets/gui/taskbar/welcome.webp",
+        width: 480,
+        height: 320,
+        x: 140 + windows.length * 24,
+        y: 80 + windows.length * 24,
+        minimized: false,
+        maximized: false,
+        payload: {
+          title: "Windows",
+          message: "You cannot delete this folder. Deleting this folder could make your computer stop working properly.",
+          gifSrc: "./assets/gifs/The Rock Shut Up GIF by WWE.gif",
+        },
+        alwaysOnTop: true,
+        hideFrame: true,
+      });
+      return;
+    }
+    
+    // Normal delete functionality would go here if implemented
+  };
+
+  const handleRename = () => {
+    // Show the cat flip easter egg!
+    openWindow({
+      program: "information-dialog",
+      title: "Windows",
+      icon: "./assets/gui/taskbar/welcome.webp",
+      width: 480,
+      height: 320,
+      x: 140 + windows.length * 24,
+      y: 80 + windows.length * 24,
+      minimized: false,
+      maximized: false,
+      payload: {
+        title: "Windows",
+        message: "yep that won't work, here's a cool cat backflip instead",
+        gifSrc: "./assets/gifs/Cat Flip GIF.gif",
+      },
+      alwaysOnTop: true,
+      hideFrame: true,
+    });
+  };
+
+  const handleNewFolder = () => {
+    // Show the cat flip easter egg!
+    openWindow({
+      program: "information-dialog",
+      title: "Windows",
+      icon: "./assets/gui/taskbar/welcome.webp",
+      width: 480,
+      height: 320,
+      x: 140 + windows.length * 24,
+      y: 80 + windows.length * 24,
+      minimized: false,
+      maximized: false,
+      payload: {
+        title: "Windows",
+        message: "yep this won't work, here's a cool cat backflip instead",
+        gifSrc: "./assets/gifs/Cat Flip GIF.gif",
+      },
+      alwaysOnTop: true,
+      hideFrame: true,
+    });
+  };
+
   const isImageFile = (item: FileSystemItem) => {
     const lower = item.name.toLowerCase();
     return (
@@ -1036,11 +1187,29 @@ export function FileExplorer({
     if (isImageFile(item)) {
       const imageItems = currentItems.filter(isImageFile);
       const images = imageItems
-        .map((img) => ({
-          name: img.name,
-          src: img.imageSrc || "",
-          filePath: `${pathBase}/${img.name}`,
-        }))
+        .map((img) => {
+          const filePath = `${pathBase}/${img.name}`;
+          // Try imageSrc first, then content
+          // If neither is set, try to construct a proper asset path based on file type
+          let src = img.imageSrc || img.content;
+          if (!src) {
+            // Fallback: construct asset path based on extension
+            const lowerName = img.name.toLowerCase();
+            if (lowerName.endsWith('.gif')) {
+              src = `/assets/gifs/${img.name}`;
+            } else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.png')) {
+              src = `/assets/images/${img.name}`;
+            } else {
+              // Last resort: use filePath (might not work but better than nothing)
+              src = filePath;
+            }
+          }
+          return {
+            name: img.name,
+            src: src,
+            filePath: filePath,
+          };
+        })
         .filter((img) => img.src);
 
       const currentIndex = imageItems.findIndex((img) => img.id === item.id);
@@ -1112,10 +1281,14 @@ export function FileExplorer({
       const playlistItems = mediaFiles.map((fileItem) => {
         const filePath = fileItem.content || 
           (isAudioFile(fileItem) ? `/assets/audio/${fileItem.name}` : `/assets/videos/${fileItem.name}`);
+        // Get cover art from fileItem if available (for Sanity files)
+        // FileSystemItem may have coverArt property added by fetchSanityFiles
+        const fileItemWithCoverArt = fileItem as typeof fileItem & { coverArt?: string };
         return {
           name: fileItem.name,
           src: filePath as string,
           type: isAudioFile(fileItem) ? 'audio' : 'video',
+          coverArt: fileItemWithCoverArt.coverArt,
         };
       });
       
@@ -1182,7 +1355,11 @@ export function FileExplorer({
                     activeSubmenu === "new" ? "visible" : ""
                   }`}
                 >
-                  <li data-action="new-folder" className="disabled">
+                  <li 
+                    data-action="new-folder" 
+                    onClick={handleNewFolder}
+                    style={{ cursor: "pointer" }}
+                  >
                     <span>Folder</span>
                   </li>
                   <li data-action="new-txt" className="disabled">
@@ -1205,13 +1382,15 @@ export function FileExplorer({
               </li>
               <li
                 data-action="delete-selected"
-                className="disabled"
+                className={selectedItem ? "" : "disabled"}
+                onClick={selectedItem ? handleDelete : undefined}
               >
                 <span>Delete</span>
               </li>
               <li
                 data-action="rename-selected"
-                className="disabled"
+                className={selectedItem ? "" : "disabled"}
+                onClick={selectedItem ? handleRename : undefined}
               >
                 <span>Rename</span>
               </li>
@@ -1558,7 +1737,11 @@ export function FileExplorer({
             </div>
             {!collapsedGroups.has("tasks") && (
               <ul>
-                <li id="sidebar-newfolder">
+                <li 
+                  id="sidebar-newfolder"
+                  onClick={handleNewFolder}
+                  style={{ cursor: "pointer" }}
+                >
                   <img
                     src="./assets/gui/icons/New Folder.png"
                     alt="New Folder"
@@ -1568,6 +1751,8 @@ export function FileExplorer({
                 <li
                   id="sidebar-renameitem"
                   className={selectedItem ? "" : "disabled"}
+                  onClick={selectedItem ? handleRename : undefined}
+                  style={selectedItem ? { cursor: "pointer" } : undefined}
                 >
                   <img src="./assets/gui/icons/Rename.png" alt="Rename" />
                   Rename this selection
@@ -1575,6 +1760,8 @@ export function FileExplorer({
                 <li
                   id="sidebar-deleteitem"
                   className={selectedItem ? "" : "disabled"}
+                  onClick={selectedItem ? handleDelete : undefined}
+                  style={selectedItem ? { cursor: "pointer" } : undefined}
                 >
                   <img src="./assets/gui/icons/Delete.png" alt="Delete" />
                   Delete this selection

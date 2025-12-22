@@ -101,6 +101,6 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`Chat API server listening on http://localhost:${port}`);
+  // console.log(`Chat API server listening on http://localhost:${port}`);
 });
 

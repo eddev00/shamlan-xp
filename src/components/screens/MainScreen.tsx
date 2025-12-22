@@ -112,7 +112,7 @@ const loadIconPositions = (): Record<string, IconPosition> => {
       return JSON.parse(saved);
     }
   } catch (error) {
-    console.error("Failed to load icon positions:", error);
+    // console.error("Failed to load icon positions:", error);
   }
   return {};
 };
@@ -122,7 +122,7 @@ const saveIconPositions = (positions: Record<string, IconPosition>) => {
   try {
     localStorage.setItem("desktopIconPositions", JSON.stringify(positions));
   } catch (error) {
-    console.error("Failed to save icon positions:", error);
+    // console.error("Failed to save icon positions:", error);
   }
 };
 
@@ -164,6 +164,7 @@ const findNextAvailablePosition = (
 type MainScreenProps = {
   onRestart?: () => void;
   onLogoff?: () => void;
+  onShutdown?: () => void;
   isVisible?: boolean;
   onToggleCRT?: () => void;
   isCRTEffectsEnabled?: boolean;
@@ -172,6 +173,7 @@ type MainScreenProps = {
 function MainScreen({
   onRestart,
   onLogoff,
+  onShutdown,
   isVisible = false,
   onToggleCRT,
   isCRTEffectsEnabled = true,
@@ -317,16 +319,16 @@ function MainScreen({
       .then(() => {
         setDesktopIconsData(getDesktopIcons());
       })
-      .catch((error) => {
-        console.error("Failed to load desktop config from Sanity:", error);
+      .catch(() => {
+        // console.error("Failed to load desktop config from Sanity:", error);
       });
 
     initializeSocialLinksConfig()
       .then(() => {
         setSocialLinks(getSocialLinksConfig());
       })
-      .catch((error) => {
-        console.error("Failed to load social links config from Sanity:", error);
+      .catch(() => {
+        // console.error("Failed to load social links config from Sanity:", error);
       });
   }, []);
 
@@ -482,6 +484,7 @@ function MainScreen({
   const [taskbarIconOnly, setTaskbarIconOnly] = useState(false);
   const [currentTime, setCurrentTime] = useState<string>("");
   const [showMSNNotification, setShowMSNNotification] = useState(false);
+  const notificationShownRef = useRef(false);
   const desktopIconStyle: CSSProperties = {
     "--icon-scale": 1,
   } as CSSProperties;
@@ -544,8 +547,8 @@ function MainScreen({
 
   const playNavigationSound = (soundFile?: string) => {
     const audio = new Audio(soundFile || "/assets/sounds/navigation-start.mp3");
-    audio.play().catch((error) => {
-      console.error("Failed to play navigation sound:", error);
+    audio.play().catch(() => {
+      // console.error("Failed to play navigation sound:", error);
     });
   };
 
@@ -817,26 +820,52 @@ function MainScreen({
         trackRecentlyUsed("wmp");
         // Use fileUrl from Sanity if available, otherwise fall back to path
         const fileSrc = fileData.fileUrl || fileData.path;
-        openWindow({
-          program: "wmp",
-          title: `${fileData.name} - Windows Media Player`,
-          icon: "./assets/gui/start-menu/mediaPlayer.webp",
-          width: 640,
-          height: 500,
-          x: 100 + windows.length * 30,
-          y: 50 + windows.length * 30,
-          minimized: false,
-          maximized: isSmallScreen,
-          payload: {
-            playlist: [
-              {
-                name: fileData.name,
-                src: fileSrc,
-                type: fileData.type === "audio" ? "audio" : "video",
-              },
-            ],
-            startIndex: 0,
-          },
+        
+        // Get all media files (including Sanity files with cover art) and use full playlist
+        getAllMediaFilesAsync().then((allMediaFiles) => {
+          // Find the index of the opened file in the full playlist
+          const startIndex = allMediaFiles.findIndex(
+            (mediaFile) => mediaFile.name === fileData.name || mediaFile.src === fileSrc
+          );
+          
+          openWindow({
+            program: "wmp",
+            title: `${fileData.name} - Windows Media Player`,
+            icon: "./assets/gui/start-menu/mediaPlayer.webp",
+            width: 640,
+            height: 500,
+            x: 100 + windows.length * 30,
+            y: 50 + windows.length * 30,
+            minimized: false,
+            maximized: isSmallScreen,
+            payload: {
+              playlist: allMediaFiles,
+              startIndex: startIndex >= 0 ? startIndex : 0,
+            },
+          });
+        }).catch(() => {
+          // Fallback if async call fails - use single file
+          openWindow({
+            program: "wmp",
+            title: `${fileData.name} - Windows Media Player`,
+            icon: "./assets/gui/start-menu/mediaPlayer.webp",
+            width: 640,
+            height: 500,
+            x: 100 + windows.length * 30,
+            y: 50 + windows.length * 30,
+            minimized: false,
+            maximized: isSmallScreen,
+            payload: {
+              playlist: [
+                {
+                  name: fileData.name,
+                  src: fileSrc,
+                  type: fileData.type === "audio" ? "audio" : "video",
+                },
+              ],
+              startIndex: 0,
+            },
+          });
         });
         return;
       } else if (fileData.type === "image") {
@@ -1034,8 +1063,8 @@ function MainScreen({
             // For now, just log - user can refresh by reopening
           }
         })
-        .catch((error) => {
-          console.error("Error loading Sanity media files:", error);
+        .catch(() => {
+          // console.error("Error loading Sanity media files:", error);
         });
     } else if (programName === "about" || programName === "messenger") {
       // MSN Messenger (Shamlan's Messenger)
@@ -2072,7 +2101,7 @@ function MainScreen({
     const isSmallScreen = screenWidth < 450;
     const MSN_MIN_WIDTH = 640;
     const MSN_MIN_HEIGHT = 600;
-    const icon = desktopIconsData.find((icon) => icon.program === "messenger" || icon.program === "about");
+    const icon = desktopIconsData.find((icon) => icon.name === "about");
     const windowConfig: Parameters<typeof openWindow>[0] = {
       program: "msn",
       title: "Shamlan's Messenger",
@@ -2089,19 +2118,29 @@ function MainScreen({
 
   // Show MSN notification 5 seconds after desktop becomes visible
   // Only start timer when main screen is actually visible (not during login/welcome screens)
+  // Only show once per session to prevent repeating when clicking/interacting
   useEffect(() => {
     if (!isVisible) {
-      // Reset notification state when not visible
+      // Reset notification state when not visible, but don't reset the ref
       const resetTimer = setTimeout(() => {
         setShowMSNNotification(false);
       }, 0);
       return () => clearTimeout(resetTimer);
     }
 
+    // If notifications have already been shown in this session, don't show again
+    if (notificationShownRef.current) {
+      return;
+    }
+
     // Desktop is now visible, wait 5 seconds then show notification
     const NOTIFICATION_DELAY = 5000;
     const timer = setTimeout(() => {
-      setShowMSNNotification(true);
+      // Check again before showing (in case user interacted during delay)
+      if (!notificationShownRef.current) {
+        notificationShownRef.current = true;
+        setShowMSNNotification(true);
+      }
     }, NOTIFICATION_DELAY);
 
     return () => clearTimeout(timer);
@@ -2361,13 +2400,13 @@ function MainScreen({
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       // Enter fullscreen
-      document.documentElement.requestFullscreen().catch((err) => {
-        console.error("Error attempting to enable fullscreen:", err);
+      document.documentElement.requestFullscreen().catch(() => {
+        // console.error("Error attempting to enable fullscreen:", err);
       });
     } else {
       // Exit fullscreen
-      document.exitFullscreen().catch((err) => {
-        console.error("Error attempting to exit fullscreen:", err);
+      document.exitFullscreen().catch(() => {
+        // console.error("Error attempting to exit fullscreen:", err);
       });
     }
   };
@@ -3651,6 +3690,7 @@ function MainScreen({
           onClose={handleModalClose}
           onRestart={onRestart}
           onLogoff={onLogoff}
+          onShutdown={onShutdown}
         />,
         document.body
       )}

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import '../../styles/gui/boot.css'
 
@@ -9,6 +10,33 @@ type LoginScreenProps = {
 
 function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
   const isWelcome = mode === 'welcome'
+  const loginScreenRef = useRef<HTMLDivElement>(null)
+
+  const playShutdownSound = () => {
+    const audio = new Audio('/assets/sounds/shutdown.mp3')
+    audio.play().catch(() => {
+      // console.error('Failed to play shutdown sound:', error)
+    })
+  }
+
+  useEffect(() => {
+    // Add fade-in class after mount to trigger opacity transitions
+    // Skip fade-in for welcome mode as it should be immediately visible
+    if (isWelcome) {
+      if (loginScreenRef.current) {
+        loginScreenRef.current.classList.add("login-screen-fade-in");
+      }
+      return;
+    }
+    
+    const timer = setTimeout(() => {
+      if (loginScreenRef.current) {
+        loginScreenRef.current.classList.add("login-screen-fade-in");
+      }
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, [isWelcome]);
 
   const handleActivate = () => {
     if (isWelcome) return
@@ -31,12 +59,12 @@ function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
   return (
     <div
       id="login-screen"
-      style={{ display: 'flex', opacity: 1, pointerEvents: 'auto' }}
+      style={{ display: 'flex', pointerEvents: 'auto' }}
       aria-live="polite"
     >
       <div
+        ref={loginScreenRef}
         className={`login-screen login-screen-initial-display ${isWelcome ? 'login-screen-welcome' : ''}`}
-        style={{ opacity: 1 }}
       >
         <div className="login-screen-inner">
           <div className="login-screen-center">
@@ -90,6 +118,7 @@ function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
           {...hiddenSectionProps}
           onClick={() => {
             if (!isWelcome) {
+              playShutdownSound()
               onRestart?.()
             }
           }}
@@ -98,6 +127,7 @@ function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
           onKeyDown={(e) => {
             if (!isWelcome && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault()
+              playShutdownSound()
               onRestart?.()
             }
           }}

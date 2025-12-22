@@ -6,16 +6,18 @@ export type XPInformationDialogPayload = {
   title?: string
   message: string
   gameWindowId?: string // ID of the game window to close when OK is clicked
+  gifSrc?: string // Optional GIF source to display instead of icon
 }
 
 type XPInformationDialogProps = {
   title?: string
   message: string
   gameWindowId?: string
+  gifSrc?: string
   onClose: () => void
 }
 
-export function XPInformationDialog({ title = 'Information', message, onClose }: XPInformationDialogProps) {
+export function XPInformationDialog({ title = 'Information', message, gifSrc, onClose }: XPInformationDialogProps) {
   const okButtonRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
@@ -61,13 +63,22 @@ export function XPInformationDialog({ title = 'Information', message, onClose }:
       </div>
       <div className="window-body">
         <div className="field-row" style={{ alignItems: 'flex-start', gap: 12 }}>
-          <img
-            src="./assets/gui/taskbar/welcome.webp"
-            alt=""
-            aria-hidden="true"
-            className="xp-information-icon"
-          />
-          <p id="xp-information-dialog-message" style={{ margin: 0 }}>
+          {gifSrc ? (
+            <img
+              src={gifSrc}
+              alt=""
+              aria-hidden="true"
+              className="xp-information-gif"
+            />
+          ) : (
+            <img
+              src="./assets/gui/taskbar/welcome.webp"
+              alt=""
+              aria-hidden="true"
+              className="xp-information-icon"
+            />
+          )}
+          <p id="xp-information-dialog-message" style={{ margin: 0, flex: 1, wordWrap: 'break-word' }}>
             {message}
           </p>
         </div>

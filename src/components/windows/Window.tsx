@@ -748,6 +748,9 @@ export function Window({ window }: WindowProps) {
                 gameWindowId={
                   (window.payload as XPInformationDialogPayload | undefined)?.gameWindowId
                 }
+                gifSrc={
+                  (window.payload as XPInformationDialogPayload | undefined)?.gifSrc
+                }
                 onClose={() => {
                   // Close the information dialog
                   handleClose()

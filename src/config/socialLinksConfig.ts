@@ -37,7 +37,7 @@ export async function initializeSocialLinksConfig(): Promise<void> {
       runtimeConfig = defaultSocialLinks
     }
   } catch (error) {
-    console.error('Failed to initialize social links config from Sanity:', error)
+    // console.error('Failed to initialize social links config from Sanity:', error)
     // Fallback to default config
     runtimeConfig = defaultSocialLinks
   }
@@ -56,6 +56,9 @@ export function getSocialLinksConfig(): SocialLinksConfig {
 export function updateSocialLinksConfig(config: SocialLinksConfig): void {
   runtimeConfig = config
 }
+
+
+
 
 
 

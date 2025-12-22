@@ -7,10 +7,10 @@ const projectId = import.meta.env.VITE_SANITY_PROJECT_ID || ''
 const dataset = import.meta.env.VITE_SANITY_DATASET || 'production'
 
 if (!projectId) {
-  console.warn('⚠️ VITE_SANITY_PROJECT_ID is not set! Files from Sanity will not load.')
-  console.warn('Please set VITE_SANITY_PROJECT_ID in your .env file')
+  // console.warn('⚠️ VITE_SANITY_PROJECT_ID is not set! Files from Sanity will not load.')
+  // console.warn('Please set VITE_SANITY_PROJECT_ID in your .env file')
 } else {
-  console.log('✅ Sanity client configured with projectId:', projectId, 'dataset:', dataset)
+  // console.log('✅ Sanity client configured with projectId:', projectId, 'dataset:', dataset)
 }
 
 // Custom fetch function to use proxy in development
@@ -29,7 +29,7 @@ const customFetch = import.meta.env.DEV
         '/api/sanity'
       )
       
-      console.log('Proxying request:', urlString, '→', proxyUrl)
+      // console.log('Proxying request:', urlString, '→', proxyUrl)
       
       return fetch(proxyUrl, options)
     }
@@ -70,6 +70,7 @@ export const desktopFilesQuery = `*[_type == "desktopFile" && isVisible == true]
   imageSrc,
   "fileUrl": file.asset->url,
   "fileName": file.asset->originalFilename,
+  "coverArtUrl": coverArt.asset->url,
   order,
   isVisible
 }`
@@ -86,26 +87,14 @@ export const folderFilesQuery = `*[_type == "desktopFile"] | order(order asc, na
   imageSrc,
   "fileUrl": file.asset->url,
   "fileName": file.asset->originalFilename,
+  "coverArtUrl": coverArt.asset->url,
+  "coverArt": coverArt,
   order,
   isVisible
 }`
 
 export const desktopConfigQuery = `*[_type == "desktopConfig"][0] {
-  additionalApps,
-  files[]->{
-    _id,
-    name,
-    type,
-    folder,
-    path,
-    icon,
-    content,
-    imageSrc,
-    "fileUrl": file.asset->url,
-    "fileName": file.asset->originalFilename,
-    order,
-    isVisible
-  }
+  additionalApps
 }`
 
 export const aiConfigQuery = `*[_type == "aiConfig"][0]{

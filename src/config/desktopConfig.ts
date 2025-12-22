@@ -145,7 +145,7 @@ export async function initializeDesktopConfig(): Promise<void> {
     const { fetchDesktopConfig } = await import('../services/sanityService')
     runtimeConfig = await fetchDesktopConfig()
   } catch (error) {
-    console.error('Failed to initialize desktop config from Sanity:', error)
+    // console.error('Failed to initialize desktop config from Sanity:', error)
     // Fallback to default config
     runtimeConfig = desktopConfig
   }
