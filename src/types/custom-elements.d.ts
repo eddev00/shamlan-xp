@@ -29,6 +29,7 @@ declare module "react" {
       imgviewcontrols: DivElementProps;
       divide: DivElementProps;
       navflag: DivElementProps;
+      path: SpanElementProps;
     }
   }
 }

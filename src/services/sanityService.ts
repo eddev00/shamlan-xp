@@ -2,15 +2,21 @@ import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery, cmd
 import type { DesktopFile, DesktopConfig } from '../config/desktopConfig'
 import type { AiRuntimeConfig } from '../config/aiConfig'
 import type { SocialLinksConfig } from '../config/socialLinksConfig'
+import { getBestFileUrl } from '../utils/fileUtils'
 
 /**
  * Transform Sanity file data to DesktopFile format
+ * 
+ * Note: fileUrl from Sanity always includes the correct file extension
+ * since it's the CDN URL of the actual uploaded file. This means users
+ * don't need to specify extensions in the name field.
  */
 function transformSanityFileToDesktopFile(sanityFile: any): DesktopFile {
-  // Use Sanity file URL if available, otherwise use the path
-  const fileUrl = sanityFile.fileUrl || sanityFile.path
+  // fileUrl from Sanity always has the correct extension (it's the uploaded file's CDN URL)
+  // Always prefer fileUrl for actual file access
+  const fileUrl = sanityFile.fileUrl
   
-  // Generate path based on folder if not provided
+  // Generate path based on folder if not provided (used for display/organization)
   const folderPathMap: Record<string, string> = {
     music: '/songs/',
     videos: '/videos/',
@@ -20,17 +26,20 @@ function transformSanityFileToDesktopFile(sanityFile: any): DesktopFile {
   }
   const generatedPath = sanityFile.folder 
     ? `${folderPathMap[sanityFile.folder] || '/songs/'}${sanityFile.name}`
-    : sanityFile.path || fileUrl
+    : sanityFile.path || fileUrl || ''
+  
+  // For images, prefer fileUrl over imageSrc since fileUrl has the correct extension
+  const imageSrc = getBestFileUrl(fileUrl, sanityFile.imageSrc, sanityFile.path)
   
   return {
     id: sanityFile._id,
-    name: sanityFile.name,
+    name: sanityFile.name, // Name can be without extension - fileUrl handles the actual file
     type: sanityFile.type as DesktopFile['type'],
     path: generatedPath,
     icon: sanityFile.icon,
     content: sanityFile.content,
-    imageSrc: sanityFile.imageSrc || fileUrl, // For images, use fileUrl if no imageSrc
-    // Store the file URL for actual file access
+    imageSrc: imageSrc,
+    // Store the file URL for actual file access (always has extension from Sanity)
     fileUrl: fileUrl,
     // Store folder for folder matching
     folder: sanityFile.folder,
@@ -148,13 +157,15 @@ export async function fetchCmdCommands(): Promise<CustomCmdCommand[]> {
 export async function fetchSocialLinksConfig(): Promise<SocialLinksConfig | null> {
   try {
     const config = await sanityClient.fetch(socialLinksConfigQuery)
-    if (!config || (!config.youtube && !config.instagram && !config.linkedin)) {
+    if (!config || (!config.youtube && !config.instagram && !config.linkedin && !config.backgroundImage && !config.contactEmail)) {
       return null
     }
     return {
       youtube: config.youtube || 'https://www.youtube.com',
       instagram: config.instagram || 'https://www.instagram.com',
       linkedin: config.linkedin || 'https://www.linkedin.com',
+      backgroundImageUrl: config.backgroundImage?.url || '/assets/bgs/bliss.jpg',
+      contactEmail: config.contactEmail,
     }
   } catch (error) {
     // console.error('Error fetching social links config from Sanity:', error)

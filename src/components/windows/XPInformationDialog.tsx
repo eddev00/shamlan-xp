@@ -8,7 +8,7 @@ export type XPInformationDialogPayload = {
   gameWindowId?: string // ID of the game window to close when OK is clicked
   gifSrc?: string // Optional GIF source to display instead of icon
 }
-
+// test
 type XPInformationDialogProps = {
   title?: string
   message: string
@@ -22,6 +22,11 @@ export function XPInformationDialog({ title = 'Information', message, gifSrc, on
 
   useEffect(() => {
     okButtonRef.current?.focus()
+    // Play alert sound when dialog opens
+    const audio = new Audio('/assets/sounds/alert.mp3')
+    audio.play().catch(() => {
+      // Ignore errors if audio fails to play
+    })
   }, [])
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {

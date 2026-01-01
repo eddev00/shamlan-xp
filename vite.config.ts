@@ -25,6 +25,10 @@ export default defineConfig({
         target: 'http://localhost:8787',
         changeOrigin: true,
       },
+      '/api/contact': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+      },
     },
   },
 })

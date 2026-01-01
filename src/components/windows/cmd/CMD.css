@@ -64,7 +64,10 @@
   align-items: center;
   margin-top: 2px;
 }
-
+.cmd-input-line input {
+  background-color: transparent !important; 
+  border: none !important;
+}
 .cmd-prompt {
   color: #c0c0c0;
   margin-right: 2px;

@@ -18,12 +18,9 @@ import {
 } from "../desktop/DesktopContextMenu";
 import {
   getDesktopIcons,
+  getDesktopConfig,
   initializeDesktopConfig,
 } from "../../config/desktopConfig";
-import {
-  getAllMediaFiles,
-  getAllMediaFilesAsync,
-} from "../../config/documentsConfig";
 import {
   getSocialLinksConfig,
   initializeSocialLinksConfig,
@@ -86,22 +83,53 @@ const snapToGrid = (x: number, y: number): IconPosition => {
 const isPositionValid = (pos: IconPosition, containerRef: HTMLElement | null): boolean => {
   if (!containerRef) return false;
   const rect = containerRef.getBoundingClientRect();
-  // Check if position is within container bounds (with some margin for the icon size)
-  // Icons are typically about 110px wide, so we need at least that much space
+  // Check if position is within container bounds
+  // Account for icon width and height (including text that may wrap)
+  // Icons are 110px wide, and height can be up to ~110px (icon + text)
+  const iconWidth = GRID_CELL_SIZE;
+  const iconHeight = GRID_CELL_SIZE; // Approximate, actual may be slightly more due to text
   return pos.x >= DESKTOP_PADDING_X && 
          pos.y >= DESKTOP_PADDING_Y &&
-         pos.x + GRID_CELL_SIZE <= rect.width &&
-         pos.y + GRID_CELL_SIZE <= rect.height;
+         pos.x + iconWidth <= rect.width &&
+         pos.y + iconHeight <= rect.height;
 };
 
 // Get default position for an icon based on its index
-const getDefaultPosition = (index: number): IconPosition => {
-  const gridX = index % 2;
-  const gridY = Math.floor(index / 2);
-  return {
-    x: gridX * GRID_STEP + DESKTOP_PADDING_X,
-    y: gridY * GRID_STEP + DESKTOP_PADDING_Y,
+// Icons wrap to multiple columns when they don't fit vertically
+// Returns null if the position would be off-screen
+const getDefaultPosition = (index: number, containerRef: HTMLElement | null): IconPosition | null => {
+  if (!containerRef) {
+    // Fallback: single column
+    return {
+      x: DESKTOP_PADDING_X,
+      y: index * GRID_STEP + DESKTOP_PADDING_Y,
+    };
+  }
+  
+  const { cols, rows } = getGridDimensions(containerRef);
+  
+  // Calculate which column and row this icon should be in
+  // Icons fill vertically first, then wrap to next column
+  const col = Math.floor(index / rows); // Which column (0-based)
+  const row = index % rows; // Which row in that column (0-based)
+  
+  // Check if column is within bounds
+  if (col >= cols) {
+    return null; // No more columns available
+  }
+  
+  const position: IconPosition = {
+    x: col * GRID_STEP + DESKTOP_PADDING_X,
+    y: row * GRID_STEP + DESKTOP_PADDING_Y,
   };
+  
+  // Check if this position is within bounds
+  if (isPositionValid(position, containerRef)) {
+    return position;
+  }
+  
+  // Position would be off-screen
+  return null;
 };
 
 // Load positions from localStorage
@@ -111,8 +139,8 @@ const loadIconPositions = (): Record<string, IconPosition> => {
     if (saved) {
       return JSON.parse(saved);
     }
-  } catch (error) {
-    // console.error("Failed to load icon positions:", error);
+  } catch {
+    // Failed to load icon positions
   }
   return {};
 };
@@ -121,8 +149,8 @@ const loadIconPositions = (): Record<string, IconPosition> => {
 const saveIconPositions = (positions: Record<string, IconPosition>) => {
   try {
     localStorage.setItem("desktopIconPositions", JSON.stringify(positions));
-  } catch (error) {
-    // console.error("Failed to save icon positions:", error);
+  } catch {
+    // Failed to save icon positions
   }
 };
 
@@ -138,27 +166,71 @@ const isPositionOccupied = (
   );
 };
 
+// Calculate grid dimensions based on container size
+// Returns how many columns and rows can fit
+const getGridDimensions = (containerRef: HTMLElement | null): { cols: number; rows: number } => {
+  if (!containerRef) return { cols: 1, rows: 100 }; // Fallback
+  const rect = containerRef.getBoundingClientRect();
+  const availableWidth = rect.width - DESKTOP_PADDING_X * 2;
+  const availableHeight = rect.height - DESKTOP_PADDING_Y * 2;
+  
+  // Calculate how many columns can fit horizontally
+  const cols = Math.max(1, Math.floor(availableWidth / GRID_STEP));
+  // Calculate how many rows can fit vertically
+  const rows = Math.max(1, Math.floor(availableHeight / GRID_STEP));
+  
+  return { cols, rows };
+};
+
+// Calculate maximum number of icons that can fit on screen (total across all columns)
+const getMaxIconsThatFit = (containerRef: HTMLElement | null): number => {
+  const { cols, rows } = getGridDimensions(containerRef);
+  return cols * rows;
+};
+
 // Find the next available position starting from a given index
 const findNextAvailablePosition = (
   startIndex: number,
   iconName: string,
   allPositions: Record<string, IconPosition>,
+  containerRef: HTMLElement | null,
   maxIcons: number = 1000
-): IconPosition => {
+): IconPosition | null => {
+  if (!containerRef) return null;
+  
+  // Calculate maximum icons that can fit
+  const maxFit = getMaxIconsThatFit(containerRef);
+  
+  // Don't try to position icons beyond what can fit
+  if (startIndex >= maxFit) {
+    return null;
+  }
+  
   let slotIndex = startIndex;
-  let candidate = getDefaultPosition(slotIndex);
+  let candidate = getDefaultPosition(slotIndex, containerRef);
   let attempts = 0;
+  const maxAttempts = Math.min(maxIcons, maxFit);
 
   while (
-    isPositionOccupied(candidate, iconName, allPositions) &&
-    attempts < maxIcons
+    candidate &&
+    (isPositionOccupied(candidate, iconName, allPositions) || !isPositionValid(candidate, containerRef)) &&
+    attempts < maxAttempts &&
+    slotIndex < maxFit
   ) {
     slotIndex += 1;
-    candidate = getDefaultPosition(slotIndex);
+    if (slotIndex >= maxFit) {
+      return null; // No more space
+    }
+    candidate = getDefaultPosition(slotIndex, containerRef);
     attempts += 1;
   }
 
-  return candidate;
+  // Final validation
+  if (candidate && isPositionValid(candidate, containerRef)) {
+    return candidate;
+  }
+  
+  return null;
 };
 
 type MainScreenProps = {
@@ -211,6 +283,7 @@ function MainScreen({
     endX: number;
     endY: number;
   } | null>(null);
+  const [gridDimensions, setGridDimensions] = useState({ cols: 1, rows: 100 }); // Default grid dimensions
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFullscreenTooltipVisible, setIsFullscreenTooltipVisible] =
     useState(false);
@@ -313,6 +386,14 @@ function MainScreen({
   // Social links from Sanity (reactive)
   const [socialLinks, setSocialLinks] = useState(() => getSocialLinksConfig());
 
+  const backgroundStyle: CSSProperties | undefined = socialLinks?.backgroundImageUrl
+    ? {
+        backgroundImage: `url(${socialLinks.backgroundImageUrl})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }
+    : undefined;
+
   // Initialize Sanity config and refresh icons
   useEffect(() => {
     initializeDesktopConfig()
@@ -348,14 +429,14 @@ function MainScreen({
         return;
       }
 
-      // Otherwise, find the first free grid cell starting from the default one
-      let slotIndex = index;
-      let candidate = getDefaultPosition(slotIndex);
-      while (isPositionOccupied(candidate, icon.name, positions)) {
-        slotIndex += 1;
-        candidate = getDefaultPosition(slotIndex);
-      }
-      positions[icon.name] = candidate;
+      // Otherwise, find a valid position that fits on screen
+      // Use single column vertical stacking (Windows XP behavior)
+      // Note: containerRef might not be available during initial state, so we'll validate later
+      const fallbackPos = {
+        x: DESKTOP_PADDING_X,
+        y: index * GRID_STEP + DESKTOP_PADDING_Y,
+      };
+      positions[icon.name] = fallbackPos;
     });
 
     return positions;
@@ -412,22 +493,42 @@ function MainScreen({
 
         // Second pass: find positions for icons without saved positions
         // Process icons one at a time and assign immediately to avoid collisions
-        desktopIconsData.forEach((icon, index) => {
-          // If icon already has a position (from saved or previous pass), skip
-          if (newPositions[icon.name]) {
-            return;
-          }
+        // Only assign positions to icons that can fit on screen
+        if (desktopIconsRef.current) {
+          const maxFit = getMaxIconsThatFit(desktopIconsRef.current);
+          
+          desktopIconsData.forEach((icon, index) => {
+            // If icon already has a position (from saved or previous pass), validate it
+            if (newPositions[icon.name]) {
+              const existingPos = newPositions[icon.name];
+              // If existing position is invalid, remove it so we can find a new one
+              if (!isPositionValid(existingPos, desktopIconsRef.current)) {
+                delete newPositions[icon.name];
+              } else {
+                return; // Position is valid, keep it
+              }
+            }
+            
+            // Skip icons that are beyond what can fit
+            if (index >= maxFit) {
+              return; // Don't assign position - icon won't be rendered
+            }
 
-          // Find the next available position, checking against ALL currently assigned positions
-          const candidate = findNextAvailablePosition(
-            index,
-            icon.name,
-            newPositions
-          );
-
-          // Assign the found position immediately so subsequent icons see it as occupied
-          newPositions[icon.name] = candidate;
-        });
+            // Find the next available position, checking against ALL currently assigned positions
+            const candidate = findNextAvailablePosition(
+              index,
+              icon.name,
+              newPositions,
+              desktopIconsRef.current,
+              maxFit
+            );
+            
+            if (candidate && isPositionValid(candidate, desktopIconsRef.current)) {
+              newPositions[icon.name] = candidate;
+            }
+            // If no valid position found, don't assign one - icon won't be rendered
+          });
+        }
 
         return newPositions;
       });
@@ -818,61 +919,59 @@ function MainScreen({
       } else if (fileData.type === "audio" || fileData.type === "video") {
         // Open audio/video in Windows Media Player
         trackRecentlyUsed("wmp");
-        // Use fileUrl from Sanity if available, otherwise fall back to path
+        // fileUrl from Sanity always has the correct extension (it's the uploaded file's CDN URL)
+        // Users don't need to specify extensions in the name field
         const fileSrc = fileData.fileUrl || fileData.path;
         
-        // Get all media files (including Sanity files with cover art) and use full playlist
-        getAllMediaFilesAsync().then((allMediaFiles) => {
-          // Find the index of the opened file in the full playlist
-          const startIndex = allMediaFiles.findIndex(
-            (mediaFile) => mediaFile.name === fileData.name || mediaFile.src === fileSrc
-          );
-          
-          openWindow({
-            program: "wmp",
-            title: `${fileData.name} - Windows Media Player`,
-            icon: "./assets/gui/start-menu/mediaPlayer.webp",
-            width: 640,
-            height: 500,
-            x: 100 + windows.length * 30,
-            y: 50 + windows.length * 30,
-            minimized: false,
-            maximized: isSmallScreen,
-            payload: {
-              playlist: allMediaFiles,
-              startIndex: startIndex >= 0 ? startIndex : 0,
-            },
-          });
-        }).catch(() => {
-          // Fallback if async call fails - use single file
-          openWindow({
-            program: "wmp",
-            title: `${fileData.name} - Windows Media Player`,
-            icon: "./assets/gui/start-menu/mediaPlayer.webp",
-            width: 640,
-            height: 500,
-            x: 100 + windows.length * 30,
-            y: 50 + windows.length * 30,
-            minimized: false,
-            maximized: isSmallScreen,
-            payload: {
-              playlist: [
-                {
-                  name: fileData.name,
-                  src: fileSrc,
-                  type: fileData.type === "audio" ? "audio" : "video",
-                },
-              ],
-              startIndex: 0,
-            },
-          });
+        // Since this is a desktop icon, only show files visible on desktop (not files from folders)
+        // Use getDesktopConfig to get all desktop files and filter to media
+        const desktopConfig = getDesktopConfig();
+        // Get all files visible on desktop
+        const desktopFiles = desktopConfig.files || [];
+        // Filter to only media files (audio/video) that are on desktop
+        const desktopMediaFiles = desktopFiles
+          .filter(file => file.type === 'audio' || file.type === 'video')
+          .map(file => ({
+            name: file.name,
+            // fileUrl from Sanity always has the correct extension
+            src: file.fileUrl || file.path,
+            type: file.type === 'audio' ? 'audio' as const : 'video' as const,
+            coverArt: undefined, // Could be enhanced later
+          }));
+        
+        // Find the index of the opened file in the desktop playlist
+        // Try multiple matching strategies in case fileUrl/path differ
+        const startIndex = desktopMediaFiles.findIndex(
+          (mediaFile) => {
+            const nameMatch = mediaFile.name === fileData.name;
+            const srcMatch = mediaFile.src === fileSrc || mediaFile.src === fileData.fileUrl || mediaFile.src === fileData.path;
+            const fileDataSrcMatch = fileSrc === mediaFile.src || fileData.fileUrl === mediaFile.src || fileData.path === mediaFile.src;
+            return nameMatch || srcMatch || fileDataSrcMatch;
+          }
+        );
+        
+        openWindow({
+          program: "wmp",
+          title: `${fileData.name} - Windows Media Player`,
+          icon: "./assets/gui/start-menu/mediaPlayer.webp",
+          width: 640,
+          height: 500,
+          x: 100 + windows.length * 30,
+          y: 50 + windows.length * 30,
+          minimized: false,
+          maximized: isSmallScreen,
+          payload: {
+            playlist: desktopMediaFiles,
+            startIndex: startIndex >= 0 ? startIndex : 0,
+          },
         });
         return;
       } else if (fileData.type === "image") {
         // Open image in Image Viewer
-        // Use fileUrl from Sanity if available, otherwise fall back to imageSrc or path
+        // fileUrl from Sanity always has the correct extension (it's the uploaded file's CDN URL)
+        // Users don't need to specify extensions in the name field
         const imageSrc = fileData.fileUrl || fileData.imageSrc || fileData.path;
-        const filePath = fileData.path || fileData.fileUrl;
+        const filePath = fileData.fileUrl || fileData.path;
         openWindow({
           program: "imageviewer",
           title: `${fileData.name} - Windows Picture and Fax Viewer`,
@@ -899,6 +998,8 @@ function MainScreen({
         fileData.type === "pdf" ||
         fileData.name?.toLowerCase().endsWith(".pdf")
       ) {
+        // fileUrl from Sanity always has the correct extension (it's the uploaded file's CDN URL)
+        // Users don't need to specify extensions in the name field
         const pdfPath = fileData.fileUrl || fileData.path;
         if (!pdfPath) return;
 
@@ -1039,8 +1140,7 @@ function MainScreen({
       programName === "mediaPlayer"
     ) {
       // Windows Media Player - show all media files from documents (including Sanity)
-      // Start with static files, then load Sanity files async
-      const staticMedia = getAllMediaFiles();
+      // Don't pass empty playlist, let WMP load from Sanity directly
       windowConfig = {
         ...windowConfig,
         width: 640,
@@ -1048,24 +1148,8 @@ function MainScreen({
         title: "Windows Media Player",
         icon: "./assets/gui/start-menu/mediaPlayer.webp",
         program: "wmp",
-        payload: {
-          playlist: staticMedia, // Start with static files
-          startIndex: 0,
-        },
+        // No payload - WMP will load all media files from Sanity on mount
       };
-      // Load Sanity files and update playlist
-      getAllMediaFilesAsync()
-        .then(() => {
-          // Update the window if it's still open
-          const wmpWindow = windows.find((w) => w.program === "wmp");
-          if (wmpWindow) {
-            // Window is already open, we could update it here if needed
-            // For now, just log - user can refresh by reopening
-          }
-        })
-        .catch(() => {
-          // console.error("Error loading Sanity media files:", error);
-        });
     } else if (programName === "about" || programName === "messenger") {
       // MSN Messenger (Shamlan's Messenger)
       // Default window size 640x600
@@ -1547,9 +1631,16 @@ function MainScreen({
       : [iconName];
     const originalPositions: Record<string, IconPosition> = {};
     iconsToMove.forEach((name) => {
-      originalPositions[name] =
-        iconPositions[name] ||
-        getDefaultPosition(desktopIconsData.findIndex((i) => i.name === name));
+      const savedPos = iconPositions[name];
+      if (savedPos) {
+        originalPositions[name] = savedPos;
+      } else {
+        const defaultPos = getDefaultPosition(desktopIconsData.findIndex((i) => i.name === name), desktopIconsRef.current);
+        originalPositions[name] = defaultPos || {
+          x: DESKTOP_PADDING_X,
+          y: DESKTOP_PADDING_Y,
+        };
+      }
     });
     setOriginalDragPositions(originalPositions);
     setOriginalDragPosition(originalPositions[iconName] || null);
@@ -2056,6 +2147,142 @@ function MainScreen({
       window.removeEventListener("resize", handleResize);
     };
   }, [windows.length]);
+
+  // Handle desktop icons container resize to ensure icons stay within bounds
+  useEffect(() => {
+    if (!desktopIconsRef.current) return;
+
+    const validateAndRepositionIcons = () => {
+      if (!desktopIconsRef.current) return;
+
+      const rect = desktopIconsRef.current.getBoundingClientRect();
+      
+      // Update grid dimensions state
+      const dimensions = getGridDimensions(desktopIconsRef.current);
+      setGridDimensions(dimensions);
+      
+      const maxFit = getMaxIconsThatFit(desktopIconsRef.current);
+
+      setIconPositions((prev) => {
+        const newPositions: Record<string, IconPosition> = {};
+        const usedPositions = new Set<string>();
+        let hasChanges = false;
+
+        // Process icons in order, only positioning those that can fit
+        desktopIconsData.forEach((icon, index) => {
+          // Skip icons that are beyond what can fit - remove their positions
+          if (index >= maxFit) {
+            if (prev[icon.name]) {
+              hasChanges = true; // Remove position for icons that don't fit
+            }
+            return;
+          }
+          
+          const savedPos = prev[icon.name];
+          
+          // Check if saved position is valid and within bounds
+          if (savedPos) {
+            const isValid = 
+              savedPos.x >= DESKTOP_PADDING_X &&
+              savedPos.y >= DESKTOP_PADDING_Y &&
+              savedPos.x + GRID_CELL_SIZE <= rect.width &&
+              savedPos.y + GRID_CELL_SIZE <= rect.height;
+            
+            if (isValid) {
+              const posKey = `${savedPos.x},${savedPos.y}`;
+              // Check if position is not occupied by another icon
+              if (!usedPositions.has(posKey)) {
+                newPositions[icon.name] = savedPos;
+                usedPositions.add(posKey);
+                return;
+              }
+            }
+            // Position is invalid, will find new one below
+            hasChanges = true;
+          }
+          
+          // Position is invalid or occupied, find a new valid position
+          const candidate = findNextAvailablePosition(
+            index,
+            icon.name,
+            newPositions,
+            desktopIconsRef.current,
+            maxFit
+          );
+          
+          if (candidate) {
+            const isValid = 
+              candidate.x >= DESKTOP_PADDING_X &&
+              candidate.y >= DESKTOP_PADDING_Y &&
+              candidate.x + GRID_CELL_SIZE <= rect.width &&
+              candidate.y + GRID_CELL_SIZE <= rect.height;
+            
+            if (isValid) {
+              newPositions[icon.name] = candidate;
+              usedPositions.add(`${candidate.x},${candidate.y}`);
+              if (!savedPos || savedPos.x !== candidate.x || savedPos.y !== candidate.y) {
+                hasChanges = true;
+              }
+            } else {
+              // Candidate is still invalid, use default grid position
+              const defaultPos = getDefaultPosition(index, desktopIconsRef.current);
+              if (defaultPos && isPositionValid(defaultPos, desktopIconsRef.current)) {
+                newPositions[icon.name] = defaultPos;
+                hasChanges = true;
+              }
+            }
+          } else {
+            // No candidate found, try default grid position
+            const defaultPos = getDefaultPosition(index, desktopIconsRef.current);
+            if (defaultPos && isPositionValid(defaultPos, desktopIconsRef.current)) {
+              newPositions[icon.name] = defaultPos;
+              hasChanges = true;
+            }
+          }
+        });
+
+        if (hasChanges) {
+          saveIconPositions(newPositions);
+        }
+        return hasChanges ? newPositions : prev;
+      });
+    };
+
+    const handleResize = () => {
+      requestAnimationFrame(() => {
+        validateAndRepositionIcons();
+      });
+    };
+
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(desktopIconsRef.current);
+    
+    // Also observe window resize
+    window.addEventListener("resize", handleResize);
+
+    // Initial validation - run immediately and multiple times
+    validateAndRepositionIcons(); // Run immediately
+    
+    const timeoutId1 = setTimeout(() => {
+      validateAndRepositionIcons();
+    }, 50);
+    
+    const timeoutId2 = setTimeout(() => {
+      validateAndRepositionIcons();
+    }, 150);
+    
+    const timeoutId3 = setTimeout(() => {
+      validateAndRepositionIcons();
+    }, 300);
+
+    return () => {
+      clearTimeout(timeoutId1);
+      clearTimeout(timeoutId2);
+      clearTimeout(timeoutId3);
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [desktopIconsData]);
 
   // Update time dynamically based on user's locale
   useEffect(() => {
@@ -2569,7 +2796,13 @@ function MainScreen({
 
   const contextMenuItems =
     contextMenu.type === "icon"
-      ? ICON_CONTEXT_MENU_ITEMS
+      ? ICON_CONTEXT_MENU_ITEMS.map((item) => {
+          // Disable properties for icons other than mycomputer
+          if (item.id === "icon-properties" && contextMenu.targetIcon !== "mycomputer") {
+            return { ...item, disabled: true };
+          }
+          return item;
+        })
       : DESKTOP_CONTEXT_MENU_ITEMS;
 
   return (
@@ -2577,6 +2810,7 @@ function MainScreen({
       ref={mainScreenRef}
       className="screen-card main-screen"
       onClick={handleDesktopBackgroundClick}
+      style={backgroundStyle}
     >
       <WindowsContainer />
       <div
@@ -3061,10 +3295,32 @@ function MainScreen({
             }}
           />
         )}
-        {desktopIconsData.map((icon) => {
-          const position =
-            iconPositions[icon.name] ||
-            getDefaultPosition(desktopIconsData.indexOf(icon));
+        {desktopIconsData.map((icon, index) => {
+          const savedPosition = iconPositions[icon.name];
+          
+          // Calculate default position based on grid (wraps to multiple columns)
+          let defaultPosition: IconPosition;
+          const { cols, rows } = gridDimensions;
+          const col = Math.floor(index / rows);
+          const row = index % rows;
+          
+          if (col < cols) {
+            // Icon fits in available columns
+            defaultPosition = {
+              x: col * GRID_STEP + DESKTOP_PADDING_X,
+              y: row * GRID_STEP + DESKTOP_PADDING_Y,
+            };
+          } else {
+            // Icon is beyond available columns - use fallback (will be repositioned by validation)
+            defaultPosition = {
+              x: DESKTOP_PADDING_X,
+              y: (index % rows) * GRID_STEP + DESKTOP_PADDING_Y,
+            };
+          }
+          
+          // Use saved position if available, otherwise use calculated default
+          const position = savedPosition || defaultPosition;
+          
           const isDragging = draggingIcon === icon.name;
 
           return (

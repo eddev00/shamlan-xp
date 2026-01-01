@@ -42,7 +42,9 @@ export default defineType({
       name: 'folder',
       title: 'Folder Location',
       type: 'string',
-      description: 'Choose which folder this file should appear in',
+      description:
+        'Choose which built-in location this file should appear in. ' +
+        'For custom folders inside Shamlan\'s Documents, use the "Documents Folder" field below.',
       options: {
         list: [
           { title: 'My Music', value: 'music' },
@@ -55,6 +57,15 @@ export default defineType({
       },
       validation: (Rule) => Rule.required(),
       initialValue: 'music',
+    }),
+    defineField({
+      name: 'documentsFolder',
+      title: 'Documents Folder',
+      type: 'reference',
+      to: [{ type: 'documentsFolder' }],
+      description:
+        'Optional: pick a folder (including nested ones) inside Shamlan\'s Documents. ' +
+        'If set, this overrides "My Documents (root)" etc for where the file appears in the documents tree.',
     }),
     defineField({
       name: 'path',
@@ -107,7 +118,6 @@ export default defineType({
       type: 'boolean',
       description: 'Whether this file should be displayed on the desktop',
       initialValue: true,
-      hidden: ({ document }) => document?.folder === 'desktop',
     }),
   ],
   preview: {

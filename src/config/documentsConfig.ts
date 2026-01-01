@@ -1,5 +1,6 @@
 import type { FileSystemItem } from "../components/windows/file-explorer/FileExplorer";
-import { sanityClient, folderFilesQuery, urlFor } from "../lib/sanity";
+import { sanityClient, folderFilesQuery, urlFor, documentsFoldersQuery } from "../lib/sanity";
+import { extractExtensionFromUrl } from "../utils/fileUtils";
 
 // Icon paths
 const MY_MUSIC_ICON = "./assets/gui/desktop/My Music.png";
@@ -9,6 +10,7 @@ const IMAGE_FILE_ICON = "./assets/gui/icons/JPG.png";
 const PDF_FILE_ICON = "./assets/gui/icons/pdf-file.webp";
 export const AUDIO_FILE_ICON = "./assets/gui/icons/Generic Audio.png";
 export const VIDEO_FILE_ICON = "./assets/gui/icons/video-file.webp";
+const FOLDER_ICON = "./assets/gui/icons/Folder Closed.png";
 
 /**
  * Configuration for "Shamlan's Documents" folder structure
@@ -71,89 +73,8 @@ export const documentsConfig: {
 
   // Contents of each folder
   folders: {
-    // My Music folder - add your songs here
-    music: [
-      {
-        id: "song-moqatel-nabil",
-        name: "أغنية بداية المقاتل النبيل - سبيستون Spacetoon.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "3.2 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/أغنية بداية المقاتل النبيل - سبيستون  Spacetoon.mp3",
-      },
-      {
-        id: "song-idaten-jump",
-        name: "Idaten jump song.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "2.8 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/Idaten jump song.mp3",
-      },
-      {
-        id: "song-iron-kid",
-        name: "ايرون كيد Iron Kid.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "3.1 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/ايرون كيد Iron Kid.mp3",
-      },
-      {
-        id: "song-gundam-wing",
-        name: "أغنية أجنحة الكاندام - سبيستون Mobile Suit Gundam Wing Intro.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "3.5 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/أغنية أجنحة الكاندام - سبيستون  Mobile Suit Gundam Wing Intro - Spacetoon.mp3",
-      },
-      {
-        id: "song-shabah",
-        name: "أغنية بداية الشبح - سبيستون Spacetoon.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "2.9 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/أغنية بداية الشبح - سبيستون  Spacetoon.mp3",
-      },
-      {
-        id: "song-slam-dunk",
-        name: "أغنية بداية سلام دانك - سبيستون Spacetoon.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "3.3 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/أغنية بداية سلام دانك  - سبيستون  Spacetoon.mp3",
-      },
-      {
-        id: "song-ahd-al-asdiqa",
-        name: "أغنية بداية عهد الأصدقاء - سبيستون Spacetoon.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "3.0 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/أغنية بداية عهد الأصدقاء - سبيستون  Spacetoon.mp3",
-      },
-      {
-        id: "song-hazim-al-raad",
-        name: "أغنية بداية هزيم الرعد - سبيستون Spacetoon.mp3",
-        type: "file",
-        icon: AUDIO_FILE_ICON,
-        extension: "mp3",
-        size: "3.4 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/songs/أغنية بداية هزيم الرعد  - سبيستون  Spacetoon.mp3",
-      },
-    ],
+    // My Music folder - now populated exclusively from Sanity (no static files here)
+    music: [],
 
     // My Pictures folder - add your images here
     pictures: [
@@ -171,19 +92,8 @@ export const documentsConfig: {
       // },
     ],
 
-    // My Videos folder - add your videos here
-    videos: [
-      {
-        id: "video-saneh-al-salam",
-        name: "أغنية بداية صانع السلام - سبيستون 🎵 Spacetoon.mp4",
-        type: "file",
-        icon: VIDEO_FILE_ICON,
-        extension: "mp4",
-        size: "12.5 MB",
-        modified: "11/24/2025 2:00 PM",
-        content: "/videos/أغنية بداية صانع السلام - سبيستون 🎵 Spacetoon.mp4",
-      },
-    ],
+    // My Videos folder - now populated exclusively from Sanity (no static files here)
+    videos: [],
 
     // You can add more custom folders here:
     // "my-custom-folder": [
@@ -205,6 +115,20 @@ export const documentsConfig: {
 let sanityFilesCache: FileSystemItem[] | null = null;
 let sanityFilesCacheTime: number = 0;
 const CACHE_DURATION = 30000; // 30 seconds
+
+// Cache for Sanity folders (dynamic directories)
+type SanityDocumentsFolder = {
+  _id: string;
+  name: string;
+  folderId: string;
+  icon?: string;
+  parentFolderId?: string;
+};
+
+// Map of parentFolderId -> folder items that live inside it
+let sanityFoldersCache: Record<string, FileSystemItem[]> | null = null;
+let sanityFoldersCacheTime = 0;
+const FOLDERS_CACHE_DURATION = 30000; // 30 seconds
 
 /**
  * Fetch files from Sanity and convert them to FileSystemItem format
@@ -238,8 +162,14 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
       } | null;
     }>>(folderFilesQuery);
     const fileSystemItems: FileSystemItem[] = allSanityFiles.map((file) => {
-      // Determine file extension from name
-      const extension = file.name.split('.').pop()?.toLowerCase() || '';
+      // Determine file extension from name, or extract from fileUrl if name has no extension
+      let extension = file.name.split('.').pop()?.toLowerCase() || '';
+      
+      // If name doesn't have an extension, try to extract it from fileUrl
+      // This allows files to work without extensions in the name field
+      if (!extension && file.fileUrl) {
+        extension = extractExtensionFromUrl(file.fileUrl);
+      }
       
       // Determine icon based on file type
       let icon = file.icon;
@@ -264,11 +194,13 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
         imageSrc: file.imageSrc,
         // Store folder for filtering
         folder: file.folder,
+        // Store file type from Sanity for proper type detection
+        fileType: file.type as 'audio' | 'video' | 'image' | 'text' | 'pdf',
         // Store cover art URL for audio files - prefer coverArtUrl from query (if it's a valid URL), otherwise build from coverArt object using urlFor
         coverArt: (file.coverArtUrl && file.coverArtUrl.trim() !== '') 
           ? file.coverArtUrl 
           : (file.coverArt ? urlFor(file.coverArt).url() : undefined),
-      } as FileSystemItem & { folder?: string; coverArt?: string };
+      } as FileSystemItem & { folder?: string; coverArt?: string; fileType?: 'audio' | 'video' | 'image' | 'text' | 'pdf' };
     });
 
     // Update cache
@@ -279,6 +211,50 @@ async function fetchSanityFiles(): Promise<FileSystemItem[]> {
   } catch {
     // console.error('Error fetching files from Sanity');
     return [];
+  }
+}
+
+/**
+ * Fetch folders (directories) from Sanity and convert them to FileSystemItem format,
+ * grouped by their parent folder id. Supports nesting via parentFolderId.
+ */
+async function fetchSanityFolders(): Promise<Record<string, FileSystemItem[]>> {
+  const now = Date.now();
+  if (sanityFoldersCache && (now - sanityFoldersCacheTime) < FOLDERS_CACHE_DURATION) {
+    return sanityFoldersCache;
+  }
+
+  try {
+    const sanityFolders = await sanityClient.fetch<SanityDocumentsFolder[]>(documentsFoldersQuery);
+
+    const foldersByParent: Record<string, FileSystemItem[]> = {};
+
+    sanityFolders.forEach((folder) => {
+      const parentId = folder.parentFolderId || "mydocuments";
+
+      if (!foldersByParent[parentId]) {
+        foldersByParent[parentId] = [];
+      }
+
+      foldersByParent[parentId].push({
+        id: folder.folderId,
+        name: folder.name,
+        type: "folder",
+        icon: folder.icon || FOLDER_ICON,
+      });
+    });
+
+    // Sort folders by name within each parent for stable ordering
+    Object.values(foldersByParent).forEach((items) => {
+      items.sort((a, b) => a.name.localeCompare(b.name));
+    });
+
+    sanityFoldersCache = foldersByParent;
+    sanityFoldersCacheTime = now;
+
+    return foldersByParent;
+  } catch {
+    return {};
   }
 }
 
@@ -319,18 +295,32 @@ function getSanityFilesForFolder(folderId: string, sanityFiles: FileSystemItem[]
  * Now includes files from Sanity CMS
  */
 export async function getDocumentsFolderItemsAsync(folderId: string): Promise<FileSystemItem[]> {
-  const staticItems =
+  let staticItems: FileSystemItem[] =
     folderId === 'mydocuments'
       ? documentsConfig.root
       : documentsConfig.folders[folderId] || [];
+
+  // Add dynamic subfolders from Sanity (if any exist under this folder)
+  const sanityFoldersByParent = await fetchSanityFolders();
+  const dynamicSubfolders = sanityFoldersByParent[folderId] || [];
+
+  // Merge static and dynamic folders, avoiding duplicates by id
+  const mergedStaticAndFolders: FileSystemItem[] = [...staticItems];
+  const existingFolderIds = new Set(staticItems.filter(item => item.type === 'folder').map(item => item.id));
+
+  dynamicSubfolders.forEach((folder) => {
+    if (!existingFolderIds.has(folder.id)) {
+      mergedStaticAndFolders.push(folder);
+    }
+  });
   
   // Fetch Sanity files
   const sanityFiles = await fetchSanityFiles();
   const sanityItemsForFolder = getSanityFilesForFolder(folderId, sanityFiles);
   
   // Merge static and Sanity files, avoiding duplicates by name
-  const mergedItems: FileSystemItem[] = [...staticItems];
-  const existingNames = new Set(staticItems.map(item => item.name.toLowerCase()));
+  const mergedItems: FileSystemItem[] = [...mergedStaticAndFolders];
+  const existingNames = new Set(mergedStaticAndFolders.map(item => item.name.toLowerCase()));
   
   sanityItemsForFolder.forEach((sanityItem) => {
     if (!existingNames.has(sanityItem.name.toLowerCase())) {
@@ -376,7 +366,11 @@ export async function getAllMediaFilesAsync(): Promise<Array<{
   }> = []
 
   // Helper to check if a file is audio
+  // Check fileType from Sanity first (for files without extensions in name)
   const isAudioFile = (item: FileSystemItem) => {
+    const itemWithType = item as typeof item & { fileType?: string }
+    if (itemWithType.fileType === 'audio') return true
+    
     const lower = item.name.toLowerCase()
     return (
       item.extension === 'mp3' ||
@@ -391,7 +385,11 @@ export async function getAllMediaFilesAsync(): Promise<Array<{
   }
 
   // Helper to check if a file is video
+  // Check fileType from Sanity first (for files without extensions in name)
   const isVideoFile = (item: FileSystemItem) => {
+    const itemWithType = item as typeof item & { fileType?: string }
+    if (itemWithType.fileType === 'video') return true
+    
     const lower = item.name.toLowerCase()
     return (
       item.extension === 'mp4' ||
@@ -480,7 +478,12 @@ export function getAllMediaFiles(): Array<{
     coverArt?: string
   }> = []
 
+  // Helper to check if a file is audio
+  // Check fileType from Sanity first (for files without extensions in name)
   const isAudioFile = (item: FileSystemItem) => {
+    const itemWithType = item as typeof item & { fileType?: string }
+    if (itemWithType.fileType === 'audio') return true
+    
     const lower = item.name.toLowerCase()
     return (
       item.extension === 'mp3' ||
@@ -494,7 +497,12 @@ export function getAllMediaFiles(): Array<{
     )
   }
 
+  // Helper to check if a file is video
+  // Check fileType from Sanity first (for files without extensions in name)
   const isVideoFile = (item: FileSystemItem) => {
+    const itemWithType = item as typeof item & { fileType?: string }
+    if (itemWithType.fileType === 'video') return true
+    
     const lower = item.name.toLowerCase()
     return (
       item.extension === 'mp4' ||

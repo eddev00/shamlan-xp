@@ -20,6 +20,7 @@
     "express": "^4.21.2",
     "helmet": "^7.2.0",
     "lodash.samplesize": "^4.2.0",
+    "nodemailer": "^7.0.12",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-draggable": "^4.5.0",

@@ -57,9 +57,9 @@ export default defineConfig({
                   .schemaType('aiConfig')
                   .documentId('aiConfig')
               ),
-            // Social Links Configuration singleton
+            // General Configuration singleton (background image + social links)
             S.listItem()
-              .title('Social Links Configuration')
+              .title('General Configuration')
               .id('socialLinksConfig')
               .child(
                 S.document()
@@ -73,6 +73,14 @@ export default defineConfig({
               .child(
                 S.documentTypeList('desktopFile')
                   .title('Files Management')
+              ),
+            // Documents Folders management as regular list
+            S.listItem()
+              .title('Folders management')
+              .schemaType('documentsFolder')
+              .child(
+                S.documentTypeList('documentsFolder')
+                  .title('Folders management')
               ),
             // CMD Custom Commands as regular list
             S.listItem()
@@ -90,6 +98,7 @@ export default defineConfig({
     types: schemaTypes,
     // Prevent creating new instances of singleton types
     templates: (templates) =>
+      // Keep singleton templates removed; allow documentsFolder so "New" is available
       templates.filter((template) => !singletonTypes.has(template.schemaType)),
   },
   

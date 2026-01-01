@@ -1,7 +1,8 @@
 /**
- * Social Links Configuration
- * 
- * Configure social media links for YouTube, Instagram, and LinkedIn.
+ * General Configuration
+ *
+ * - Desktop background image
+ * - Social media links for YouTube, Instagram, and LinkedIn
  * These can be managed through Sanity CMS with defaults as fallback.
  */
 
@@ -9,22 +10,32 @@ export type SocialLinksConfig = {
   youtube: string
   instagram: string
   linkedin: string
+  /**
+   * Optional background image URL for the desktop.
+   * When not provided, the app falls back to the built-in Bliss image.
+   */
+  backgroundImageUrl?: string
+  /**
+   * Contact email address for contact form submissions
+   */
+  contactEmail?: string
 }
 
 /**
- * Default social links (fallback)
+ * Default configuration (fallback)
  */
 export const defaultSocialLinks: SocialLinksConfig = {
   youtube: 'https://www.youtube.com',
   instagram: 'https://www.instagram.com',
   linkedin: 'https://www.linkedin.com',
+  backgroundImageUrl: '/assets/bgs/bliss.jpg',
 }
 
 // Store for runtime config from Sanity
 let runtimeConfig: SocialLinksConfig | null = null
 
 /**
- * Initialize social links config from Sanity
+ * Initialize general config from Sanity
  * Call this on app startup
  */
 export async function initializeSocialLinksConfig(): Promise<void> {
@@ -44,25 +55,15 @@ export async function initializeSocialLinksConfig(): Promise<void> {
 }
 
 /**
- * Get current social links config (from Sanity or fallback)
+ * Get current general config (from Sanity or fallback)
  */
 export function getSocialLinksConfig(): SocialLinksConfig {
   return runtimeConfig || defaultSocialLinks
 }
 
 /**
- * Update social links config (for runtime updates)
+ * Update general config (for runtime updates)
  */
 export function updateSocialLinksConfig(config: SocialLinksConfig): void {
   runtimeConfig = config
 }
-
-
-
-
-
-
-
-
-
-

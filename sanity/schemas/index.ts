@@ -3,6 +3,7 @@ import desktopConfig from './desktopConfig'
 import aiConfig from './aiConfig'
 import cmdConfig from './cmdConfig'
 import socialLinksConfig from './socialLinksConfig'
+import documentsFolder from './documentsFolder'
 
 export const schemaTypes = [
   desktopFile,
@@ -10,6 +11,7 @@ export const schemaTypes = [
   aiConfig,
   cmdConfig,
   socialLinksConfig,
+  documentsFolder,
 ]
 
 

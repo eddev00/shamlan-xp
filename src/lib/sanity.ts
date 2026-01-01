@@ -59,11 +59,13 @@ export function urlFor(source: SanityImageSource) {
 
 // GROQ queries
 // Get all visible files (for desktop and folders)
+// "folder" is resolved from documentsFolder->folderId when set, falling back to legacy string field
 export const desktopFilesQuery = `*[_type == "desktopFile" && isVisible == true] | order(order asc, name asc) {
   _id,
   name,
   type,
-  folder,
+  // Prefer dynamic documents folder id if set, otherwise use legacy string field
+  "folder": coalesce(documentsFolder->folderId, folder),
   path,
   icon,
   content,
@@ -76,11 +78,12 @@ export const desktopFilesQuery = `*[_type == "desktopFile" && isVisible == true]
 }`
 
 // Get files for folders (all files, not just visible ones, filtered by folder)
+// "folder" is resolved from documentsFolder->folderId when set, falling back to legacy string field
 export const folderFilesQuery = `*[_type == "desktopFile"] | order(order asc, name asc) {
   _id,
   name,
   type,
-  folder,
+  "folder": coalesce(documentsFolder->folderId, folder),
   path,
   icon,
   content,
@@ -113,7 +116,23 @@ export const cmdCommandsQuery = `*[_type == "cmdCommand" && isActive == true] | 
 export const socialLinksConfigQuery = `*[_type == "socialLinksConfig"][0]{
   youtube,
   instagram,
-  linkedin
+  linkedin,
+  contactEmail,
+  backgroundImage{
+    ...,
+    "url": asset->url
+  }
+}`
+
+// Dynamic folders inside Shamlan's Documents
+export const documentsFoldersQuery = `*[_type == "documentsFolder"] | order(order asc, name asc) {
+  _id,
+  name,
+  folderId,
+  icon,
+  // Resolve parent folder id; default to "mydocuments" root when no parent is set
+  "parentFolderId": coalesce(parent->folderId, "mydocuments"),
+  order
 }`
 
 

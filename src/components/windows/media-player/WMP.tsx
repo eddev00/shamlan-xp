@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { useWindows } from "../../../contexts/WindowContext"
 import "./wmp9.css"
+import { getAllMediaFilesAsync } from "../../../config/documentsConfig"
 
 type WMPPayload = {
   mediaPath?: string
@@ -68,6 +69,9 @@ export function WMP({ windowId, payload }: WMPProps) {
   const [isResizing, setIsResizing] = useState(false)
   const [isSeeking, setIsSeeking] = useState(false)
   const [isVolumeDragging, setIsVolumeDragging] = useState(false)
+  const [sanityPlaylist, setSanityPlaylist] = useState<PlaylistItem[] | null>(null)
+  const [, setIsLoadingPlaylist] = useState(false)
+  const [, setPlaylistError] = useState<string | null>(null)
   const resizeStartRef = useRef<{
     x: number
     y: number
@@ -79,7 +83,7 @@ export function WMP({ windowId, payload }: WMPProps) {
   const seekbarRef = useRef<HTMLDivElement | null>(null)
   const volbarRef = useRef<HTMLDivElement | null>(null)
 
-  // Create playlist from payload if provided, otherwise use default playlist
+  // Create playlist from payload if provided, otherwise use Sanity playlist
   const playlist: PlaylistItem[] = useMemo(() => {
     const wmpPayload = payload as WMPPayload | undefined
     if (wmpPayload?.playlist && wmpPayload.playlist.length > 0) {
@@ -102,62 +106,64 @@ export function WMP({ windowId, payload }: WMPProps) {
         }
       ]
     }
-    // Default playlist
-    return [
-    {
-      name: "أغنية بداية المقاتل النبيل - سبيستون Spacetoon",
-      src: "/songs/أغنية بداية المقاتل النبيل - سبيستون  Spacetoon.mp3",
-      coverArt: "/songs/cover-art/أغنية بداية المقاتل النبيل - سبيستون  Spacetoon.jpg",
-      type: 'audio'
-    },
-    {
-      name: "Idaten jump song",
-      src: "/songs/Idaten jump song.mp3",
-      coverArt: "/songs/cover-art/Idaten jump song.jpg",
-      type: 'audio'
-    },
-    {
-      name: "ايرون كيد Iron Kid",
-      src: "/songs/ايرون كيد Iron Kid.mp3",
-      coverArt: "/songs/cover-art/ايرون كيد Iron Kid.jpg",
-      type: 'audio'
-    },
-    {
-      name: "أغنية أجنحة الكاندام - سبيستون Mobile Suit Gundam Wing Intro",
-      src: "/songs/أغنية أجنحة الكاندام - سبيستون  Mobile Suit Gundam Wing Intro - Spacetoon.mp3",
-      coverArt: "/songs/cover-art/أغنية أجنحة الكاندام - سبيستون  Mobile Suit Gundam Wing Intro.jpg",
-      type: 'audio'
-    },
-    {
-      name: "أغنية بداية الشبح - سبيستون Spacetoon",
-      src: "/songs/أغنية بداية الشبح - سبيستون  Spacetoon.mp3",
-      coverArt: "/songs/cover-art/أغنية بداية الشبح - سبيستون  Spacetoon.jpg",
-      type: 'audio'
-    },
-    {
-      name: "أغنية بداية سلام دانك - سبيستون Spacetoon",
-      src: "/songs/أغنية بداية سلام دانك  - سبيستون  Spacetoon.mp3",
-      coverArt: "/songs/cover-art/أغنية بداية سلام دانك  - سبيستون  Spacetoon.jpg",
-      type: 'audio'
-    },
-    {
-      name: "أغنية بداية عهد الأصدقاء - سبيستون Spacetoon",
-      src: "/songs/أغنية بداية عهد الأصدقاء - سبيستون  Spacetoon.mp3",
-      coverArt: "/songs/cover-art/أغنية بداية عهد الأصدقاء - سبيستون  Spacetoon.webp",
-      type: 'audio'
-    },
-    {
-      name: "أغنية بداية هزيم الرعد - سبيستون Spacetoon",
-      src: "/songs/أغنية بداية هزيم الرعد  - سبيستون  Spacetoon.mp3",
-      coverArt: "/songs/cover-art/أغنية بداية هزيم الرعد  - سبيستون  Spacetoon.jpg",
-      type: 'audio'
-    },
-    {
-      name: "أغنية بداية صانع السلام - سبيستون Spacetoon",
-      src: "/videos/أغنية بداية صانع السلام - سبيستون 🎵 Spacetoon.mp4",
-      type: 'video'
+    // Use playlist loaded from Sanity (documents) if available
+    return sanityPlaylist || []
+  }, [payload, sanityPlaylist])
+
+  // Load playlist from Sanity on mount (only if no explicit playlist/mediaPath payload)
+  useEffect(() => {
+    const wmpPayload = payload as WMPPayload | undefined
+    // If a non-empty playlist or mediaPath is provided, use it instead of loading from Sanity
+    if (wmpPayload?.mediaPath) {
+      // When a specific file is passed, don't auto-load from Sanity
+      return
     }
-    ]
+    // If playlist is provided but empty, still load from Sanity
+    if (wmpPayload?.playlist && wmpPayload.playlist.length > 0) {
+      // When a non-empty playlist is passed, don't auto-load from Sanity
+      return
+    }
+
+    let isCancelled = false
+
+    const loadPlaylist = async () => {
+      try {
+        setIsLoadingPlaylist(true)
+        setPlaylistError(null)
+        const mediaFiles = await getAllMediaFilesAsync()
+        if (isCancelled) return
+
+        const mapped: PlaylistItem[] = mediaFiles.map((item) => ({
+          name: item.name,
+          src: item.src,
+          type: item.type,
+          coverArt: item.coverArt,
+        }))
+
+        setSanityPlaylist(mapped)
+        // Ensure we start at the first track if nothing is selected yet
+        if (mapped.length > 0) {
+          setCurrentTrack(0)
+        }
+        // Ensure playlist is visible when loaded from Sanity (opened directly)
+        setPlaylistVisible(true)
+      } catch {
+        if (!isCancelled) {
+          setPlaylistError("Failed to load media from Sanity")
+          setSanityPlaylist([])
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingPlaylist(false)
+        }
+      }
+    }
+
+    loadPlaylist()
+
+    return () => {
+      isCancelled = true
+    }
   }, [payload])
 
   const visualizationNames: Record<VisualizationMode, string> = {

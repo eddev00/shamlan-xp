@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import type { TouchEvent as ReactTouchEvent } from 'react'
 import { default as Draggable } from 'react-draggable'
 import type { DraggableData } from 'react-draggable'
 import type { WindowState } from '../../contexts/WindowContext'
@@ -180,6 +181,13 @@ export function Window({ window }: WindowProps) {
     } else {
       maximizeWindow(window.id)
     }
+  }
+
+  // Touch event handlers for tablet support
+  const handleTouchStart = (e: ReactTouchEvent<HTMLButtonElement>, handler: () => void) => {
+    e.preventDefault()
+    e.stopPropagation()
+    handler()
   }
 
   const handleTitleBarClick = () => {
@@ -492,6 +500,7 @@ export function Window({ window }: WindowProps) {
                   aria-label="Minimize"
                   data-action="minimize"
                   onClick={handleMinimize}
+                  onTouchStart={(e) => handleTouchStart(e, handleMinimize)}
                 />
                 {!isFixedSizeProgram && (
                   <button
@@ -499,6 +508,11 @@ export function Window({ window }: WindowProps) {
                     aria-label={window.maximized ? 'Restore' : 'Maximize'}
                     data-action="maximize"
                     onClick={handleMaximize}
+                    onTouchStart={(e) => {
+                      if (!isSmallScreen || !window.maximized) {
+                        handleTouchStart(e, handleMaximize)
+                      }
+                    }}
                     disabled={isSmallScreen && window.maximized || isFixedSizeProgram}
                     style={{
                       opacity: (isSmallScreen && window.maximized) || isFixedSizeProgram ? 0.5 : 1,
@@ -513,6 +527,7 @@ export function Window({ window }: WindowProps) {
               aria-label="Close"
               data-action="Close"
               onClick={handleClose}
+              onTouchStart={(e) => handleTouchStart(e, handleClose)}
             />
           </div>
         </div>

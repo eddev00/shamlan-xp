@@ -50,9 +50,49 @@ const EMOJI_LIST = [
 // Winks list - each wink has a folder name, display name, thumbnail image, GIF animation, and optional sound file
 const WINKS_LIST = [
   { 
+    folder: 'smiley-wink', 
+    name: 'Bow', 
+    preview: 'thumbnail.gif',
+    animation: 'animation.gif',
+    sound: 'sound.mp3',
+    message: 'You have just sent a Smiley Wink wink.'
+  },
+  { 
+    folder: 'silly face', 
+    name: 'silly face', 
+    preview: 'thumbnail.gif',
+    animation: 'animation.gif',
+    sound: 'sound.mp3',
+    message: 'You have just sent a silly face wink.'
+  },
+  { 
+    folder: 'heart', 
+    name: 'Heart', 
+    preview: 'thumbnail.gif',
+    animation: 'animation.gif',
+    sound: 'sound.mp3',
+    message: 'You have just sent a Heart wink.'
+  },
+  { 
+    folder: 'dancing-guy', 
+    name: 'Dancing Guy', 
+    preview: 'thumbnail.gif',
+    animation: 'animation.gif',
+    sound: 'sound.mp3',
+    message: 'You have just sent a Dancing Guy wink.'
+  },
+  { 
+    folder: 'alien', 
+    name: 'Alien', 
+    preview: 'thumbnail.gif',
+    animation: 'animation.gif',
+    sound: 'sound.mp3',
+    message: 'You have just sent an Alien wink.'
+  },
+  { 
     folder: 'knock', 
     name: 'Knock knock', 
-    preview: 'thumbnail.jpg',
+    preview: 'thumbnail.gif',
     animation: 'animation.gif',
     sound: 'sound.mp3',
     message: 'You have just sent a Knock knock wink.'
@@ -296,23 +336,29 @@ export function MSN({ windowId }: MSNProps) {
           return;
         }
 
-        img.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
-
         const finishWink = () => {
           sendWinkMessage(wink);
           setIsPlayingWink(false);
         };
 
-        // Play wink sound separately (if defined) and close when audio ends
-        if ((wink as any).sound) {
-          const audio = new Audio(`/assets/gui/msn/winks/${wink.folder}/${(wink as any).sound}`);
+        // Play wink sound and start GIF when audio starts playing
+        if (wink.sound) {
+          const audio = new Audio(`/assets/gui/msn/winks/${wink.folder}/${wink.sound}`);
           audio.addEventListener('ended', finishWink, { once: true });
+          
+          // Start GIF when audio starts playing
+          audio.addEventListener('play', () => {
+            img.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
+          }, { once: true });
+          
           audio.play().catch(() => {
-            // If audio fails, fall back to timed finish
+            // If audio fails, fall back to timed finish and show GIF immediately
+            img.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
             setTimeout(finishWink, 3000);
           });
         } else {
-          // Since GIFs don't have an end event, hide after a fixed duration
+          // No sound file - show GIF immediately and hide after fixed duration
+          img.src = `/assets/gui/msn/winks/${wink.folder}/${wink.animation}`;
           setTimeout(finishWink, 3000);
         }
       });

@@ -503,35 +503,46 @@ export function FileExplorer({
     videos: getDocumentsFolderItems("videos"),
   };
 
-  // Load Sanity files when opening a documents folder
+  // Load dynamic items (folders + files from Sanity) whenever the path changes
+  // Only for documents-related folders, not system folders like "mycomputer", "c", etc.
   useEffect(() => {
     const currentLocation = currentPath[currentPath.length - 1];
+    // Only load Sanity items for documents-related folders
     const documentsFolders = ['mydocuments', 'music', 'pictures', 'videos'];
+    // Also check if it's a dynamic folder from Sanity (not in static fileSystem)
+    const isSystemFolder = fileSystem[currentLocation] !== undefined && !documentsFolders.includes(currentLocation);
     
-    if (documentsFolders.includes(currentLocation)) {
-      // Always reload when entering a folder (clear cache to force refresh)
-      getDocumentsFolderItemsAsync(currentLocation).then((items) => {
-        // console.log(`Loaded ${items.length} items for folder: ${currentLocation}`, items);
-        setSanityFolderItems((prev) => ({
-          ...prev,
-          [currentLocation]: items,
-        }));
-      }).catch(() => {
-        // console.error(`Error loading Sanity files for ${currentLocation}:`, error);
-      });
+    if (!isSystemFolder) {
+      getDocumentsFolderItemsAsync(currentLocation)
+        .then((items) => {
+          setSanityFolderItems((prev) => ({
+            ...prev,
+            [currentLocation]: items,
+          }));
+        })
+        .catch(() => {
+          // Silently ignore errors; static filesystem will continue to work
+        });
     }
   }, [currentPath.join('/')]); // Use path string as dependency to reload when path changes
 
   const getCurrentItems = (): FileSystemItem[] => {
     const currentLocation = currentPath[currentPath.length - 1];
-    // Check if this is a documents folder that should use config
+    // Check if this is a system folder (like "mycomputer", "c", etc.)
     const documentsFolders = ['mydocuments', 'music', 'pictures', 'videos'];
+    const isSystemFolder = fileSystem[currentLocation] !== undefined && !documentsFolders.includes(currentLocation);
     
-    if (documentsFolders.includes(currentLocation)) {
-      // Use Sanity items if loaded, otherwise fall back to static items
-      return sanityFolderItems[currentLocation] || getDocumentsFolderItems(currentLocation);
+    // For system folders, always use the static fileSystem
+    if (isSystemFolder) {
+      return fileSystem[currentLocation] || [];
     }
     
+    // For documents-related folders, check if we have dynamic items loaded
+    if (sanityFolderItems[currentLocation] !== undefined) {
+      return sanityFolderItems[currentLocation];
+    }
+
+    // Otherwise, check configuration-based items
     const configItems = getDocumentsFolderItems(currentLocation);
     if (configItems.length > 0) {
       return configItems;
@@ -541,6 +552,15 @@ export function FileExplorer({
 
   const getItemIcon = (item: FileSystemItem) => {
     if (item.icon) return item.icon;
+    
+    // Check fileType from Sanity first (for files without extensions in name)
+    const itemWithType = item as typeof item & { fileType?: string };
+    if (itemWithType.fileType === 'text') return TEXT_FILE_ICON;
+    if (itemWithType.fileType === 'image') return IMAGE_FILE_ICON;
+    if (itemWithType.fileType === 'pdf') return PDF_FILE_ICON;
+    if (itemWithType.fileType === 'audio') return AUDIO_FILE_ICON;
+    if (itemWithType.fileType === 'video') return VIDEO_FILE_ICON;
+    
     if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
       return TEXT_FILE_ICON;
     }
@@ -708,7 +728,8 @@ export function FileExplorer({
 
       if (timeDiff < DOUBLE_TAP_DELAY && distance < DOUBLE_TAP_DISTANCE) {
         // Double-tap detected - open the item
-        event.preventDefault();
+        // Note: preventDefault is not called here to avoid errors with passive event listeners
+        // on tablets. The functionality works correctly without it.
         event.stopPropagation();
         // Mark this item as handled via touch to prevent duplicate click events
         // We set this BEFORE calling handleItemDoubleClick so subsequent click events are blocked
@@ -837,11 +858,11 @@ export function FileExplorer({
     const grandparentKey = parentPath[parentPath.length - 2]
     
     // Get items for the grandparent to find the parent item
-    const documentsFolders = ['mydocuments', 'music', 'pictures', 'videos'];
     let grandparentItems: FileSystemItem[] = [];
     
-    if (documentsFolders.includes(grandparentKey)) {
-      grandparentItems = sanityFolderItems[grandparentKey] || getDocumentsFolderItems(grandparentKey);
+    // Prefer dynamic items (Sanity) if we have them loaded
+    if (sanityFolderItems[grandparentKey]) {
+      grandparentItems = sanityFolderItems[grandparentKey];
     } else {
       const configItems = getDocumentsFolderItems(grandparentKey);
       if (configItems.length > 0) {
@@ -1021,6 +1042,10 @@ export function FileExplorer({
   };
 
   const isImageFile = (item: FileSystemItem) => {
+    // Check fileType from Sanity first (for files without extensions in name)
+    const itemWithType = item as typeof item & { fileType?: string };
+    if (itemWithType.fileType === 'image') return true;
+    
     const lower = item.name.toLowerCase();
     return (
       item.extension === "jpg" ||
@@ -1035,6 +1060,10 @@ export function FileExplorer({
   };
 
   const isPDFFile = (item: FileSystemItem) => {
+    // Check fileType from Sanity first (for files without extensions in name)
+    const itemWithType = item as typeof item & { fileType?: string };
+    if (itemWithType.fileType === 'pdf') return true;
+    
     const lower = item.name.toLowerCase();
     return (
       item.extension === "pdf" ||
@@ -1043,6 +1072,10 @@ export function FileExplorer({
   };
 
   const isAudioFile = (item: FileSystemItem) => {
+    // Check fileType from Sanity first (for files without extensions in name)
+    const itemWithType = item as typeof item & { fileType?: string };
+    if (itemWithType.fileType === 'audio') return true;
+    
     const lower = item.name.toLowerCase();
     return (
       item.extension === "mp3" ||
@@ -1057,6 +1090,10 @@ export function FileExplorer({
   };
 
   const isVideoFile = (item: FileSystemItem) => {
+    // Check fileType from Sanity first (for files without extensions in name)
+    const itemWithType = item as typeof item & { fileType?: string };
+    if (itemWithType.fileType === 'video') return true;
+    
     const lower = item.name.toLowerCase();
     return (
       item.extension === "mp4" ||
@@ -1189,9 +1226,10 @@ export function FileExplorer({
       const images = imageItems
         .map((img) => {
           const filePath = `${pathBase}/${img.name}`;
-          // Try imageSrc first, then content
-          // If neither is set, try to construct a proper asset path based on file type
-          let src = img.imageSrc || img.content;
+          // Prioritize content (fileUrl from Sanity) which always has the correct extension
+          // Then try imageSrc, then fallback paths
+          // Users don't need to specify extensions in the name field - fileUrl handles it
+          let src = img.content || img.imageSrc;
           if (!src) {
             // Fallback: construct asset path based on extension
             const lowerName = img.name.toLowerCase();
@@ -1229,7 +1267,7 @@ export function FileExplorer({
           currentIndex: currentIndex >= 0 ? currentIndex : 0,
         },
       });
-    } else if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt")) {
+    } else if (item.extension === "txt" || item.name.toLowerCase().endsWith(".txt") || (item as typeof item & { fileType?: string }).fileType === "text") {
       const payload: NotepadPayload = {
         fileName: item.name,
         content: item.content ?? "",
@@ -1249,6 +1287,8 @@ export function FileExplorer({
         payload,
       });
     } else if (isPDFFile(item)) {
+      // content is fileUrl from Sanity which always has the correct extension
+      // Users don't need to specify extensions in the name field - fileUrl handles it
       const pdfPath = item.content || `/assets/pdfs/${item.name}`;
       const pdfPayload: PDFReaderPayload = {
         pdfPath: pdfPath as string,
@@ -1279,6 +1319,8 @@ export function FileExplorer({
       
       // Create playlist items from all media files in the folder
       const playlistItems = mediaFiles.map((fileItem) => {
+        // content is fileUrl from Sanity which always has the correct extension
+        // Users don't need to specify extensions in the name field - fileUrl handles it
         const filePath = fileItem.content || 
           (isAudioFile(fileItem) ? `/assets/audio/${fileItem.name}` : `/assets/videos/${fileItem.name}`);
         // Get cover art from fileItem if available (for Sanity files)

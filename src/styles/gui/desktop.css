@@ -71,6 +71,7 @@
   height: calc(100% - 30px);
   width: 100%;
   overflow: hidden;
+  clip-path: inset(0);
 }
 .desktop-icon {
   align-items: center;

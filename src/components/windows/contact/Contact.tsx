@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react"
 import { useWindows } from "../../../contexts/WindowContext"
+import { getSocialLinksConfig, initializeSocialLinksConfig } from "../../../config/socialLinksConfig"
 import "./Contact.css"
 import "../file-explorer/FileExplorer.css"
 
@@ -15,7 +16,27 @@ export function Contact({ windowId }: ContactProps) {
     subject: "",
     message: "",
   })
+  const [contactEmail, setContactEmail] = useState<string>("Shamlan")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitStatus, setSubmitStatus] = useState<{ type: "success" | "error"; message: string } | null>(null)
   const menuRefs = useRef<Record<string, HTMLUListElement | null>>({})
+
+  // Fetch contact email from Sanity on mount
+  useEffect(() => {
+    const fetchContactEmail = async () => {
+      try {
+        await initializeSocialLinksConfig()
+        const config = getSocialLinksConfig()
+        if (config.contactEmail) {
+          setContactEmail(config.contactEmail)
+        }
+      } catch (error) {
+        console.error("Failed to fetch contact email:", error)
+        // Keep default "Shamlan" if fetch fails
+      }
+    }
+    fetchContactEmail()
+  }, [])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -47,26 +68,77 @@ export function Contact({ windowId }: ContactProps) {
     }
   }
 
-  const handleToolbarAction = (action: string) => {
+  const handleToolbarAction = async (action: string) => {
     switch (action) {
       case "sendMessage":
         if (formData.from && formData.subject && formData.message) {
-          // In a real implementation, you would send this data to a server
-          alert(
-            `Message would be sent:\n\nTo: Shamlan\nFrom: ${formData.from}\nSubject: ${formData.subject}\n\n${formData.message}`
-          )
+          await submitContactForm()
         } else {
-          alert("Please fill in all fields before sending.")
+          setSubmitStatus({ type: "error", message: "Please fill in all fields before sending." })
+          setTimeout(() => setSubmitStatus(null), 3000)
         }
         break
       case "newMessage":
         setFormData({ from: "", subject: "", message: "" })
+        setSubmitStatus(null)
         break
       case "openExternalLink":
         // This will be handled by data attributes
         break
       default:
         break
+    }
+  }
+
+  const submitContactForm = async () => {
+    // Validate that contact email is configured and is a valid email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!contactEmail || contactEmail === "Shamlan" || !emailRegex.test(contactEmail)) {
+      setSubmitStatus({ type: "error", message: "Contact email not configured. Please set it in Sanity CMS." })
+      setTimeout(() => setSubmitStatus(null), 3000)
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitStatus(null)
+
+    try {
+      const apiUrl = import.meta.env.DEV 
+        ? "/api/contact" 
+        : `${import.meta.env.VITE_API_URL || ""}/api/contact`
+
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: formData.from,
+          to: contactEmail,
+          subject: formData.subject,
+          message: formData.message,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Unknown error" }))
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      setSubmitStatus({ type: "success", message: data.message || "Message sent successfully!" })
+      
+      // Clear form after successful submission
+      setTimeout(() => {
+        setFormData({ from: "", subject: "", message: "" })
+        setSubmitStatus(null)
+      }, 2000)
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to send message. Please try again."
+      setSubmitStatus({ type: "error", message: errorMessage })
+      setTimeout(() => setSubmitStatus(null), 5000)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -136,7 +208,7 @@ export function Contact({ windowId }: ContactProps) {
       <div className="toolbar-container">
           <div className="toolbar-row">
             <div
-              className={`toolbar-button send ${formData.from && formData.subject && formData.message ? "" : "disabled"}`}
+              className={`toolbar-button send ${formData.from && formData.subject && formData.message && !isSubmitting ? "" : "disabled"}`}
               data-action="sendMessage"
               onClick={handleToolbarClick}
             >
@@ -227,7 +299,7 @@ export function Contact({ windowId }: ContactProps) {
                 type="text"
                 className="input readonly"
                 id="contact-to"
-                value="Shamlan"
+                value={contactEmail}
                 readOnly
               />
             </div>
@@ -260,6 +332,21 @@ export function Contact({ windowId }: ContactProps) {
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
             />
+            {submitStatus && (
+              <div
+                style={{
+                  marginTop: "8px",
+                  padding: "8px",
+                  borderRadius: "2px",
+                  backgroundColor: submitStatus.type === "success" ? "#d4edda" : "#f8d7da",
+                  color: submitStatus.type === "success" ? "#155724" : "#721c24",
+                  fontSize: "11px",
+                  border: `1px solid ${submitStatus.type === "success" ? "#c3e6cb" : "#f5c6cb"}`,
+                }}
+              >
+                {submitStatus.message}
+              </div>
+            )}
           </div>
         </div>
 
@@ -269,7 +356,13 @@ export function Contact({ windowId }: ContactProps) {
       />
 
       <div className="status-bar">
-        <p className="status-bar-field">Compose a message to Shamlan</p>
+        <p className="status-bar-field">
+          {isSubmitting 
+            ? "Sending message..." 
+            : submitStatus 
+              ? submitStatus.message 
+              : `Compose a message to ${contactEmail}`}
+        </p>
       </div>
     </div>
   )
