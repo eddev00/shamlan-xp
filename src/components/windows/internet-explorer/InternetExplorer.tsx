@@ -768,7 +768,12 @@ export function InternetExplorer({
                             <span>April 06, 2006</span>
                           </div>
                         </div>
-                        <div className="header-right">Subscribe</div>
+                        <div 
+                          className="header-right"
+                          onClick={() => window.open("https://www.youtube.com/@ShamlanAlameri", "_blank")}
+                        >
+                          Subscribe
+                        </div>
                       </div>
                       <div 
                         className="video-title"
