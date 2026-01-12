@@ -29,6 +29,10 @@ export default defineConfig({
         target: 'http://localhost:8787',
         changeOrigin: true,
       },
+      '/api/youtube-views': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+      },
     },
   },
 })

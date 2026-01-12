@@ -4,6 +4,7 @@ import { useWindows } from "../../../contexts/WindowContext";
 import { aiConfig } from "../../../config/aiConfig";
 import { getAiReply, type ChatHistoryItem } from "../../../services/chatAi";
 import { fetchAiConfig, type RemoteAiConfig } from "../../../services/sanityService";
+import { getSocialLinksConfig } from "../../../config/socialLinksConfig";
 import "./MSN.css";
 
 type MSNProps = {
@@ -152,6 +153,11 @@ export function MSN({ windowId }: MSNProps) {
   const [remoteAiConfig, setRemoteAiConfig] = useState<RemoteAiConfig | null>(null);
   const [screenWidth, setScreenWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
   const [frameHidden, setFrameHidden] = useState(false);
+  const [msnProfilePictureUrl, setMsnProfilePictureUrl] = useState<string>(() => {
+    // Check config synchronously at initialization to avoid flash of default image
+    const socialLinksConfig = getSocialLinksConfig();
+    return socialLinksConfig.msnUserProfilePictureUrl || '/assets/gui/msn/msn-user-1.png';
+  });
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const winksButtonRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -476,13 +482,12 @@ export function MSN({ windowId }: MSNProps) {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, aiMessage]);
-    } catch (error) {
+    } catch {
       // console.error('Error sending message:', error);
-      const errorMessageText = error instanceof Error ? error.message : 'Failed to reach the AI service.';
       const errorMessage: Message = {
         id: Date.now().toString(),
         sender: 'ai',
-        content: errorMessageText,
+        content: "Sorry, I'm having trouble responding right now. Could you try again in a moment?",
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -576,6 +581,15 @@ export function MSN({ windowId }: MSNProps) {
       mounted = false;
     };
   }, []);
+
+  // Update MSN profile picture from Sanity config if it changes
+  useEffect(() => {
+    const socialLinksConfig = getSocialLinksConfig();
+    if (socialLinksConfig.msnUserProfilePictureUrl && 
+        socialLinksConfig.msnUserProfilePictureUrl !== msnProfilePictureUrl) {
+      setMsnProfilePictureUrl(socialLinksConfig.msnUserProfilePictureUrl);
+    }
+  }, [msnProfilePictureUrl]);
 
   return (
     <>
@@ -749,7 +763,7 @@ export function MSN({ windowId }: MSNProps) {
           </div>
           {!isVerySmall && (
             <div className={`msn-body-top-right ${isSmall ? 'msn-small' : ''}`}>
-              <img src="/assets/gui/msn/msn-user-1.png" alt="" />
+              <img src={msnProfilePictureUrl} alt="" />
             </div>
           )}
         </div>

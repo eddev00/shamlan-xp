@@ -121,7 +121,25 @@ export const socialLinksConfigQuery = `*[_type == "socialLinksConfig"][0]{
   backgroundImage{
     ...,
     "url": asset->url
+  },
+  profilePicture{
+    ...,
+    "url": asset->url
+  },
+  msnUserProfilePicture{
+    ...,
+    "url": asset->url
   }
+}`
+
+export const youtubeConfigQuery = `*[_type == "youtubeConfig"][0]{
+  videos[]{
+    videoId,
+    title,
+    thumbnail,
+    viewCount
+  },
+  mainVideoIndex
 }`
 
 // Dynamic folders inside Shamlan's Documents

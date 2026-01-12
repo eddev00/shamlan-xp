@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import '../../styles/gui/boot.css'
+import { getSocialLinksConfig } from '../../config/socialLinksConfig'
 
 type LoginScreenProps = {
   onLogin?: () => void
@@ -11,6 +12,7 @@ type LoginScreenProps = {
 function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
   const isWelcome = mode === 'welcome'
   const loginScreenRef = useRef<HTMLDivElement>(null)
+  const socialLinks = getSocialLinksConfig()
 
   const playShutdownSound = () => {
     const audio = new Audio('/assets/sounds/shutdown.mp3')
@@ -83,7 +85,7 @@ function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
               </div>
             </div>
 
-            <hr className="login-separator mobile-only" />
+            {!isWelcome && <hr className="login-separator mobile-only" />}
             <div className="login-divider" aria-hidden="true"></div>
 
             <div className="right" {...hiddenSectionProps}>
@@ -93,13 +95,15 @@ function LoginScreen({ onLogin, onRestart, mode = 'login' }: LoginScreenProps) {
                 tabIndex={isWelcome ? -1 : 0}
                 onClick={handleActivate}
                 onKeyDown={handleKeyDown}
-                aria-label="Log in as Mitch Ivin"
+                aria-label="Log in as Shamlan"
                 aria-hidden={isWelcome}
               >
                 <div className="user">
+                  {/* force 70x70 test*/}
                   <img
+                    style={{ width: '70px', height: '70px' }}
                     alt="User Profile"
-                    src="/assets/gui/boot/userlogin.png"
+                    src={socialLinks.profilePictureUrl || "/assets/gui/boot/userlogin.png"}
                     draggable="false"
                     decoding="async"
                   />

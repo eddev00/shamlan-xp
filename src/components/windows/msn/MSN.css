@@ -220,8 +220,10 @@
   border: 1px solid #8596CA;
   border-radius:11px;
   height: 115px;
+  width: 115px;
  
   object-fit: cover;
+  object-position: center top;
   display: block;
 }
 
@@ -571,7 +573,7 @@
   border: 1px solid #8596CA;
   border-radius:11px;
   height: 115px;
-  
+  width: 115px;
   object-fit: cover;
   display: block;
 }

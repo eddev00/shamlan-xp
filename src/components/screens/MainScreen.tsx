@@ -258,6 +258,7 @@ function MainScreen({
     minimizeWindow,
     maximizeWindow,
     closeWindow,
+    closeAllWindows,
     blurAllWindows,
     getActiveWindow,
   } = useWindows();
@@ -679,6 +680,22 @@ function MainScreen({
 
   const handleModalClose = () => {
     setShutdownModal({ isOpen: false, type: "shutdown" });
+  };
+
+  // Wrapper functions to close all windows before shutdown/restart/logoff
+  const handleRestartWithClose = () => {
+    closeAllWindows();
+    onRestart?.();
+  };
+
+  const handleShutdownWithClose = () => {
+    closeAllWindows();
+    onShutdown?.();
+  };
+
+  const handleLogoffWithClose = () => {
+    closeAllWindows();
+    onLogoff?.();
   };
 
   const updateRecentlyUsedMenuPosition = () => {
@@ -2828,7 +2845,7 @@ function MainScreen({
         <div className="menutopbar">
           <img
             decoding="async"
-            src="./assets/gui/boot/userlogin.png"
+            src={socialLinks.profilePictureUrl || "./assets/gui/boot/userlogin.png"}
             alt="User"
             className="userpicture"
           />
@@ -3944,9 +3961,9 @@ function MainScreen({
           type={shutdownModal.type}
           isOpen={shutdownModal.isOpen}
           onClose={handleModalClose}
-          onRestart={onRestart}
-          onLogoff={onLogoff}
-          onShutdown={onShutdown}
+          onRestart={handleRestartWithClose}
+          onLogoff={handleLogoffWithClose}
+          onShutdown={handleShutdownWithClose}
         />,
         document.body
       )}

@@ -19,6 +19,14 @@ export type SocialLinksConfig = {
    * Contact email address for contact form submissions
    */
   contactEmail?: string
+  /**
+   * User profile picture URL (should be 1:1 ratio / square image)
+   */
+  profilePictureUrl?: string
+  /**
+   * MSN user profile picture URL
+   */
+  msnUserProfilePictureUrl?: string
 }
 
 /**

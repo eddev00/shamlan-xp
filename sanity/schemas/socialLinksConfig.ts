@@ -13,6 +13,11 @@ export default defineType({
   ],
   fieldsets: [
     {
+      name: 'profile',
+      title: 'Profile',
+      options: { collapsible: true, collapsed: false },
+    },
+    {
       name: 'background',
       title: 'Background Image',
       options: { collapsible: true, collapsed: false },
@@ -27,8 +32,25 @@ export default defineType({
       title: 'Contact Form',
       options: { collapsible: true, collapsed: false },
     },
+    {
+      name: 'msn',
+      title: 'MSN Configuration',
+      options: { collapsible: true, collapsed: false },
+    },
   ],
   fields: [
+    // Profile section
+    defineField({
+      name: 'profilePicture',
+      title: 'Profile Picture',
+      type: 'image',
+      description: 'User profile picture (should be 1:1 ratio / square image)',
+      options: {
+        hotspot: true,
+      },
+      fieldset: 'profile',
+    }),
+
     // Background section
     defineField({
       name: 'backgroundImage',
@@ -84,6 +106,18 @@ export default defineType({
       description: 'Email address where contact form submissions will be sent',
       validation: (Rule) => Rule.email().required(),
       fieldset: 'contact',
+    }),
+
+    // MSN configuration section
+    defineField({
+      name: 'msnUserProfilePicture',
+      title: 'User Profile Picture',
+      type: 'image',
+      description: 'User profile picture displayed in MSN messenger',
+      options: {
+        hotspot: true,
+      },
+      fieldset: 'msn',
     }),
   ],
   preview: {

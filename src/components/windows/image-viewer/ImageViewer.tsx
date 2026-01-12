@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react"
 import "./ImageViewer.css"
+import { useWindows } from "../../../contexts/WindowContext"
 
 export type ImageViewerImage = {
   name: string
@@ -28,7 +29,8 @@ const isSmallScreen = (): boolean => {
   return window.innerWidth <= 768 || window.innerHeight <= 600
 }
 
-export function ImageViewer({ payload }: ImageViewerProps) {
+export function ImageViewer({ windowId, payload }: ImageViewerProps) {
+  const { updateWindowProperty } = useWindows()
   const [currentIndex, setCurrentIndex] = useState(payload?.currentIndex ?? 0)
   const [zoom, setZoom] = useState(1)
   const [rotation, setRotation] = useState(0)
@@ -129,6 +131,14 @@ export function ImageViewer({ payload }: ImageViewerProps) {
       return prev
     })
   }, [images.length])
+
+  // Update window title when current image changes
+  useEffect(() => {
+    if (currentImage?.name) {
+      const newTitle = `${currentImage.name} - Windows Picture and Fax Viewer`
+      updateWindowProperty(windowId, 'title', newTitle)
+    }
+  }, [currentIndex, currentImage?.name, windowId, updateWindowProperty])
 
   const resetView = () => {
     // Reset to initial canvas size (460x460 for normal, 300x300 for small screens)

@@ -25,7 +25,6 @@ export function PDFReader({ windowId, payload }: PDFReaderProps) {
   const menuRefs = useRef<Record<string, HTMLUListElement | null>>({})
 
   const pdfPath = payload?.pdfPath || ""
-  const fileName = payload?.fileName || "Untitled.pdf"
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -216,12 +215,9 @@ export function PDFReader({ windowId, payload }: PDFReaderProps) {
         }, 500)
         break
       case "saveResume":
-        // Save functionality - could trigger download
+        // Open PDF in new browser tab
         if (pdfPath) {
-          const link = document.createElement("a")
-          link.href = pdfPath
-          link.download = fileName
-          link.click()
+          window.open(pdfPath, "_blank")
         }
         break
       case "openContact":

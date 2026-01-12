@@ -172,7 +172,7 @@ export function MSNNotification({ show, onClose, windows = [], onOpenMSN }: MSNN
       timersRef.current.forEach(timer => clearTimeout(timer))
       timersRef.current = []
     }
-  }, [show, windows])
+  }, [show])
 
   if (!show || stage === 'none') return null
 

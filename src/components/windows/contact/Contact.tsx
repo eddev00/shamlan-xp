@@ -103,9 +103,9 @@ export function Contact({ windowId }: ContactProps) {
     setSubmitStatus(null)
 
     try {
-      const apiUrl = import.meta.env.DEV 
-        ? "/api/contact" 
-        : `${import.meta.env.VITE_API_URL || ""}/api/contact`
+      // On Cloudflare Pages, API routes are served from the same domain
+      // In dev, use proxy; in production, use relative path
+      const apiUrl = "/api/contact"
 
       const response = await fetch(apiUrl, {
         method: "POST",

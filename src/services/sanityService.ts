@@ -1,7 +1,8 @@
-import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery, cmdCommandsQuery, socialLinksConfigQuery } from '../lib/sanity'
+import { sanityClient, desktopFilesQuery, desktopConfigQuery, aiConfigQuery, cmdCommandsQuery, socialLinksConfigQuery, youtubeConfigQuery } from '../lib/sanity'
 import type { DesktopFile, DesktopConfig } from '../config/desktopConfig'
 import type { AiRuntimeConfig } from '../config/aiConfig'
 import type { SocialLinksConfig } from '../config/socialLinksConfig'
+import type { YouTubeConfig } from '../config/youtubeConfig'
 import { getBestFileUrl } from '../utils/fileUtils'
 
 /**
@@ -157,7 +158,7 @@ export async function fetchCmdCommands(): Promise<CustomCmdCommand[]> {
 export async function fetchSocialLinksConfig(): Promise<SocialLinksConfig | null> {
   try {
     const config = await sanityClient.fetch(socialLinksConfigQuery)
-    if (!config || (!config.youtube && !config.instagram && !config.linkedin && !config.backgroundImage && !config.contactEmail)) {
+    if (!config || (!config.youtube && !config.instagram && !config.linkedin && !config.backgroundImage && !config.contactEmail && !config.profilePicture)) {
       return null
     }
     return {
@@ -166,9 +167,76 @@ export async function fetchSocialLinksConfig(): Promise<SocialLinksConfig | null
       linkedin: config.linkedin || 'https://www.linkedin.com',
       backgroundImageUrl: config.backgroundImage?.url || '/assets/bgs/bliss.jpg',
       contactEmail: config.contactEmail,
+      profilePictureUrl: config.profilePicture?.url,
+      msnUserProfilePictureUrl: config.msnUserProfilePicture?.url,
     }
   } catch (error) {
     // console.error('Error fetching social links config from Sanity:', error)
+    return null
+  }
+}
+
+/**
+ * Extract YouTube video ID from various URL formats
+ */
+function extractVideoId(input: string): string {
+  if (!input) return input;
+  
+  // If it's already just an ID (11 characters, alphanumeric + dash + underscore)
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
+    return input;
+  }
+  
+  // Try to extract from various YouTube URL formats
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /^https?:\/\/.*\/([a-zA-Z0-9_-]{11})/,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = input.match(pattern);
+    if (match && match[1]) {
+      return match[1];
+    }
+  }
+  
+  // If no pattern matches, try to find an 11-character ID in the string
+  const idMatch = input.match(/[a-zA-Z0-9_-]{11}/);
+  if (idMatch) {
+    return idMatch[0];
+  }
+  
+  // Return as-is if we can't extract
+  return input;
+}
+
+/**
+ * Fetch YouTube configuration from Sanity
+ */
+export async function fetchYouTubeConfig(): Promise<YouTubeConfig | null> {
+  try {
+    const config = await sanityClient.fetch(youtubeConfigQuery)
+    if (!config || !config.videos || config.videos.length === 0) {
+      return null
+    }
+    
+    // Process videos to extract video IDs and ensure thumbnails are generated
+    const videos = config.videos.map((video: any) => {
+      const videoId = extractVideoId(video.videoId);
+      return {
+        videoId,
+        title: video.title || undefined,
+        thumbnail: video.thumbnail || `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`,
+        viewCount: video.viewCount || undefined,
+      };
+    })
+    
+    return {
+      videos,
+      mainVideoIndex: config.mainVideoIndex ?? 0,
+    }
+  } catch (error) {
+    // console.error('Error fetching YouTube config from Sanity:', error)
     return null
   }
 }

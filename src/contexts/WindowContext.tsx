@@ -64,6 +64,7 @@ type WindowContextType = {
   windows: WindowState[]
   openWindow: (config: Omit<WindowState, 'id' | 'zIndex'>) => string
   closeWindow: (id: string) => void
+  closeAllWindows: () => void
   minimizeWindow: (id: string) => void
   maximizeWindow: (id: string) => void
   restoreWindow: (id: string) => void
@@ -149,6 +150,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     const effectiveMinWidth =
       config.program === 'about' || config.program === 'messenger' || config.program === 'msn'
         ? 640
+        : config.program === 'projects'
+        ? 864
         : MIN_WIDTH
     const effectiveMinHeight =
       config.program === 'about' ||
@@ -200,6 +203,11 @@ export function WindowProvider({ children }: { children: ReactNode }) {
 
   const closeWindow = useCallback((id: string) => {
     setWindows((prev) => prev.filter((w) => w.id !== id))
+  }, [])
+
+  const closeAllWindows = useCallback(() => {
+    setWindows([])
+    setFocusedWindowId(null)
   }, [])
 
   const minimizeWindow = useCallback((id: string) => {
@@ -297,6 +305,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         windows,
         openWindow,
         closeWindow,
+        closeAllWindows,
         minimizeWindow,
         maximizeWindow,
         restoreWindow,
